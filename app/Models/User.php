@@ -32,6 +32,7 @@ class User extends Authenticatable
         'role',
         'is_active',
         'notify_email',
+        'notify_logins',
         'invited_at',
         'last_login_at',
     ];
@@ -54,6 +55,7 @@ class User extends Authenticatable
             'role' => Role::class,
             'is_active' => 'boolean',
             'notify_email' => 'boolean',
+            'notify_logins' => 'boolean',
         ];
     }
 

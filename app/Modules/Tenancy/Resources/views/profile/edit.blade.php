@@ -31,6 +31,12 @@
         <x-card title="Atenționări" class="lg:col-span-2">
             <x-toggle wire:model.live="notify_email" label="Email zilnic de aprovizionare"
                       description="În fiecare dimineață: ce trebuie comandat, livrările de azi și mâine, livrările întârziate și mementourile. Atenționările din clopoțel rămân active oricum." />
+            @if ($user->isAdmin())
+                <div class="mt-3 border-t border-line pt-3">
+                    <x-toggle wire:model.live="notify_logins" label="Anunță-mă când un coleg se conectează"
+                              description="La clopoțel, la fiecare autentificare. Activarea unui cont nou (prima conectare după invitație) îți vine oricum, la clopoțel și pe email." />
+                </div>
+            @endif
         </x-card>
     </div>
 

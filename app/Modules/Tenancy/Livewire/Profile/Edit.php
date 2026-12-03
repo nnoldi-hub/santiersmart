@@ -20,6 +20,8 @@ class Edit extends Component
 
     public bool $notify_email = true;
 
+    public bool $notify_logins = false;
+
     public string $current_password = '';
 
     public string $password = '';
@@ -32,6 +34,14 @@ class Edit extends Component
         $this->name = $user->name;
         $this->phone = (string) $user->phone;
         $this->notify_email = (bool) $user->notify_email;
+        $this->notify_logins = (bool) $user->notify_logins;
+    }
+
+    public function updatedNotifyLogins(bool $value): void
+    {
+        abort_unless($this->user()->isAdmin(), 403);
+        $this->user()->update(['notify_logins' => $value]);
+        $this->dispatch('toast', type: 'success', message: $value ? 'Vei fi anunțat la fiecare conectare a colegilor.' : 'Nu mai primești anunț la conectările colegilor.');
     }
 
     public function updatedNotifyEmail(bool $value): void

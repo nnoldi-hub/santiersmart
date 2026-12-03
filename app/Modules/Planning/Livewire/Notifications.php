@@ -25,7 +25,7 @@ class Notifications extends Component
 
     public function markAllRead(): void
     {
-        $this->user()->unreadNotifications()->where('type', PlanningAlert::class)->update(['read_at' => now()]);
+        $this->user()->unreadNotifications()->whereIn('type', [PlanningAlert::class, \App\Modules\Tenancy\Notifications\AccountActivity::class])->update(['read_at' => now()]);
     }
 
     private function user(): User
@@ -37,7 +37,7 @@ class Notifications extends Component
     public function render()
     {
         return view('planning::notifications', [
-            'items' => $this->user()->notifications()->where('type', PlanningAlert::class)
+            'items' => $this->user()->notifications()->whereIn('type', [PlanningAlert::class, \App\Modules\Tenancy\Notifications\AccountActivity::class])
                 ->when($this->onlyUnread, fn ($q) => $q->whereNull('read_at'))
                 ->latest()->paginate(30),
         ]);

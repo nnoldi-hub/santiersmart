@@ -66,7 +66,11 @@ class Login extends Component
         RateLimiter::clear($key);
         session()->regenerate();
 
+        $firstLogin = $user->last_login_at === null;
         $user->forceFill(['last_login_at' => now()])->save();
+
+        $notify = app(\App\Modules\Tenancy\Actions\NotifyAdmins::class);
+        $firstLogin && $user->invited_at ? $notify->activated($user) : $notify->loggedIn($user);
 
         $this->redirect(session()->pull('url.intended', route('dashboard')));
     }

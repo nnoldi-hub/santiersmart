@@ -45,6 +45,8 @@ class ResetPassword extends Component
             'password' => ['required', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
         ]);
 
+        $activated = false;
+
         $status = Password::reset(
             [
                 'email' => Str::lower($this->email),
@@ -52,7 +54,8 @@ class ResetPassword extends Component
                 'password_confirmation' => $this->password_confirmation,
                 'token' => $this->token,
             ],
-            function (User $user, string $password): void {
+            function (User $user, string $password) use (&$activated): void {
+                $activated = $user->last_login_at === null;
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
@@ -70,6 +73,11 @@ class ResetPassword extends Component
         }
 
         session()->regenerate();
+
+        if ($activated && ($user = Auth::user())) {
+            app(\App\Modules\Tenancy\Actions\NotifyAdmins::class)->activated($user);
+        }
+
         session()->flash('success', $this->isInvite ? 'Bine ai venit! Contul tău este activ.' : 'Parola a fost schimbată.');
 
         $this->redirect(route('dashboard'));

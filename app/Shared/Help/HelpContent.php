@@ -277,6 +277,7 @@ final class HelpContent
                             'Mai mult → Utilizatori → „Invită utilizator”: nume, email, rol.',
                             'Colegul primește un email cu link de activare și își alege parola.',
                             'Pentru șeful de șantier: editează șantierul și bifează-l la „Șefi de șantier cu acces”.',
+                            'Când colegul își activează contul, administratorii primesc anunț la clopoțel și pe email.',
                         ],
                         'route' => 'users.index',
                         'roles' => ['admin'],

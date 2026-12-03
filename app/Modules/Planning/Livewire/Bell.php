@@ -27,7 +27,7 @@ class Bell extends Component
 
     public function markAllRead(): void
     {
-        $this->user()->unreadNotifications()->where('type', PlanningAlert::class)->update(['read_at' => now()]);
+        $this->user()->unreadNotifications()->whereIn('type', [PlanningAlert::class, \App\Modules\Tenancy\Notifications\AccountActivity::class])->update(['read_at' => now()]);
     }
 
     private function user(): User
@@ -38,7 +38,7 @@ class Bell extends Component
 
     public function render()
     {
-        $query = $this->user()->notifications()->where('type', PlanningAlert::class);
+        $query = $this->user()->notifications()->whereIn('type', [PlanningAlert::class, \App\Modules\Tenancy\Notifications\AccountActivity::class]);
 
         return view('planning::bell', [
             'unread' => (clone $query)->whereNull('read_at')->count(),

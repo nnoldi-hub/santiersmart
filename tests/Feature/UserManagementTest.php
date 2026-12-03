@@ -200,6 +200,27 @@ class UserManagementTest extends TestCase
         $this->assertTrue(Hash::check('ParolaNoua123', $invited->password));
         $this->assertFalse($invited->hasPendingInvitation());
         $this->assertAuthenticatedAs($invited);
+
+        // administratorul e anunțat (clopoțel + email)
+        Notification::assertSentTo($admin, \App\Modules\Tenancy\Notifications\AccountActivity::class,
+            fn ($n, $channels) => str_contains($n->data['title'], 'Nou') && in_array('mail', $channels, true));
+    }
+
+    public function test_admin_can_opt_in_to_login_notifications(): void
+    {
+        Notification::fake();
+        $admin = $this->createTenantUser(Role::Admin, null, ['notify_logins' => true]);
+        $colleague = $this->createTenantUser(Role::Procurement, $admin->tenant, [
+            'email' => 'coleg@firma.ro', 'password' => 'Parola1234', 'last_login_at' => now()->subDay(),
+        ]);
+
+        Livewire::test(\App\Modules\Tenancy\Livewire\Auth\Login::class)
+            ->set('email', 'coleg@firma.ro')
+            ->set('password', 'Parola1234')
+            ->call('login');
+
+        Notification::assertSentTo($admin, \App\Modules\Tenancy\Notifications\AccountActivity::class,
+            fn ($n, $channels) => str_contains($n->data['title'], 's-a conectat') && $channels === ['database']);
     }
 
     public function test_user_changes_are_written_to_audit_log(): void
