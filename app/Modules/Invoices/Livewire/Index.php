@@ -12,6 +12,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use App\Shared\Uploads\ResolvesUploads;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
@@ -19,6 +20,7 @@ use Livewire\WithPagination;
 #[Title('Facturi')]
 class Index extends Component
 {
+    use ResolvesUploads;
     use WithFileUploads;
     use WithPagination;
 
@@ -55,6 +57,8 @@ class Index extends Component
 
     public function upload(UploadInvoiceFiles $action): void
     {
+        $this->resolveUploads('files');
+
         $this->authorize('manage-invoices');
 
         $this->validate([

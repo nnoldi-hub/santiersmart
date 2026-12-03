@@ -261,3 +261,67 @@ window.addEventListener('ss-product-added', (event) => {
     const product = event.detail?.product ?? event.detail?.[0]?.product;
     if (product) window.__ssProducts = [product, ...(window.__ssProducts ?? []).filter((p) => p.id !== product.id)];
 });
+
+// Încărcare fișiere: trimite la /fisiere/incarca, apoi pune jetonul în proprietatea Livewire.
+// (înlocuiește upload-ul temporar Livewire, care pe unele hostinguri rămâne blocat)
+window.ssUpload = ({ field, kind, multiple, url }) => ({
+    names: [],
+    uploading: false,
+    done: false,
+    progress: 0,
+    error: null,
+
+    async send(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        this.error = null;
+        this.done = false;
+        this.uploading = true;
+        this.progress = 0;
+        this.names = files.map((f) => f.name);
+
+        try {
+            const tokens = [];
+            for (let i = 0; i < files.length; i++) {
+                tokens.push(await this.post(files[i], i, files.length));
+            }
+            if (field) await this.$wire.set(field, multiple ? tokens : tokens[0]);
+            this.done = true;
+        } catch (e) {
+            this.error = e.message || 'Fișierul nu a putut fi încărcat.';
+            this.names = [];
+            if (field) this.$wire.set(field, multiple ? [] : null);
+        } finally {
+            this.uploading = false;
+            if (this.$refs.input) this.$refs.input.value = '';
+        }
+    },
+
+    post(file, index, total) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', url);
+            xhr.setRequestHeader('X-CSRF-TOKEN', document.querySelector('meta[name="csrf-token"]')?.content ?? '');
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            xhr.setRequestHeader('Accept', 'application/json');
+            xhr.upload.onprogress = (e) => {
+                if (e.lengthComputable) this.progress = Math.round(((index + e.loaded / e.total) / total) * 100);
+            };
+            xhr.onload = () => {
+                let data = {};
+                try { data = JSON.parse(xhr.responseText); } catch (_) {}
+                if (xhr.status >= 200 && xhr.status < 300 && data.token) return resolve(data.token);
+                const first = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                const byStatus = { 413: 'Fișierul e prea mare pentru server.', 419: 'Sesiunea a expirat. Reîncarcă pagina.', 401: 'Nu mai ești autentificat. Reîncarcă pagina.' };
+                reject(new Error(first || data.message || byStatus[xhr.status] || `Eroare la încărcare (${xhr.status}).`));
+            };
+            xhr.onerror = () => reject(new Error('Fără conexiune. Încearcă din nou.'));
+
+            const form = new FormData();
+            form.append('file', file);
+            form.append('kind', kind);
+            xhr.send(form);
+        });
+    },
+});

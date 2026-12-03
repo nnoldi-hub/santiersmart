@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use App\Shared\Uploads\ResolvesUploads;
 use Livewire\WithFileUploads;
 
 /**
@@ -26,6 +27,7 @@ use Livewire\WithFileUploads;
 #[Title('Recepție nouă')]
 class Create extends Component
 {
+    use ResolvesUploads;
     use WithFileUploads;
 
     public string $site_id = '';
@@ -98,6 +100,8 @@ class Create extends Component
 
     public function save(RecordDelivery $action): void
     {
+        $this->resolveUploads('attachment');
+
         $this->authorize('receive-deliveries');
 
         $this->validate([

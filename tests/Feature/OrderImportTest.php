@@ -123,6 +123,48 @@ class OrderImportTest extends TestCase
         $this->assertSame('2', $supplier->fresh()->setting('import.mapping.quantity'));
     }
 
+    public function test_own_upload_endpoint_returns_token_used_by_import_wizard(): void
+    {
+        Storage::fake('local');
+
+        $buyer = $this->createTenantUser(Role::Procurement);
+        $this->actingAsTenantUser($buyer);
+        $site = $this->makeSite();
+        $supplier = $this->makeSupplier();
+
+        $csv = "Cod;Denumire;Cantitate;UM\n123;Ciment 40kg;100;sac\n";
+
+        // tip greșit → refuzat
+        $this->postJson(route('uploads.store'), ['kind' => 'excel', 'file' => UploadedFile::fake()->create('poza.jpg', 10)])
+            ->assertStatus(422);
+
+        $this->postJson(route('uploads.store'), ['kind' => 'excel', 'file' => UploadedFile::fake()->createWithContent('comanda.csv', $csv)])
+            ->assertOk()
+            ->assertJsonStructure(['token', 'name']);
+
+        // jetonul (din aceeași sesiune) e transformat în fișier de componentă
+        $token = app(\App\Shared\Uploads\UploadStore::class)->put(UploadedFile::fake()->createWithContent('comanda.csv', $csv));
+        $this->assertStringStartsWith('ssup:', $token);
+
+        Livewire::test(Import::class)
+            ->set('site_id', (string) $site->id)
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('file', $token)
+            ->call('upload')
+            ->assertHasNoErrors()
+            ->assertSet('step', 2)
+            ->assertSet('originalName', 'comanda.csv');
+
+        // jeton necunoscut → cere din nou fișierul, fără eroare de server
+        Livewire::test(Import::class)
+            ->set('site_id', (string) $site->id)
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('file', 'ssup:inexistent')
+            ->call('upload')
+            ->assertHasErrors(['file'])
+            ->assertSet('step', 1);
+    }
+
     public function test_template_can_be_downloaded(): void
     {
         $this->actingAs($this->createTenantUser(Role::Procurement))

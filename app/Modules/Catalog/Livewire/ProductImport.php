@@ -16,6 +16,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use App\Shared\Uploads\ResolvesUploads;
 use Livewire\WithFileUploads;
 
 /**
@@ -26,6 +27,7 @@ use Livewire\WithFileUploads;
 #[Title('Import materiale')]
 class ProductImport extends Component
 {
+    use ResolvesUploads;
     use WithFileUploads;
 
     public const FIELDS = [
@@ -81,6 +83,8 @@ class ProductImport extends Component
 
     public function upload(SpreadsheetReader $reader, ColumnMapper $mapper): void
     {
+        $this->resolveUploads('file');
+
         $this->validate(['file' => ['required', 'file', 'max:10240', 'extensions:xlsx,xls,csv']], [
             'file.required' => 'Alege fișierul Excel cu materialele.',
             'file.extensions' => 'Fișierul trebuie să fie Excel (.xlsx, .xls) sau CSV.',

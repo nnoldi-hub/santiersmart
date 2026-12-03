@@ -72,16 +72,7 @@
         <x-modal wire:model="showUpload" title="Încarcă facturi XML" max-width="xl">
             <form id="inv-upload" wire:submit="upload" class="space-y-4">
                 <p class="text-sm text-ink-muted">Descarcă facturile din SPV / e-Factura și încarcă aici fișierele <strong>.xml</strong> sau arhivele <strong>.zip</strong> (poți alege mai multe deodată).</p>
-                <label class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-gray-50/60 px-4 py-6 text-center hover:border-brand-400">
-                    <x-icon name="document" class="size-8 text-ink-muted" />
-                    <span class="text-sm font-medium">Alege fișierele</span>
-                    <span class="text-xs text-ink-muted">XML sau ZIP · maxim 50 de fișiere</span>
-                    <input type="file" wire:model="files" multiple accept=".xml,.zip" class="sr-only">
-                </label>
-                <div wire:loading wire:target="files" class="text-sm text-ink-muted">Se încarcă fișierele…</div>
-                @if (count($files))<p class="text-sm">{{ count($files) }} {{ count($files) === 1 ? 'fișier ales' : 'fișiere alese' }}</p>@endif
-                @error('files') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
-                @error('files.*') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                <x-file-upload wire:model="files" multiple kind="invoice" accept=".xml,.zip" label="Alege fișierele" hint="XML sau ZIP · maxim 50 de fișiere" />
 
                 @if ($results)
                     <ul class="divide-y divide-line rounded-lg border border-line text-sm">

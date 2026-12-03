@@ -18,6 +18,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use App\Shared\Uploads\ResolvesUploads;
 use Livewire\WithFileUploads;
 
 /**
@@ -27,6 +28,7 @@ use Livewire\WithFileUploads;
 #[Title('Import comandă din Excel')]
 class Import extends Component
 {
+    use ResolvesUploads;
     use WithFileUploads;
 
     public const MAX_ROWS = 500;
@@ -77,6 +79,8 @@ class Import extends Component
     /** Pasul 1 → 2: încarcă fișierul și ghicește coloanele. */
     public function upload(SpreadsheetReader $reader, ColumnMapper $mapper): void
     {
+        $this->resolveUploads('file');
+
         $this->validate([
             'site_id' => ['required', Rule::in($this->siteOptions()->keys()->all())],
             'supplier_id' => ['required', Rule::in($this->supplierOptions()->keys()->all())],

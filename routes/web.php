@@ -15,3 +15,7 @@ Route::view('/ui', 'ui.index')->middleware(['auth', 'can:manage-company'])->name
 
 // Pagina afișată de service worker când nu există conexiune
 Route::view('/offline', 'offline')->name('offline');
+
+// Încărcare fișiere (Excel, XML, poze avize) – vezi App\Shared\Uploads
+Route::post('/fisiere/incarca', \App\Shared\Uploads\UploadController::class)
+    ->middleware(['auth', 'throttle:60,1'])->name('uploads.store');

@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use App\Shared\Uploads\ResolvesUploads;
 use Livewire\WithFileUploads;
 
 /**
@@ -23,6 +24,7 @@ use Livewire\WithFileUploads;
 #[Layout('layouts.app')]
 class ConfirmationImport extends Component
 {
+    use ResolvesUploads;
     use WithFileUploads;
 
     #[Locked]
@@ -79,6 +81,8 @@ class ConfirmationImport extends Component
 
     public function upload(SpreadsheetReader $reader, ColumnMapper $mapper): void
     {
+        $this->resolveUploads('file');
+
         $this->validate([
             'received_on' => ['required', 'date'],
             'file' => ['required', 'file', 'max:10240', 'extensions:xlsx,xls,csv'],
