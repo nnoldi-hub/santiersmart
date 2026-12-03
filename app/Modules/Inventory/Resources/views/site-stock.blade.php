@@ -36,7 +36,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <x-input label="Data" type="date" wire:model="moved_on" />
                 @if ($mode === StockMovement::CONSUM)
-                    <x-select label="Lucrare" wire:model="work_category" :options="array_combine($categories, $categories)" placeholder="— alege (opțional) —" />
+                    <x-select label="Etapă / lucrare" wire:model="work_phase_id" :options="$phases" placeholder="— alege (opțional) —" />
                     <x-input label="Zonă (opțional)" wire:model="zone" placeholder="ex. Etaj 2, Ap. 5" />
                 @elseif ($mode === StockMovement::TRANSFER_OUT)
                     <x-select label="Pe șantierul" wire:model="other_site_id" :options="$otherSites->all()" placeholder="Alege șantierul" />

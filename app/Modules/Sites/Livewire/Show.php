@@ -97,6 +97,7 @@ class Show extends Component
             'unit' => $r->unit->value,
             'needed_by' => $r->needed_by?->toDateString() ?? '',
             'notes' => (string) $r->notes,
+            'work_phase_id' => (string) ($r->work_phase_id ?? ''),
         ];
         $this->showRequirementForm = true;
     }
@@ -143,6 +144,7 @@ class Show extends Component
             'requirement.unit' => ['required', Rule::enum(Unit::class)],
             'requirement.needed_by' => ['nullable', 'date'],
             'requirement.notes' => ['nullable', 'string', 'max:190'],
+            'requirement.work_phase_id' => ['nullable', Rule::in(array_keys(\App\Modules\Reporting\Models\WorkPhase::options()))],
         ], [], [
             'requirement.product_id' => 'material', 'requirement.quantity' => 'cantitate', 'requirement.unit' => 'UM',
         ])['requirement'];
@@ -170,6 +172,7 @@ class Show extends Component
             'unit' => $data['unit'],
             'needed_by' => $data['needed_by'] ?: null,
             'notes' => $data['notes'] ?: null,
+            'work_phase_id' => ($data['work_phase_id'] ?? '') ?: null,
         ])->save();
 
         $this->showRequirementForm = false;
@@ -190,7 +193,7 @@ class Show extends Component
         $this->editingRequirementId = null;
         $this->newProductMode = false;
         $this->newProduct = ['name' => '', 'code' => ''];
-        $this->requirement = ['product_id' => '', 'quantity' => '', 'unit' => Unit::Piece->value, 'needed_by' => '', 'notes' => ''];
+        $this->requirement = ['product_id' => '', 'quantity' => '', 'unit' => Unit::Piece->value, 'needed_by' => '', 'notes' => '', 'work_phase_id' => ''];
     }
 
     // ---------------- Comandă din necesar ----------------

@@ -35,6 +35,11 @@ class Form extends Component
 
     public string $supplier_reference = '';
 
+    public string $work_phase_id = '';
+
+    #[\Livewire\Attributes\Locked]
+    public string $originalPhaseId = '';
+
     public string $notes = '';
 
     /** @var array<int, array<string, mixed>> */
@@ -67,6 +72,8 @@ class Form extends Component
             $this->supplier_id = (string) $model->supplier_id;
             $this->order_date = $model->order_date->toDateString();
             $this->supplier_reference = (string) $model->supplier_reference;
+            $this->work_phase_id = (string) ($model->work_phase_id ?? '');
+            $this->originalPhaseId = $this->work_phase_id;
             $this->notes = (string) $model->notes;
 
             foreach ($model->lines as $line) {
@@ -78,6 +85,7 @@ class Form extends Component
                     'unit_price' => $line->unit_price !== null ? rtrim(rtrim((string) $line->unit_price, '0'), '.') : '',
                     'needed_by' => $line->needed_by?->toDateString() ?? '',
                     'notes' => (string) $line->notes,
+                    'work_phase_id' => (string) ($line->work_phase_id ?? ''),
                 ];
                 if ($line->deliveredQuantity() > 0) {
                     $this->deliveredByLine[$line->id] = $line->deliveredQuantity();
@@ -237,6 +245,15 @@ class Form extends Component
             }
         }
 
+        // liniile care aveau etapa comenzii urmează noua etapă; cele cu etapă proprie (din Excel) o păstrează
+        $lines = array_map(function (array $line) {
+            if (($line['work_phase_id'] ?? '') === $this->originalPhaseId) {
+                $line['work_phase_id'] = '';
+            }
+
+            return $line;
+        }, $this->lines);
+
         $order = $action->handle(
             $this->orderId ? Order::findOrFail($this->orderId) : null,
             [
@@ -245,8 +262,9 @@ class Form extends Component
                 'order_date' => $this->order_date,
                 'supplier_reference' => $this->supplier_reference ?: null,
                 'notes' => $this->notes ?: null,
+                'work_phase_id' => $this->work_phase_id !== '' && array_key_exists((int) $this->work_phase_id, \App\Modules\Reporting\Models\WorkPhase::options()) ? (int) $this->work_phase_id : null,
             ],
-            $this->lines,
+            $lines,
             $user,
             $send,
         );

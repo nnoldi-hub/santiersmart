@@ -91,7 +91,7 @@ class StockService
      * Înregistrează un document de ieșire (consum / mutare / retur). Nu permite să iasă mai mult decât e pe stoc.
      *
      * @param  array<string, float>  $lines  [product_id|unit => cantitate pozitivă]
-     * @param  array{moved_on: string, work_category?: ?string, zone?: ?string, other_site_id?: ?int, supplier_id?: ?int, notes?: ?string}  $meta
+     * @param  array{moved_on: string, work_phase_id?: ?int, work_category?: ?string, zone?: ?string, other_site_id?: ?int, supplier_id?: ?int, notes?: ?string}  $meta
      */
     public function issue(string $type, Site $site, array $lines, array $meta, User $user): string
     {
@@ -118,7 +118,9 @@ class StockService
             }
         }
 
-        return DB::transaction(function () use ($type, $site, $lines, $meta, $user, $target) {
+        $phase = ! empty($meta['work_phase_id']) ? \App\Modules\Reporting\Models\WorkPhase::find($meta['work_phase_id']) : null;
+
+        return DB::transaction(function () use ($type, $site, $lines, $meta, $user, $target, $phase) {
             $document = $this->nextDocument($type);
 
             foreach ($lines as $key => $quantity) {
@@ -136,7 +138,8 @@ class StockService
                     'site_id' => $site->id,
                     'type' => $type,
                     'quantity' => -$quantity,
-                    'work_category' => $type === StockMovement::CONSUM ? ($meta['work_category'] ?? null) : null,
+                    'work_category' => $type === StockMovement::CONSUM ? ($phase?->name ?? $meta['work_category'] ?? null) : null,
+                    'work_phase_id' => $type === StockMovement::CONSUM ? $phase?->id : null,
                     'zone' => $type === StockMovement::CONSUM ? ($meta['zone'] ?? null) : null,
                     'other_site_id' => $target?->id,
                     'supplier_id' => $type === StockMovement::RETUR ? ($meta['supplier_id'] ?? null) : null,

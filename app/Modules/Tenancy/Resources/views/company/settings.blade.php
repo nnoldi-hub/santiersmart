@@ -20,6 +20,10 @@
         </x-card>
     </form>
 
+    <x-card title="Etape / tipuri de lucrări" description="Se aleg pe comenzi, necesar și bonuri de consum; rapoartele se fac pe ele. Secțiunile din Excel-urile furnizorilor (ELECTRICE, CANALIZARE …) se potrivesc automat." class="mt-5 max-w-3xl">
+        <livewire:reporting.work-phases />
+    </x-card>
+
     <x-card title="Module opționale" description="Funcții suplimentare, oprite implicit. Le pornești doar dacă le folosiți; la oprire datele rămân." class="mt-5 max-w-3xl">
         <div class="divide-y divide-line">
             @foreach (\App\Shared\Support\Features::MODULES as $key => $module)

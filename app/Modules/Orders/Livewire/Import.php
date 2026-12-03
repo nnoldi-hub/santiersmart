@@ -41,6 +41,8 @@ class Import extends Component
 
     public string $order_date = '';
 
+    public string $work_phase_id = '';
+
     /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
     public $file = null;
 
@@ -169,7 +171,8 @@ class Import extends Component
                 'original_name' => $this->originalName,
                 'path' => $this->storedPath,
                 'total' => $this->totalRows,
-            ], $send, $this->order_date);
+            ], $send, $this->order_date,
+                $this->work_phase_id !== '' && array_key_exists((int) $this->work_phase_id, \App\Modules\Reporting\Models\WorkPhase::options()) ? (int) $this->work_phase_id : null);
         } catch (\InvalidArgumentException $e) {
             $this->dispatch('toast', type: 'error', message: $e->getMessage());
 

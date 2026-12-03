@@ -81,7 +81,13 @@ cPanel → **Cron Jobs** → Add New Cron Job → Minute `0`, Hour `7`, restul `
 cd /home/rlwrgzez/santiersmart && php artisan sitesupply:alerts >> /dev/null 2>&1
 ```
 
-Pe Hostico comanda se rulează direct (nu prin `schedule:run`): funcțiile PHP de pornire a proceselor sunt dezactivate.
+**Raportul lunar pe email** (prima zi a lunii, la 8:00) – încă un cron: Minute `0`, Hour `8`, Day `1`, restul `*`:
+
+```
+cd /home/rlwrgzez/santiersmart && php artisan sitesupply:raport-lunar >> /dev/null 2>&1
+```
+
+Pe Hostico comenzile se rulează direct (nu prin `schedule:run`): funcțiile PHP de pornire a proceselor sunt dezactivate.
 Serverul e pe ora României (`date` → EET). Test imediat: `php artisan sitesupply:alerts`.
 
 ## 6. Actualizări (după fiecare etapă)

@@ -141,4 +141,9 @@ class OrderLine extends Model
     {
         return $this->confirmed_date ?? $this->needed_by;
     }
+
+    public function workPhase(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Reporting\Models\WorkPhase::class);
+    }
 }

@@ -14,6 +14,7 @@
         ['label' => 'Șantiere', 'icon' => 'building', 'route' => 'sites.index', 'active' => 'sites.*', 'mobile' => true],
         ['label' => 'Comenzi', 'icon' => 'document', 'route' => 'orders.index', 'active' => 'orders.*', 'mobile' => true],
         ['label' => 'Recepții', 'icon' => 'truck', 'route' => 'deliveries.index', 'active' => 'deliveries.*', 'mobile' => true],
+        $user->can('view-reports') ? ['label' => 'Rapoarte', 'icon' => 'chart', 'route' => 'reports.index', 'active' => 'reports.*', 'mobile' => false] : null,
         $user->can('manage-invoices') ? ['label' => 'Facturi', 'icon' => 'document', 'route' => 'invoices.index', 'active' => 'invoices.*', 'mobile' => false] : null,
         $user->can('manage-suppliers') ? ['label' => 'Furnizori', 'icon' => 'users', 'route' => 'suppliers.index', 'active' => 'suppliers.*', 'mobile' => false] : null,
         $user->can('manage-orders') ? ['label' => 'Materiale', 'icon' => 'cube', 'route' => 'products.index', 'active' => 'products.*', 'mobile' => false] : null,

@@ -18,6 +18,7 @@
                 <x-select label="Furnizor" wire:model="supplier_id" :options="$suppliers" placeholder="Alege furnizorul" />
                 <x-input label="Data comenzii" type="date" wire:model="order_date" />
                 <x-input label="Nr. ofertă / ref. furnizor" wire:model="supplier_reference" />
+                <x-select label="Etapă / lucrare" wire:model="work_phase_id" :options="\App\Modules\Reporting\Models\WorkPhase::options()" placeholder="— fără etapă —" />
             </div>
             @if (empty($sites) || empty($suppliers))
                 <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">

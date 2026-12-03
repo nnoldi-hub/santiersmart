@@ -72,14 +72,16 @@ class InventoryTest extends TestCase
         $this->assertEquals(100, $stock($siteA));
 
         // bon de consum pe lucrare
+        $roof = \App\Modules\Reporting\Models\WorkPhase::match('Acoperis');
         Livewire::test(SiteStock::class, ['siteId' => $siteA->id])
             ->call('open', 'consum')
-            ->set('work_category', 'Acoperiș')
+            ->set('work_phase_id', (string) $roof->id)
             ->set("qty.$key", '30')
             ->call('save')
             ->assertHasNoErrors();
         $this->assertEquals(70, $stock($siteA));
         $this->assertSame('Acoperiș', StockMovement::where('type', 'consum')->first()->work_category);
+        $this->assertSame($roof->id, StockMovement::where('type', 'consum')->first()->work_phase_id);
 
         // nu poți consuma mai mult decât ai
         Livewire::test(SiteStock::class, ['siteId' => $siteA->id])

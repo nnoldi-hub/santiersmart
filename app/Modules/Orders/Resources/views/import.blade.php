@@ -31,6 +31,10 @@
                     <x-select label="Furnizor" wire:model="supplier_id" :options="$suppliers" placeholder="Alege furnizorul" />
                     <x-input label="Data comenzii" type="date" wire:model="order_date" />
                 </div>
+                <div class="mt-4 sm:w-1/2">
+                    <x-select label="Etapă / lucrare (opțional)" wire:model="work_phase_id" :options="\App\Modules\Reporting\Models\WorkPhase::options()" placeholder="— după secțiunile din fișier —"
+                              hint="Titlurile de secțiune din Excel (ex. ELECTRICE, CANALIZARE) se potrivesc automat cu etapele; aici alegi etapa pentru restul liniilor." />
+                </div>
 
                 <div class="mt-4">
                     <x-file-upload wire:model="file" label="Alege fișierul Excel" accept=".xlsx,.xls,.csv" hint="Excel (.xlsx, .xls) sau CSV · maxim 10 MB · prima foaie" />

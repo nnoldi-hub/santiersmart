@@ -214,6 +214,43 @@ final class HelpContent
                 ],
             ],
             [
+                'key' => 'rapoarte',
+                'title' => 'Rapoarte și etape',
+                'icon' => 'chart',
+                'articles' => [
+                    [
+                        'title' => 'Etapele / tipurile de lucrări',
+                        'steps' => [
+                            'Lista e în Setări firmă → „Etape / tipuri de lucrări” (Fundație, Acoperiș, Instalații electrice, Canalizare, Exterior …). O poți completa, redenumi, ordona sau ascunde.',
+                            'Etapa se alege pe comandă (câmpul „Etapă / lucrare”), pe necesar și pe bonurile de consum.',
+                            'La importul din Excel, secțiunile fișierului (ex. ELECTRICE, SANITARE, CANALIZARE) se potrivesc automat cu etapele.',
+                        ],
+                        'route' => 'company.settings',
+                    ],
+                    [
+                        'title' => 'Rapoartele disponibile',
+                        'steps' => [
+                            'Meniu „Rapoarte”: Achiziții pe perioadă (comandat / livrat / facturat pe furnizori, etape, șantiere, luni, categorii).',
+                            'Situație șantier pe etape: necesar, comandat, livrat, acoperire și întârzieri pe fiecare etapă, plus materialele.',
+                            'Performanță furnizori: % confirmări, % livrări la termen, întârziere medie, livrări în tranșe.',
+                            'Consum pe etape (cu modulul de stoc): ce s-a consumat pe fiecare lucrare.',
+                            'Alegi perioada (sau „Luna trecută”, „Anul acesta”), șantierul, etapa, furnizorul; butoanele Excel și PDF descarcă raportul.',
+                        ],
+                        'route' => 'reports.index',
+                        'roles' => ['admin', 'aprovizionare', 'contabilitate', 'vizualizare'],
+                    ],
+                    [
+                        'title' => 'Planific etapele unui șantier și raportul lunar pe email',
+                        'steps' => [
+                            'Rapoarte → „Situație șantier pe etape” → alegi șantierul → „Planificare etape”: perioadă și buget pe fiecare etapă.',
+                            'În prima zi a fiecărei luni, administratorii primesc pe email raportul lunii trecute (PDF atașat).',
+                            'Emailul se oprește din „Profilul meu” (același comutator ca emailul zilnic).',
+                        ],
+                        'route' => 'reports.index',
+                    ],
+                ],
+            ],
+            [
                 'key' => 'stoc',
                 'title' => 'Stoc, consum și scule (module opționale)',
                 'icon' => 'inbox',

@@ -258,6 +258,7 @@
                     <x-select label="UM" wire:model="requirement.unit" :options="$units" />
                 </div>
                 <x-input label="Necesar pe șantier până la" type="date" wire:model="requirement.needed_by" hint="Se completează automat ca dată necesară când comanzi din necesar." />
+                <x-select label="Etapă / lucrare" wire:model="requirement.work_phase_id" :options="\App\Modules\Reporting\Models\WorkPhase::options()" placeholder="— fără etapă —" />
                 <x-input label="Observații" wire:model="requirement.notes" placeholder="etaj 1-3, faza structură …" />
             </form>
             <x-slot:footer>

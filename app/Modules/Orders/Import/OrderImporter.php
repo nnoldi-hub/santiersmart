@@ -47,6 +47,8 @@ class OrderImporter
 
         $items = [];
         $section = null;
+        $sectionPhaseId = null;
+        $phases = \App\Modules\Reporting\Models\WorkPhase::forTenant();
 
         foreach ($rows as $i => $row) {
             $code = trim((string) $get($row, 'code'));
@@ -73,6 +75,7 @@ class OrderImporter
             // titlu de secțiune („SANITARE”, „CANALIZARE”): devine categoria materialelor de sub el
             if ($code === '' && LineText::isSectionTitle($name, $quantity, $unitText, $price)) {
                 $section = LineText::categoryName($name);
+                $sectionPhaseId = \App\Modules\Reporting\Models\WorkPhase::match($name, $phases)?->id;
 
                 continue;
             }
@@ -88,6 +91,7 @@ class OrderImporter
                 'needed_by' => $neededBy,
                 'notes' => $notes ?: null,
                 'category' => $section,
+                'work_phase_id' => $sectionPhaseId,
                 'product_id' => null,
                 'status' => 'new',
                 'message' => null,
@@ -137,7 +141,7 @@ class OrderImporter
      * @param  array<int, array<string, mixed>>  $items  rezultatul preview()
      * @param  array{original_name?: ?string, path?: ?string, total?: int}  $file
      */
-    public function import(Site $site, Supplier $supplier, array $items, User $user, array $file = [], bool $send = false, ?string $orderDate = null): Order
+    public function import(Site $site, Supplier $supplier, array $items, User $user, array $file = [], bool $send = false, ?string $orderDate = null, ?int $workPhaseId = null): Order
     {
         $valid = array_values(array_filter($items, fn ($i) => $i['status'] !== 'error'));
 
@@ -145,7 +149,7 @@ class OrderImporter
             throw new \InvalidArgumentException('Nu există rânduri valide de importat.');
         }
 
-        return DB::transaction(function () use ($site, $supplier, $items, $valid, $user, $file, $send, $orderDate) {
+        return DB::transaction(function () use ($site, $supplier, $items, $valid, $user, $file, $send, $orderDate, $workPhaseId) {
             $batch = ImportBatch::create([
                 'type' => 'comanda',
                 'user_id' => $user->id,
@@ -178,6 +182,7 @@ class OrderImporter
                     'unit_price' => $item['unit_price'],
                     'needed_by' => $item['needed_by'],
                     'notes' => $item['notes'],
+                    'work_phase_id' => $item['work_phase_id'] ?? null,
                 ];
             }
 
@@ -186,6 +191,7 @@ class OrderImporter
                 'supplier_id' => $supplier->id,
                 'order_date' => $orderDate ?: today()->toDateString(),
                 'source' => 'import',
+                'work_phase_id' => $workPhaseId,
                 'import_batch_id' => $batch->id,
                 'notes' => isset($file['original_name']) ? 'Importat din '.$file['original_name'] : null,
             ], $lines, $user, $send);

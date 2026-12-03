@@ -37,4 +37,9 @@ class SiteRequirement extends Model
     {
         return $this->belongsTo(Product::class)->withTrashed();
     }
+
+    public function workPhase(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Reporting\Models\WorkPhase::class);
+    }
 }

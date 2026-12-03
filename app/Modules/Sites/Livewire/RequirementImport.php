@@ -183,6 +183,7 @@ class RequirementImport extends Component
                         return Product::create([
                             'code' => $item['code'],
                             'name' => Str::limit($item['name'] ?? $item['code'], 250, ''),
+                            'category' => $item['category'] ?? null,
                             'unit' => $item['unit'],
                             'is_active' => true,
                         ])->id;
@@ -203,6 +204,7 @@ class RequirementImport extends Component
                 $requirement->quantity = $addToExisting ? round((float) $requirement->quantity + $quantity, 3) : $quantity;
                 $requirement->needed_by = $item['needed_by'] ?: $requirement->needed_by;
                 $requirement->notes = $item['notes'] ?: $requirement->notes;
+                $requirement->work_phase_id = ($item['work_phase_id'] ?? null) ?: $requirement->work_phase_id;
                 $requirement->source = 'import';
                 $requirement->save();
 

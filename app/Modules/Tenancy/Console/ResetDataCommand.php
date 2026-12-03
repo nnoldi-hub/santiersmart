@@ -44,6 +44,7 @@ class ResetDataCommand extends Command
     ];
 
     private const MASTER_TABLES = [
+        'site_phases' => 'planificarea etapelor pe șantiere',
         'tools' => 'scule și echipamente',
         'supplier_products' => 'coduri furnizori (echivalențe)',
         'products' => 'materiale',

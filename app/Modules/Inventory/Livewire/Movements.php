@@ -76,7 +76,7 @@ class Movements extends Component
                 ->latest('moved_on')->latest('id')->paginate(50),
             'byCategory' => $byCategory,
             'sites' => Site::query()->visibleTo($user)->orderBy('name')->pluck('name', 'id'),
-            'categories' => StockMovement::WORK_CATEGORIES,
+            'categories' => array_values(\App\Modules\Reporting\Models\WorkPhase::options()),
             'types' => ['consum' => 'Bon de consum', 'transfer' => 'Mutări', 'retur' => 'Retur', 'inventar' => 'Inventar'],
             'exportUrl' => route('stock.export', array_filter(['site' => $this->site, 'type' => $this->type, 'category' => $this->category, 'from' => $this->from, 'to' => $this->to])),
         ]);

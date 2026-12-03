@@ -34,7 +34,7 @@ class SiteStock extends Component
 
     public string $moved_on = '';
 
-    public string $work_category = '';
+    public string $work_phase_id = '';
 
     public string $zone = '';
 
@@ -71,7 +71,7 @@ class SiteStock extends Component
         abort_unless(isset($allowed[$mode]) && Features::enabled($allowed[$mode]), 404);
 
         $this->resetValidation();
-        $this->reset(['qty', 'work_category', 'zone', 'other_site_id', 'supplier_id', 'notes']);
+        $this->reset(['qty', 'work_phase_id', 'zone', 'other_site_id', 'supplier_id', 'notes']);
         $this->moved_on = today()->toDateString();
         $this->mode = $mode;
 
@@ -103,7 +103,7 @@ class SiteStock extends Component
 
         $this->validate([
             'moved_on' => ['required', 'date', 'before_or_equal:today'],
-            'work_category' => ['nullable', Rule::in(StockMovement::WORK_CATEGORIES)],
+            'work_phase_id' => ['nullable', Rule::in(array_keys(\App\Modules\Reporting\Models\WorkPhase::options()))],
             'zone' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:500'],
             'other_site_id' => [$this->mode === StockMovement::TRANSFER_OUT ? 'required' : 'nullable'],
@@ -138,7 +138,7 @@ class SiteStock extends Component
         } else {
             $document = $service->issue($this->mode, $site, $lines, [
                 'moved_on' => $this->moved_on,
-                'work_category' => $this->work_category ?: null,
+                'work_phase_id' => $this->work_phase_id !== '' ? (int) $this->work_phase_id : null,
                 'zone' => $this->zone ?: null,
                 'other_site_id' => $this->other_site_id !== '' ? (int) $this->other_site_id : null,
                 'supplier_id' => $this->supplier_id !== '' ? (int) $this->supplier_id : null,
@@ -196,7 +196,7 @@ class SiteStock extends Component
             'features' => collect(array_keys(Features::MODULES))->mapWithKeys(fn ($m) => [$m => Features::enabled($m)]),
             'otherSites' => Site::query()->visibleTo($user)->active()->whereKeyNot($site->id)->orderBy('name')->pluck('name', 'id'),
             'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id'),
-            'categories' => StockMovement::WORK_CATEGORIES,
+            'phases' => \App\Modules\Reporting\Models\WorkPhase::options(),
             'types' => StockMovement::TYPES,
         ]);
     }

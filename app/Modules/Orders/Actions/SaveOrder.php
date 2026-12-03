@@ -49,6 +49,7 @@ class SaveOrder
                 'supplier_reference' => $data['supplier_reference'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'import_batch_id' => $data['import_batch_id'] ?? $order->import_batch_id,
+                'work_phase_id' => array_key_exists('work_phase_id', $data) ? ($data['work_phase_id'] ?: null) : $order->work_phase_id,
             ]);
 
             if ($send && $order->status === OrderStatus::Draft) {
@@ -58,7 +59,7 @@ class SaveOrder
 
             $order->save();
 
-            $this->syncLines($order, $lines);
+            $this->syncLines($order, $lines, $order->work_phase_id);
 
             $order->recalculateStatus();
 
@@ -69,7 +70,7 @@ class SaveOrder
     /**
      * @param  array<int, array<string, mixed>>  $lines
      */
-    private function syncLines(Order $order, array $lines): void
+    private function syncLines(Order $order, array $lines, ?int $orderPhaseId = null): void
     {
         $existing = $order->lines()->withDelivered()->with('product:id,name')->get()->keyBy('id');
         $keptIds = [];
@@ -83,6 +84,8 @@ class SaveOrder
                 'unit_price' => ($line['unit_price'] ?? '') === '' || $line['unit_price'] === null ? null : round((float) $line['unit_price'], 4),
                 'needed_by' => ($line['needed_by'] ?? null) ?: null,
                 'notes' => ($line['notes'] ?? null) ?: null,
+                // etapa liniei (din secțiunea Excel-ului) sau, implicit, etapa comenzii
+                'work_phase_id' => ((int) ($line['work_phase_id'] ?? 0)) ?: $orderPhaseId,
             ];
 
             $id = $line['id'] ?? null;
