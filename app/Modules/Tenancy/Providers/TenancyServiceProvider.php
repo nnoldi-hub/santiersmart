@@ -20,6 +20,7 @@ class TenancyServiceProvider extends ModuleServiceProvider
 
     protected array $commands = [
         CreateTenantCommand::class,
+        \App\Modules\Tenancy\Console\ResetDataCommand::class,
     ];
 
     protected function moduleName(): string

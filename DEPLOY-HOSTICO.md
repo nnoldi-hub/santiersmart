@@ -97,6 +97,15 @@ cd ~/santiersmart && bash deploy/server-deploy.sh
 Scriptul pune aplicația în mentenanță câteva secunde, aduce codul, instalează pachetele, rulează migrările noi
 și pornește din nou. Datele din baza de date rămân.
 
+## Ștergerea datelor de test
+
+```bash
+cd ~/santiersmart
+php artisan sitesupply:goleste          # comenzi, recepții, ciorne, facturi, necesar, mementouri, atenționări, jurnal
+php artisan sitesupply:goleste --tot    # + șantiere, furnizori, materiale (pornești de la zero)
+```
+Arată ce se va șterge și cere să scrii `STERG`. Firma și utilizatorii rămân. Nu se poate anula.
+
 ## Probleme frecvente
 
 | Simptom | Rezolvare |
