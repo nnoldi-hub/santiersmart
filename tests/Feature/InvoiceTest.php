@@ -92,7 +92,7 @@ class InvoiceTest extends TestCase
         Livewire::test(InvoicesIndex::class)
             ->call('openUpload')
             ->set('files', [UploadedFile::fake()->createWithContent('factura.xml', $this->xml($order->number))])
-            ->call('upload')
+            ->call('analyze')
             ->assertHasNoErrors();
 
         $invoice = Invoice::with('lines')->firstOrFail();
@@ -129,7 +129,7 @@ class InvoiceTest extends TestCase
 
         $component = Livewire::test(InvoicesIndex::class)
             ->set('files', [UploadedFile::fake()->createWithContent('4012345678.zip', (string) file_get_contents($zipPath))])
-            ->call('upload')
+            ->call('analyze')
             ->assertHasNoErrors();
 
         $this->assertSame(1, Invoice::count());
@@ -138,7 +138,7 @@ class InvoiceTest extends TestCase
         // aceeași factură încă o dată (ex. XML-ul separat) → actualizată, nu dublată
         Livewire::test(InvoicesIndex::class)
             ->set('files', [UploadedFile::fake()->createWithContent('factura.xml', $this->xml($order->number))])
-            ->call('upload');
+            ->call('analyze');
 
         $this->assertSame(1, Invoice::count());
         $this->assertSame(3, InvoiceLine::count());
@@ -148,7 +148,7 @@ class InvoiceTest extends TestCase
     {
         $component = Livewire::test(InvoicesIndex::class)
             ->set('files', [UploadedFile::fake()->createWithContent('gresit.xml', '<html>nu e factura</html>')])
-            ->call('upload');
+            ->call('analyze');
 
         $this->assertFalse($component->get('results')[0]['ok']);
         $this->assertSame(0, Invoice::count());

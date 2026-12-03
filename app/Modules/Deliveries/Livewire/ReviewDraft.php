@@ -3,9 +3,11 @@
 namespace App\Modules\Deliveries\Livewire;
 
 use App\Models\User;
+use App\Modules\Deliveries\Actions\CreateOrderFromDelivery;
 use App\Modules\Deliveries\Actions\ProposeDeliveryLines;
 use App\Modules\Deliveries\Actions\RecordDelivery;
 use App\Modules\Deliveries\Jobs\ProcessDeliveryDraft;
+use App\Modules\Deliveries\Livewire\Concerns\HasUnorderedLines;
 use App\Modules\Deliveries\Models\DeliveryDraft;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\OrderLine;
@@ -16,6 +18,7 @@ use App\Shared\Ocr\ExtractedDocument;
 use App\Shared\Support\NumberParser;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -29,6 +32,8 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class ReviewDraft extends Component
 {
+    use HasUnorderedLines;
+
     #[Locked]
     public int $draftId;
 
@@ -164,6 +169,26 @@ class ReviewDraft extends Component
         $this->lowLines[(int) $value] = true;
     }
 
+    /** Rândurile de pe aviz nepotrivite cu nicio comandă → „Marfă fără comandă”. */
+    public function addUnmatchedAsExtra(): void
+    {
+        $draft = $this->findDraft($this->draftId);
+        $existing = collect($this->extra)->map(fn ($r) => mb_strtolower(trim($r['code'].'|'.$r['name'])));
+
+        foreach ($draft->proposal['items'] ?? [] as $item) {
+            $assigned = ($this->assignments[$item['index']] ?? '') !== '';
+            if (! empty($item['order_line_id']) || $assigned) {
+                continue;
+            }
+            $key = mb_strtolower(trim(($item['code'] ?? '').'|'.($item['description'] ?? '')));
+            if ($existing->contains($key)) {
+                continue;
+            }
+            $this->addExtra((string) ($item['code'] ?? ''), (string) ($item['description'] ?? ''), (string) ($item['unit'] ?? 'buc'),
+                $item['quantity'] !== null ? $this->fmt((float) $item['quantity']) : '');
+        }
+    }
+
     public function fillRemaining(int $lineId): void
     {
         $line = $this->openLines()->firstWhere('id', $lineId);
@@ -223,16 +248,32 @@ class ReviewDraft extends Component
             }
         }
 
+        $extra = $this->parsedExtra();
+        if ($extra === null) {
+            return;
+        }
+
         /** @var User $user */
         $user = Auth::user();
 
-        $note = $action->handle([
-            'site_id' => $draft->site_id,
-            'supplier_id' => (int) $this->supplier_id,
-            'number' => $this->number,
-            'delivery_date' => $this->delivery_date,
-            'notes' => $this->notes ?: null,
-        ], $parsed, $user, null, ['path' => $draft->file_path, 'name' => $draft->file_name]);
+        $note = DB::transaction(function () use ($action, $draft, $parsed, $extra, $user) {
+            if ($extra !== []) {
+                $lineIds = app(CreateOrderFromDelivery::class)->handle(
+                    $draft->site_id, Supplier::findOrFail((int) $this->supplier_id), $extra, $this->number, $this->delivery_date, $user
+                );
+                foreach ($lineIds as $index => $lineId) {
+                    $parsed[$lineId] = $extra[$index]['quantity'];
+                }
+            }
+
+            return $action->handle([
+                'site_id' => $draft->site_id,
+                'supplier_id' => (int) $this->supplier_id,
+                'number' => $this->number,
+                'delivery_date' => $this->delivery_date,
+                'notes' => $this->notes ?: null,
+            ], $parsed, $user, null, ['path' => $draft->file_path, 'name' => $draft->file_name]);
+        });
 
         $this->learn($draft, $matcher);
 
@@ -298,9 +339,9 @@ class ReviewDraft extends Component
 
         $unmatched = collect($proposal['items'] ?? [])->filter(fn ($i) => empty($i['order_line_id']))->values();
 
+        // toți furnizorii activi (marfa poate veni și fără comandă în aplicație)
         $suppliers = Supplier::query()
-            ->where(fn ($q) => $q->whereHas('orders', fn ($o) => $o->where('site_id', $draft->site_id)
-                ->whereIn('status', OrderStatus::open()))->orWhere('id', (int) $this->supplier_id))
+            ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', (int) $this->supplier_id))
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
@@ -312,7 +353,7 @@ class ReviewDraft extends Component
             'unmatched' => $unmatched,
             'suppliers' => $suppliers,
             'isImage' => ! str_ends_with(strtolower($draft->file_path), '.pdf'),
-            'filledCount' => collect($this->quantities)->filter(fn ($v) => (NumberParser::parse($v) ?? 0) > 0)->count(),
+            'filledCount' => collect($this->quantities)->filter(fn ($v) => (NumberParser::parse($v) ?? 0) > 0)->count() + $this->extraCount(),
         ])->title('Verificare aviz');
     }
 }

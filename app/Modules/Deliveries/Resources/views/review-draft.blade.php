@@ -88,7 +88,7 @@
                         @if (! $supplier_id)
                             <x-empty-state icon="truck" title="Alege furnizorul" text="Apar liniile din comenzile deschise ale acestui furnizor pe șantier." />
                         @elseif ($lines->isEmpty())
-                            <x-empty-state icon="check-circle" title="Nicio linie deschisă" text="Furnizorul nu are comenzi deschise cu rest de livrat pe acest șantier." />
+                            <x-empty-state icon="inbox" title="Nicio comandă deschisă la acest furnizor" text="Dacă marfa a venit fără comandă în aplicație, adaug-o mai jos la „Marfă fără comandă”." />
                         @else
                             <div class="divide-y divide-line">
                                 @foreach ($lines as $line)
@@ -134,6 +134,10 @@
                                 @endforeach
                             </div>
                         </x-card>
+                    @endif
+
+                    @if ($supplier_id)
+                        @include('deliveries::partials.unordered', ['unmatched' => $unmatched->filter(fn ($i) => ($assignments[$i['index']] ?? '') === '')])
                     @endif
 
                     <x-card title="Observații">

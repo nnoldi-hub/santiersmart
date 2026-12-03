@@ -79,7 +79,7 @@ class ConfirmationImport extends Component
         return Order::query()->visibleTo($user)->with('supplier')->findOrFail($id);
     }
 
-    public function upload(SpreadsheetReader $reader, ColumnMapper $mapper): void
+    public function analyze(SpreadsheetReader $reader, ColumnMapper $mapper): void
     {
         $this->resolveUploads('file');
 

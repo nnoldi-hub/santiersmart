@@ -15,7 +15,7 @@
         <tr wire:key="o-{{ $order->id }}" class="cursor-pointer hover:bg-gray-50" onclick="Livewire.navigate('{{ route('orders.show', $order->id) }}')">
             <td>
                 <a href="{{ route('orders.show', $order->id) }}" wire:navigate class="font-medium text-ink hover:text-brand-700">{{ $order->number }}</a>
-                @if ($order->source === 'import')<span class="ml-1 text-xs text-ink-muted">Excel</span>@endif
+                @if ($order->source === 'import')<span class="ml-1 text-xs text-ink-muted">Excel</span>@elseif ($order->source === 'aviz')<span class="ml-1 text-xs text-amber-700">din aviz</span>@endif
             </td>
             @if ($showSite)<td class="text-ink-muted">{{ $order->site?->name }}</td>@endif
             <td>{{ $order->supplier?->name }}</td>

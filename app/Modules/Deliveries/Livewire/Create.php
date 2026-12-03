@@ -3,7 +3,9 @@
 namespace App\Modules\Deliveries\Livewire;
 
 use App\Models\User;
+use App\Modules\Deliveries\Actions\CreateOrderFromDelivery;
 use App\Modules\Deliveries\Actions\RecordDelivery;
+use App\Modules\Deliveries\Livewire\Concerns\HasUnorderedLines;
 use App\Modules\Orders\Enums\OrderStatus;
 use App\Modules\Orders\Models\OrderLine;
 use App\Modules\Sites\Enums\SiteStatus;
@@ -12,6 +14,7 @@ use App\Modules\Suppliers\Models\Supplier;
 use App\Shared\Support\NumberParser;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -27,6 +30,7 @@ use Livewire\WithFileUploads;
 #[Title('Recepție nouă')]
 class Create extends Component
 {
+    use HasUnorderedLines;
     use ResolvesUploads;
     use WithFileUploads;
 
@@ -75,9 +79,12 @@ class Create extends Component
     private function autoSelectSupplier(): void
     {
         if ($this->site_id !== '' && $this->supplier_id === '') {
-            $suppliers = $this->supplierOptions();
-            if (count($suppliers) === 1) {
-                $this->supplier_id = (string) array_key_first($suppliers);
+            // un singur furnizor cu comenzi deschise pe șantier → îl alegem automat
+            $withOrders = Supplier::query()
+                ->whereHas('orders', fn ($q) => $q->where('site_id', (int) $this->site_id)->whereIn('status', OrderStatus::open()))
+                ->pluck('id');
+            if ($withOrders->count() === 1) {
+                $this->supplier_id = (string) $withOrders->first();
             }
         }
     }
@@ -136,16 +143,32 @@ class Create extends Component
             }
         }
 
+        $extra = $this->parsedExtra();
+        if ($extra === null) {
+            return;
+        }
+
         /** @var User $user */
         $user = Auth::user();
 
-        $note = $action->handle([
-            'site_id' => (int) $this->site_id,
-            'supplier_id' => (int) $this->supplier_id,
-            'number' => $this->number,
-            'delivery_date' => $this->delivery_date,
-            'notes' => $this->notes ?: null,
-        ], $parsed, $user, $this->attachment);
+        $note = DB::transaction(function () use ($action, $parsed, $extra, $user) {
+            if ($extra !== []) {
+                $lineIds = app(CreateOrderFromDelivery::class)->handle(
+                    (int) $this->site_id, Supplier::findOrFail((int) $this->supplier_id), $extra, $this->number, $this->delivery_date, $user
+                );
+                foreach ($lineIds as $index => $lineId) {
+                    $parsed[$lineId] = $extra[$index]['quantity'];
+                }
+            }
+
+            return $action->handle([
+                'site_id' => (int) $this->site_id,
+                'supplier_id' => (int) $this->supplier_id,
+                'number' => $this->number,
+                'delivery_date' => $this->delivery_date,
+                'notes' => $this->notes ?: null,
+            ], $parsed, $user, $this->attachment);
+        });
 
         session()->flash('success', 'Recepția avizului '.$note->number.' a fost înregistrată.');
         $this->redirect(route('sites.show', $note->site_id), navigate: true);
@@ -167,9 +190,11 @@ class Create extends Component
             return [];
         }
 
+        // întâi furnizorii cu comenzi pe șantier, apoi ceilalți activi (marfă fără comandă)
         return Supplier::query()
-            ->whereHas('orders', fn ($q) => $q->where('site_id', (int) $this->site_id)
-                ->whereIn('status', [OrderStatus::Sent, OrderStatus::Partial, OrderStatus::Completed]))
+            ->where('is_active', true)
+            ->orderByRaw('CASE WHEN EXISTS (SELECT 1 FROM orders WHERE orders.supplier_id = suppliers.id AND orders.site_id = ? AND orders.status IN (?, ?)) THEN 0 ELSE 1 END',
+                [(int) $this->site_id, OrderStatus::Sent->value, OrderStatus::Partial->value])
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
@@ -204,7 +229,7 @@ class Create extends Component
             'sites' => $this->siteOptions(),
             'suppliers' => $this->supplierOptions(),
             'lines' => $lines,
-            'filledCount' => collect($this->quantities)->filter(fn ($v) => trim((string) $v) !== '' && (float) str_replace(',', '.', $v) > 0)->count(),
+            'filledCount' => collect($this->quantities)->filter(fn ($v) => trim((string) $v) !== '' && (float) str_replace(',', '.', $v) > 0)->count() + $this->extraCount(),
         ]);
     }
 }

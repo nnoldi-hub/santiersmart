@@ -99,7 +99,7 @@ class OrderImportTest extends TestCase
             ->set('site_id', (string) $site->id)
             ->set('supplier_id', (string) $supplier->id)
             ->set('file', $file)
-            ->call('upload')
+            ->call('analyze')
             ->assertHasNoErrors()
             ->assertSet('step', 2)
             ->assertSet('mapping.code', '0')
@@ -150,7 +150,7 @@ class OrderImportTest extends TestCase
             ->set('site_id', (string) $site->id)
             ->set('supplier_id', (string) $supplier->id)
             ->set('file', $token)
-            ->call('upload')
+            ->call('analyze')
             ->assertHasNoErrors()
             ->assertSet('step', 2)
             ->assertSet('originalName', 'comanda.csv');
@@ -160,7 +160,7 @@ class OrderImportTest extends TestCase
             ->set('site_id', (string) $site->id)
             ->set('supplier_id', (string) $supplier->id)
             ->set('file', 'ssup:inexistent')
-            ->call('upload')
+            ->call('analyze')
             ->assertHasErrors(['file'])
             ->assertSet('step', 1);
     }

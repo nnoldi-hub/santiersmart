@@ -3,6 +3,12 @@
 
     RewriteEngine On
 
+    # Totul pe https (cookie-urile de sesiune sunt „secure” și nu funcționează pe http)
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
+    RewriteCond %{HTTP_HOST} !\.test$
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

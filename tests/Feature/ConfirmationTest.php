@@ -169,7 +169,7 @@ class ConfirmationTest extends TestCase
 
         $component = Livewire::test(ConfirmationImport::class, ['order' => $order->id])
             ->set('file', $file)
-            ->call('upload')
+            ->call('analyze')
             ->assertHasNoErrors()
             ->assertSet('step', 2)
             ->assertSet('mapping.code', '0')

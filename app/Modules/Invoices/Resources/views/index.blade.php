@@ -70,7 +70,7 @@
 
     @can('manage-invoices')
         <x-modal wire:model="showUpload" title="Încarcă facturi XML" max-width="xl">
-            <form id="inv-upload" wire:submit="upload" class="space-y-4">
+            <form id="inv-upload" wire:submit="analyze" class="space-y-4">
                 <p class="text-sm text-ink-muted">Descarcă facturile din SPV / e-Factura și încarcă aici fișierele <strong>.xml</strong> sau arhivele <strong>.zip</strong> (poți alege mai multe deodată).</p>
                 <x-file-upload wire:model="files" multiple kind="invoice" accept=".xml,.zip" label="Alege fișierele" hint="XML sau ZIP · maxim 50 de fișiere" />
 
@@ -93,7 +93,7 @@
             </form>
             <x-slot:footer>
                 <x-button variant="secondary" x-on:click="show = false">Închide</x-button>
-                <x-button type="submit" form="inv-upload" wire:loading.attr="disabled" wire:target="upload,files">Încarcă</x-button>
+                <x-button type="submit" form="inv-upload" wire:loading.attr="disabled" wire:target="analyze">Încarcă</x-button>
             </x-slot:footer>
         </x-modal>
     @endcan

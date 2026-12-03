@@ -85,7 +85,7 @@ class RequirementImport extends Component
         return Site::query()->visibleTo($user)->findOrFail($id);
     }
 
-    public function upload(SpreadsheetReader $reader, ColumnMapper $mapper): void
+    public function analyze(SpreadsheetReader $reader, ColumnMapper $mapper): void
     {
         $this->resolveUploads('file');
 

@@ -20,13 +20,13 @@
     </ol>
 
     @if ($step === 1)
-        <form wire:submit="upload" class="max-w-2xl">
+        <form wire:submit="analyze" class="max-w-2xl">
             <x-card>
                 <x-file-upload wire:model="file" label="Alege fișierul Excel cu necesarul" accept=".xlsx,.xls,.csv" hint="Excel (.xlsx, .xls) sau CSV · prima foaie · coloane: Cod, Denumire, Cantitate, UM, Necesar până la" />
                 <div wire:loading wire:target="file" class="mt-2 text-sm text-ink-muted">Se încarcă fișierul…</div>
                 <p class="mt-4 text-sm text-ink-muted">Poți folosi același <a href="{{ route('orders.template') }}" class="font-medium text-brand-700 hover:underline">model Excel</a> ca la comenzi (coloana de preț se ignoră).</p>
                 <x-slot:footer>
-                    <x-button type="submit" wire:loading.attr="disabled" wire:target="upload,file" class="w-full sm:w-auto">Continuă</x-button>
+                    <x-button type="submit" wire:loading.attr="disabled" wire:target="analyze" class="w-full sm:w-auto">Continuă</x-button>
                 </x-slot:footer>
             </x-card>
         </form>

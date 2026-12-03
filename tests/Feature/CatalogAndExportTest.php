@@ -97,7 +97,7 @@ class CatalogAndExportTest extends TestCase
 
         Livewire::test(ProductImport::class)
             ->set('file', UploadedFile::fake()->createWithContent('materiale.csv', $csv))
-            ->call('upload')
+            ->call('analyze')
             ->assertHasNoErrors()
             ->assertSet('mapping.code', '0')
             ->assertSet('mapping.name', '1')

@@ -7,13 +7,13 @@
     </div>
 
     @if ($step === 1)
-        <form wire:submit="upload" class="max-w-2xl">
+        <form wire:submit="analyze" class="max-w-2xl">
             <x-card>
                 <x-file-upload wire:model="file" label="Alege fișierul Excel" accept=".xlsx,.xls,.csv" hint="Coloane recunoscute: Cod, Denumire, Categorie, UM, Preț, Specificații" />
                 <div wire:loading wire:target="file" class="mt-2 text-sm text-ink-muted">Se încarcă fișierul…</div>
                 <p class="mt-4 text-sm text-ink-muted">Sfat: exportă întâi lista actuală („Export Excel”), modific-o și importă-o înapoi.</p>
                 <x-slot:footer>
-                    <x-button type="submit" wire:loading.attr="disabled" wire:target="upload,file" class="w-full sm:w-auto">Continuă</x-button>
+                    <x-button type="submit" wire:loading.attr="disabled" wire:target="analyze" class="w-full sm:w-auto">Continuă</x-button>
                 </x-slot:footer>
             </x-card>
         </form>

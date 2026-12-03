@@ -21,7 +21,7 @@
     </ol>
 
     @if ($step === 1)
-        <form wire:submit="upload" class="max-w-2xl">
+        <form wire:submit="analyze" class="max-w-2xl">
             <x-card>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-input label="Data primirii confirmării" type="date" wire:model="received_on" />
@@ -31,7 +31,7 @@
                     <div wire:loading wire:target="file" class="mt-2 text-sm text-ink-muted">Se încarcă fișierul…</div>
                 </div>
                 <x-slot:footer>
-                    <x-button type="submit" wire:loading.attr="disabled" wire:target="upload,file" class="w-full sm:w-auto">Continuă</x-button>
+                    <x-button type="submit" wire:loading.attr="disabled" wire:target="analyze" class="w-full sm:w-auto">Continuă</x-button>
                 </x-slot:footer>
             </x-card>
         </form>

@@ -77,7 +77,7 @@ class Import extends Component
     }
 
     /** Pasul 1 → 2: încarcă fișierul și ghicește coloanele. */
-    public function upload(SpreadsheetReader $reader, ColumnMapper $mapper): void
+    public function analyze(SpreadsheetReader $reader, ColumnMapper $mapper): void
     {
         $this->resolveUploads('file');
 

@@ -210,6 +210,41 @@ class SupplyFlowTest extends TestCase
         $this->assertSame(OrderStatus::Partial, $order->fresh()->status);
     }
 
+    public function test_goods_without_order_create_an_order_from_the_delivery_note(): void
+    {
+        $manager = $this->createTenantUser(Role::SiteManager);
+        $site = $this->makeSite(['manager_id' => $manager->id]);
+        $supplier = $this->makeSupplier(['name' => 'Dedeman']);
+        $existing = $this->makeProduct('1075208', 'Set lame cutter', 'set');
+        $this->actingAsTenantUser($manager);
+
+        Livewire::test(CreateDelivery::class)
+            ->set('site_id', (string) $site->id)
+            ->set('supplier_id', (string) $supplier->id)       // fără comenzi deschise: tot apare în listă
+            ->set('number', '9710227')
+            ->call('addExtra')
+            ->set('extra.0.code', '1075208')
+            ->set('extra.0.name', 'SET 10 LAME CUTTER')
+            ->set('extra.0.unit', 'set')
+            ->set('extra.0.quantity', '20')
+            ->call('addExtra')
+            ->set('extra.1.code', '6025878')
+            ->set('extra.1.name', 'Polistiren Baudeman EPS80')
+            ->set('extra.1.unit', 'mp')
+            ->set('extra.1.quantity', '96')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('sites.show', $site->id));
+
+        $order = \App\Modules\Orders\Models\Order::with('lines')->where('source', 'aviz')->firstOrFail();
+        $this->assertSame($supplier->id, $order->supplier_id);
+        $this->assertCount(2, $order->lines);
+        $this->assertSame($existing->id, $order->lines[0]->product_id);          // găsit după cod
+        $this->assertNotNull(\App\Modules\Catalog\Models\Product::where('code', '6025878')->first());  // creat
+        $this->assertSame(OrderStatus::Completed, $order->fresh()->status);     // livrat integral
+        $this->assertEquals(96, $order->lines[1]->fresh()->deliveredQuantity());
+    }
+
     public function test_site_manager_sees_only_assigned_sites(): void
     {
         $mine = $this->makeSite(['name' => 'Șantierul meu']);

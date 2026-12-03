@@ -36,7 +36,7 @@ if [ "$FIRST" -eq 0 ] && [ -d .git ]; then
   step "Aduc ultima versiune de pe GitHub"
   "$PHP" artisan down --retry=30 || true
   trap '"$PHP" artisan up || true' EXIT
-  git checkout -- public/.htaccess 2>/dev/null || true   # modificarea manuală de pe server vine acum din proiect
+  git checkout -- . 2>/dev/null || true   # renunță la modificările manuale de pe server (codul vine din GitHub)
   git pull --ff-only
 fi
 

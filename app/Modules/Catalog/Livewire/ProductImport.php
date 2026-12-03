@@ -81,7 +81,7 @@ class ProductImport extends Component
         $this->mapping = array_fill_keys(array_keys(self::FIELDS), '');
     }
 
-    public function upload(SpreadsheetReader $reader, ColumnMapper $mapper): void
+    public function analyze(SpreadsheetReader $reader, ColumnMapper $mapper): void
     {
         $this->resolveUploads('file');
 

@@ -55,7 +55,7 @@ class Index extends Component
         $this->showUpload = true;
     }
 
-    public function upload(UploadInvoiceFiles $action): void
+    public function analyze(UploadInvoiceFiles $action): void
     {
         $this->resolveUploads('files');
 

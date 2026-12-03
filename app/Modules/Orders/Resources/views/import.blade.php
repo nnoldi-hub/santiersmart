@@ -24,7 +24,7 @@
 
     {{-- ============ PASUL 1 ============ --}}
     @if ($step === 1)
-        <form wire:submit="upload" class="max-w-3xl">
+        <form wire:submit="analyze" class="max-w-3xl">
             <x-card>
                 <div class="grid gap-4 sm:grid-cols-3">
                     <x-select label="Șantier" wire:model="site_id" :options="$sites" placeholder="Alege șantierul" />
@@ -43,9 +43,9 @@
                 </p>
 
                 <x-slot:footer>
-                    <x-button type="submit" wire:loading.attr="disabled" wire:target="upload,file" class="w-full sm:w-auto">
-                        <span wire:loading.remove wire:target="upload">Continuă</span>
-                        <span wire:loading wire:target="upload">Se citește fișierul…</span>
+                    <x-button type="submit" wire:loading.attr="disabled" wire:target="analyze" class="w-full sm:w-auto">
+                        <span wire:loading.remove wire:target="analyze">Continuă</span>
+                        <span wire:loading wire:target="analyze">Se citește fișierul…</span>
                     </x-button>
                 </x-slot:footer>
             </x-card>

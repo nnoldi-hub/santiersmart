@@ -53,7 +53,7 @@
             @if (! $site_id || ! $supplier_id)
                 <x-empty-state icon="truck" title="Alege șantierul și furnizorul" text="Apar aici liniile din comenzile deschise, cu cantitatea rămasă de livrat." />
             @elseif ($lines->isEmpty())
-                <x-empty-state icon="check-circle" title="Nimic de recepționat" text="Toate comenzile trimise acestui furnizor pentru șantierul ales sunt livrate integral." />
+                <x-empty-state icon="inbox" title="Nicio comandă deschisă la acest furnizor" text="Dacă marfa a venit fără comandă în aplicație, adaug-o mai jos la „Marfă fără comandă”." />
             @else
                 <div class="divide-y divide-line">
                     @foreach ($lines as $line)
@@ -84,10 +84,14 @@
             @endif
         </x-card>
 
+        @if ($site_id && $supplier_id)
+            @include('deliveries::partials.unordered')
+        @endif
+
         <div class="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
             <div class="flex items-center justify-between gap-3 sm:justify-end">
                 <span class="text-sm text-ink-muted">{{ $filledCount }} {{ $filledCount === 1 ? 'linie completată' : 'linii completate' }}</span>
-                <x-button type="submit" size="lg" icon="check" wire:loading.attr="disabled" wire:target="save,attachment" :disabled="$filledCount === 0">
+                <x-button type="submit" size="lg" icon="check" wire:loading.attr="disabled" wire:target="save" :disabled="$filledCount === 0">
                     Confirmă recepția
                 </x-button>
             </div>

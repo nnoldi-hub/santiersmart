@@ -166,7 +166,7 @@ class SiteRequirementTest extends TestCase
 
         Livewire::test(RequirementImport::class, ['site' => $site->id])
             ->set('file', UploadedFile::fake()->createWithContent('necesar.csv', $csv))
-            ->call('upload')
+            ->call('analyze')
             ->assertHasNoErrors()
             ->assertSet('step', 2)
             ->call('buildPreview')
