@@ -88,6 +88,33 @@ class UserManagementTest extends TestCase
             ->assertSee('reset-password', false);
     }
 
+    public function test_changing_email_reinvites_and_user_can_be_deleted(): void
+    {
+        Notification::fake();
+        $admin = $this->createTenantUser(Role::Admin);
+        $tester = $this->createTenantUser(Role::Procurement, $admin->tenant, ['email' => 'test@firma.ro', 'last_login_at' => now()]);
+        $this->actingAsTenantUser($admin);
+
+        Livewire::test(Index::class)
+            ->call('edit', $tester->id)
+            ->set('email', 'aura@firma.ro')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $tester->refresh();
+        $this->assertSame('aura@firma.ro', $tester->email);
+        $this->assertTrue($tester->hasPendingInvitation());           // redevine „invitat”
+        Notification::assertSentTo($tester, InvitationNotification::class);
+
+        Livewire::test(Index::class)->call('deleteUser', $tester->id)->assertHasNoErrors();
+
+        $this->assertSoftDeleted('users', ['id' => $tester->id]);
+        $this->assertNull(User::where('email', 'aura@firma.ro')->first());   // emailul e liber
+
+        // propriul cont nu se poate șterge
+        Livewire::test(Index::class)->call('deleteUser', $admin->id)->assertHasErrors(['formRole']);
+    }
+
     public function test_email_must_be_unique_across_all_companies(): void
     {
         $this->createTenantUser(attributes: ['email' => 'luat@firma.ro']);   // altă firmă

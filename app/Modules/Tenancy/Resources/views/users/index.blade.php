@@ -88,7 +88,7 @@
         <form id="user-form" wire:submit="save" class="space-y-4">
             <x-input label="Nume complet" wire:model="name" required />
             <x-input label="Email" type="email" wire:model="email" inputmode="email" required
-                     :hint="$editingId ? null : 'Va primi pe acest email linkul de activare a contului.'" />
+                     :hint="$editingId ? 'Dacă schimbi emailul, contul primește o invitație nouă la adresa nouă (parola veche nu mai merge).' : 'Va primi pe acest email linkul de activare a contului.'" />
             <x-input label="Telefon" type="tel" wire:model="phone" inputmode="tel" />
 
             <div class="space-y-2">
@@ -113,6 +113,10 @@
         </form>
 
         <x-slot:footer>
+            @if ($editingId && $editingId !== auth()->id())
+                <x-button variant="ghost" class="text-red-600 sm:mr-auto" wire:click="deleteUser({{ $editingId }})"
+                          wire:confirm="Ștergi acest utilizator? Nu se va mai putea autentifica, iar emailul lui devine liber. Comenzile, recepțiile și jurnalul rămân.">Șterge utilizatorul</x-button>
+            @endif
             <x-button variant="secondary" x-on:click="show = false">Renunță</x-button>
             <x-button type="submit" form="user-form" wire:loading.attr="disabled" wire:target="save">
                 {{ $editingId ? 'Salvează' : 'Trimite invitația' }}

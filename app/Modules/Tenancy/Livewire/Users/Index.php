@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Modules\Tenancy\Actions\InviteUser;
 use App\Modules\Tenancy\Enums\Role;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -137,19 +139,71 @@ class Index extends Component
                 return;
             }
 
+            $newEmail = mb_strtolower($data['email']);
+            $emailChanged = $newEmail !== mb_strtolower($user->email) && ! $user->is($me);
+
             $user->update([
                 'name' => $data['name'],
-                'email' => mb_strtolower($data['email']),
+                'email' => $newEmail,
                 'phone' => $data['phone'] ?: null,
                 'role' => $newRole,
                 'is_active' => $data['isActive'],
             ]);
 
-            $this->dispatch('toast', type: 'success', message: 'Utilizatorul a fost actualizat.');
+            if ($emailChanged && $data['isActive']) {
+                // email nou = persoană (posibil) nouă: contul redevine „invitat”, parola veche nu mai merge
+                $user->forceFill(['password' => Str::password(40), 'remember_token' => null, 'last_login_at' => null])->save();
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+
+                if ($invite->resend($user, $me)) {
+                    $this->dispatch('toast', type: 'success', message: 'Emailul a fost schimbat. Invitația a plecat la '.$newEmail.'.');
+                } else {
+                    $this->inviteLink = $invite->lastUrl;
+                    $this->inviteLinkFor = $user->name;
+                    $this->inviteMailFailed = true;
+                }
+            } else {
+                $this->dispatch('toast', type: 'success', message: 'Utilizatorul a fost actualizat.');
+            }
         }
 
         $this->showForm = false;
         $this->resetForm();
+    }
+
+    /** Scoate utilizatorul din firmă. Istoricul lui (comenzi, recepții, jurnal) rămâne; emailul devine liber. */
+    public function deleteUser(int $id): void
+    {
+        $user = User::findOrFail($id);
+
+        /** @var User $me */
+        $me = Auth::user();
+
+        if ($user->is($me)) {
+            $this->addError('formRole', 'Nu îți poți șterge propriul cont.');
+
+            return;
+        }
+
+        if ($user->isAdmin() && $user->is_active && $this->activeAdminCount() <= 1) {
+            $this->addError('formRole', 'Firma trebuie să aibă cel puțin un administrator activ.');
+
+            return;
+        }
+
+        $name = $user->name;
+        $user->forceFill([
+            'email' => 'sters-'.$user->id.'-'.now()->timestamp.'@sters.invalid',
+            'is_active' => false,
+            'password' => Str::password(40),
+            'remember_token' => null,
+        ])->save();
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $user->delete();
+
+        $this->showForm = false;
+        $this->resetForm();
+        $this->dispatch('toast', type: 'success', message: $name.' a fost șters. Emailul poate fi folosit pentru o invitație nouă.');
     }
 
     public function resendInvite(int $id, InviteUser $invite): void
