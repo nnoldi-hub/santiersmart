@@ -54,8 +54,12 @@ class SendDailyAlerts
                     }
 
                     if ($sendEmails && $user->notify_email && $alerts->flatten(1)->isNotEmpty()) {
-                        $user->notify(new DailyDigest($alerts->map(fn ($c) => $c->values()->all())->all(), $tenant->name));
-                        $stats['emails']++;
+                        try {
+                            $user->notify(new DailyDigest($alerts->map(fn ($c) => $c->values()->all())->all(), $tenant->name));
+                            $stats['emails']++;
+                        } catch (\Throwable $e) {
+                            report($e);   // serverul de email indisponibil nu oprește atenționările din aplicație
+                        }
                     }
                 }
             });

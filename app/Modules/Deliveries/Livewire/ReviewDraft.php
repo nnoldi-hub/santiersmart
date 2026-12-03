@@ -353,6 +353,7 @@ class ReviewDraft extends Component
             'unmatched' => $unmatched,
             'suppliers' => $suppliers,
             'isImage' => ! str_ends_with(strtolower($draft->file_path), '.pdf'),
+            'extraProducts' => $this->supplier_id !== '' ? $this->extraProducts((int) $this->supplier_id) : [],
             'filledCount' => collect($this->quantities)->filter(fn ($v) => (NumberParser::parse($v) ?? 0) > 0)->count() + $this->extraCount(),
         ])->title('Verificare aviz');
     }

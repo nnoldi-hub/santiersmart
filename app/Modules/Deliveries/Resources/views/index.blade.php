@@ -11,7 +11,7 @@
     @if ($drafts->isNotEmpty())
         <div class="mb-5">
             <h2 class="mb-2 text-sm font-semibold text-ink">Avize fotografiate, în lucru</h2>
-            <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 @foreach ($drafts as $d)
                     <a href="{{ route('deliveries.drafts.show', $d->id) }}" wire:navigate wire:key="dr-{{ $d->id }}"
                        class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3 shadow-xs hover:border-brand-300">
@@ -26,7 +26,7 @@
         </div>
     @endif
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-3">
+    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div class="relative">
             <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
             <input type="search" wire:model.live.debounce.300ms="search" placeholder="Nr. aviz" class="form-control pl-10">

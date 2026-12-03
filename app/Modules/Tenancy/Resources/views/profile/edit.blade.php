@@ -1,7 +1,7 @@
 <div>
     <x-page-header title="Profilul meu" :subtitle="$user->role->label().' · '.$user->email" />
 
-    <div class="grid max-w-5xl gap-5 lg:grid-cols-2">
+    <div class="grid grid-cols-1 max-w-5xl gap-5 lg:grid-cols-2">
         <form wire:submit="saveProfile">
             <x-card title="Date personale">
                 <div class="space-y-4">

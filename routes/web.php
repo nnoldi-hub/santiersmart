@@ -13,6 +13,9 @@ Route::get('/', fn () => redirect()->route(Auth::check() ? 'dashboard' : 'login'
 // Galeria design system-ului (doar administratori)
 Route::view('/ui', 'ui.index')->middleware(['auth', 'can:manage-company'])->name('ui');
 
+// Ajutor: ghiduri pas cu pas
+Route::view('/ajutor', 'help')->middleware('auth')->name('help');
+
 // Pagina afișată de service worker când nu există conexiune
 Route::view('/offline', 'offline')->name('offline');
 

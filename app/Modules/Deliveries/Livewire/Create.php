@@ -229,6 +229,7 @@ class Create extends Component
             'sites' => $this->siteOptions(),
             'suppliers' => $this->supplierOptions(),
             'lines' => $lines,
+            'extraProducts' => $this->supplier_id !== '' ? $this->extraProducts((int) $this->supplier_id) : [],
             'filledCount' => collect($this->quantities)->filter(fn ($v) => trim((string) $v) !== '' && (float) str_replace(',', '.', $v) > 0)->count() + $this->extraCount(),
         ]);
     }

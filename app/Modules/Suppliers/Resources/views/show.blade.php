@@ -86,7 +86,7 @@
     </div>
 
     <x-modal wire:model="showForm" :title="$editingId ? 'Editează echivalența' : 'Echivalență nouă'" max-width="xl">
-        <form id="sp-form" wire:submit="save" class="grid gap-4 sm:grid-cols-2">
+        <form id="sp-form" wire:submit="save" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="space-y-1.5 sm:col-span-2">
                 <label class="block text-sm font-medium text-ink" for="sp-product">Produsul nostru</label>
                 <select id="sp-product" wire:model="form.product_id" @class(['form-control', 'form-control-error' => $errors->has('form.product_id')])>

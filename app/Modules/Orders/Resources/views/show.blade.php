@@ -252,7 +252,7 @@
 
                 <div class="divide-y divide-line rounded-lg border border-line">
                     @foreach ($order->lines as $line)
-                        <div wire:key="cfr-{{ $line->id }}" class="grid gap-3 p-3 sm:grid-cols-12 sm:items-center">
+                        <div wire:key="cfr-{{ $line->id }}" class="grid grid-cols-1 gap-3 p-3 sm:grid-cols-12 sm:items-center">
                             <div class="sm:col-span-5">
                                 <p class="text-sm font-medium text-ink">{{ $line->product?->name }}</p>
                                 <p class="text-xs text-ink-muted">comandat {{ Format::qty($line->quantity) }} {{ $line->unit->label() }} · necesar {{ Format::date($line->needed_by) }}</p>

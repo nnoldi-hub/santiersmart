@@ -29,7 +29,7 @@
             </x-empty-state>
         </x-card>
     @else
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             @foreach ($sites as $site)
                 <div wire:key="site-{{ $site->id }}" class="flex flex-col rounded-xl border border-line bg-surface p-4 shadow-xs transition hover:border-brand-300 hover:shadow-sm">
                     <a href="{{ route('sites.show', $site->id) }}" wire:navigate class="flex-1">
@@ -66,7 +66,7 @@
         <x-fab label="Șantier nou" wire:click="create" />
 
         <x-modal wire:model="showForm" :title="$editingId ? 'Editează șantierul' : 'Șantier nou'" max-width="2xl">
-            <form id="site-form" wire:submit="save" class="grid gap-4 sm:grid-cols-2">
+            <form id="site-form" wire:submit="save" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-input label="Denumire" wire:model="form.name" placeholder="Bloc Militari" class="sm:col-span-2" required />
                 <x-input label="Cod intern" wire:model="form.code" placeholder="S-001" />
                 <x-input label="Beneficiar" wire:model="form.client" />
@@ -85,7 +85,7 @@
                     @if ($siteManagers->isEmpty())
                         <p class="text-sm text-ink-muted">Nu există utilizatori cu rolul „Șef de șantier”. Îi poți invita din pagina Utilizatori.</p>
                     @else
-                        <div class="grid gap-2 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             @foreach ($siteManagers as $sm)
                                 <label wire:key="sm-{{ $sm->id }}" class="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-sm has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50">
                                     <input type="checkbox" wire:model="members" value="{{ $sm->id }}" class="size-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500">

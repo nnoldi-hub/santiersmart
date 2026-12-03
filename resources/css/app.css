@@ -64,3 +64,9 @@
         @apply border-red-400 focus:border-red-500 focus:ring-red-500/20;
     }
 }
+
+/* Pe telefon pagina nu are voie să fie mai lată decât ecranul (un text lung nu „micșorează” tot ecranul) */
+html,
+body {
+    overflow-x: clip;
+}

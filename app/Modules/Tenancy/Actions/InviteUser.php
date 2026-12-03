@@ -20,6 +20,11 @@ class InviteUser
     /**
      * @param  array{name: string, email: string, role: string, phone?: string|null}  $data
      */
+    /** Rezultatul ultimei trimiteri: linkul de activare și dacă emailul a plecat. */
+    public ?string $lastUrl = null;
+
+    public ?string $lastError = null;
+
     public function handle(array $data, User $invitedBy): User
     {
         if (! $this->current->check()) {
@@ -42,20 +47,47 @@ class InviteUser
         return $user;
     }
 
-    public function resend(User $user, User $invitedBy): void
+    /** @return bool  true dacă emailul a fost trimis */
+    public function resend(User $user, User $invitedBy): bool
     {
         $user->forceFill(['invited_at' => now()])->save();
-        $this->send($user, $invitedBy);
+
+        return $this->send($user, $invitedBy);
     }
 
-    private function send(User $user, User $invitedBy): void
+    /** Link de activare nou, fără email (de trimis pe WhatsApp etc.). Linkurile vechi nu mai sunt valabile. */
+    public function link(User $user): string
+    {
+        $user->forceFill(['invited_at' => now()])->save();
+
+        return self::url(Password::broker()->createToken($user), $user->getEmailForPasswordReset());
+    }
+
+    public static function url(string $token, string $email): string
+    {
+        return route('password.reset', ['token' => $token, 'email' => $email, 'invite' => 1]);
+    }
+
+    /** Trimite emailul; dacă serverul de email nu merge, nu oprește aplicația – linkul rămâne în $lastUrl. */
+    private function send(User $user, User $invitedBy): bool
     {
         $token = Password::broker()->createToken($user);
+        $this->lastUrl = self::url($token, $user->getEmailForPasswordReset());
+        $this->lastError = null;
 
-        $user->notify(new InvitationNotification(
-            token: $token,
-            companyName: $this->current->get()->name,
-            invitedByName: $invitedBy->name,
-        ));
+        try {
+            $user->notify(new InvitationNotification(
+                token: $token,
+                companyName: $this->current->get()->name,
+                invitedByName: $invitedBy->name,
+            ));
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->lastError = $e->getMessage();
+
+            return false;
+        }
     }
 }

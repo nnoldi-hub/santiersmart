@@ -256,6 +256,38 @@ window.ssProductPicker = (config) => ({
     },
 });
 
+// „Marfă fără comandă” la recepție: căutare în materialele comandate / catalog (window.__ssExtraProducts)
+window.ssExtraPicker = (index) => ({
+    query: '',
+    open: false,
+    highlighted: 0,
+
+    get results() {
+        const list = window.__ssExtraProducts ?? [];
+        const q = ssNormalize(this.query);
+        if (!q) return list.filter((p) => p.ordered_here).slice(0, 30);
+        const terms = q.split(' ');
+        return list.filter((p) => terms.every((t) => p.search.includes(t))).slice(0, 30);
+    },
+
+    show() {
+        this.open = true;
+        this.highlighted = 0;
+    },
+
+    move(step) {
+        if (!this.open) return this.show();
+        this.highlighted = Math.max(0, Math.min(this.results.length - 1, this.highlighted + step));
+        this.$nextTick(() => this.$refs.list?.children[this.highlighted]?.scrollIntoView({ block: 'nearest' }));
+    },
+
+    choose(product) {
+        if (!product) return;
+        this.open = false;
+        this.$wire.pickExtraProduct(index, product.id);
+    },
+});
+
 // material creat din fereastra „Material nou” → îl adăugăm în lista de căutare a paginii
 window.addEventListener('ss-product-added', (event) => {
     const product = event.detail?.product ?? event.detail?.[0]?.product;

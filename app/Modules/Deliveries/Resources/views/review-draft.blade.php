@@ -18,7 +18,7 @@
         @endif
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-5 lg:items-start">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-5 lg:items-start">
         {{-- Documentul --}}
         <div class="lg:sticky lg:top-6 lg:col-span-2">
             <x-card :padding="false">
@@ -63,7 +63,7 @@
 
                 <form wire:submit="save" class="space-y-5">
                     <x-card title="Aviz">
-                        <div class="grid gap-4 sm:grid-cols-3">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                             <div class="space-y-1.5">
                                 <label class="block text-sm font-medium text-ink" for="rd-supplier">Furnizor</label>
                                 <select id="rd-supplier" wire:model.live="supplier_id" @class(['form-control', 'form-control-error' => $errors->has('supplier_id')])>
@@ -121,7 +121,7 @@
                         <x-card title="Rânduri de pe aviz nerecunoscute" description="Alege linia de comandă căreia îi corespunde fiecare rând. Alegerea se ține minte pentru avizele următoare." :padding="false">
                             <div class="divide-y divide-line">
                                 @foreach ($unmatched as $item)
-                                    <div wire:key="um-{{ $item['index'] }}" class="grid gap-2 p-4 sm:grid-cols-2 sm:items-center sm:px-5">
+                                    <div wire:key="um-{{ $item['index'] }}" class="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2 sm:items-center sm:px-5">
                                         <div>
                                             <p class="text-sm font-medium text-ink">{{ $item['description'] ?? $item['code'] ?? '—' }}</p>
                                             <p class="text-xs text-ink-muted">{{ $item['code'] ? 'cod '.$item['code'].' · ' : '' }}{{ $item['quantity'] !== null ? Format::qty($item['quantity']).' '.($item['unit'] ?? '') : 'fără cantitate' }}</p>

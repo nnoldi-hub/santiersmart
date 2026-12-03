@@ -212,10 +212,12 @@ class SupplyFlowTest extends TestCase
 
     public function test_goods_without_order_create_an_order_from_the_delivery_note(): void
     {
-        $manager = $this->createTenantUser(Role::SiteManager);
-        $site = $this->makeSite(['manager_id' => $manager->id]);
+        $site = $this->makeSite();
         $supplier = $this->makeSupplier(['name' => 'Dedeman']);
         $existing = $this->makeProduct('1075208', 'Set lame cutter', 'set');
+
+        $manager = $this->createTenantUser(Role::SiteManager, $this->buyer->tenant);
+        $site->members()->attach($manager->id);
         $this->actingAsTenantUser($manager);
 
         Livewire::test(CreateDelivery::class)
@@ -223,9 +225,9 @@ class SupplyFlowTest extends TestCase
             ->set('supplier_id', (string) $supplier->id)       // fără comenzi deschise: tot apare în listă
             ->set('number', '9710227')
             ->call('addExtra')
-            ->set('extra.0.code', '1075208')
-            ->set('extra.0.name', 'SET 10 LAME CUTTER')
-            ->set('extra.0.unit', 'set')
+            ->call('pickExtraProduct', 0, $existing->id)            // ales din căutare
+            ->assertSet('extra.0.code', '1075208')
+            ->assertSet('extra.0.unit', 'set')
             ->set('extra.0.quantity', '20')
             ->call('addExtra')
             ->set('extra.1.code', '6025878')
@@ -239,7 +241,7 @@ class SupplyFlowTest extends TestCase
         $order = \App\Modules\Orders\Models\Order::with('lines')->where('source', 'aviz')->firstOrFail();
         $this->assertSame($supplier->id, $order->supplier_id);
         $this->assertCount(2, $order->lines);
-        $this->assertSame($existing->id, $order->lines[0]->product_id);          // găsit după cod
+        $this->assertSame($existing->id, $order->lines[0]->product_id);          // materialul ales
         $this->assertNotNull(\App\Modules\Catalog\Models\Product::where('code', '6025878')->first());  // creat
         $this->assertSame(OrderStatus::Completed, $order->fresh()->status);     // livrat integral
         $this->assertEquals(96, $order->lines[1]->fresh()->deliveredQuantity());
@@ -264,6 +266,15 @@ class SupplyFlowTest extends TestCase
         $this->actingAs($manager)->get(route('sites.show', $mine->id))->assertOk();
     }
 
+    public function test_help_page_shows_guides_for_every_role(): void
+    {
+        $this->actingAs($this->buyer)->get(route('help'))->assertOk()
+            ->assertSee('Marfă venită fără comandă în aplicație')->assertSee('pentru tine');
+
+        $manager = $this->createTenantUser(Role::SiteManager, $this->buyer->tenant);
+        $this->actingAsTenantUser($manager)->get(route('help'))->assertOk()->assertSee('alt rol');
+    }
+
     public function test_pages_render_for_procurement(): void
     {
         $site = $this->makeSite();
@@ -280,7 +291,7 @@ class SupplyFlowTest extends TestCase
             route('dashboard'), route('sites.index'), route('sites.show', $site->id),
             route('sites.show', ['site' => $site->id, 'tab' => 'comenzi']), route('sites.show', ['site' => $site->id, 'tab' => 'receptii']),
             route('orders.index'), route('orders.show', $order->id), route('orders.create'), route('orders.edit', $order->id),
-            route('orders.import'), route('deliveries.index'), route('deliveries.create'), route('deliveries.show', $note->id),
+            route('orders.import'), route('deliveries.index'), route('deliveries.create'), route('deliveries.show', $note->id), route('help'),
             route('suppliers.index'), route('products.index'),
             route('suppliers.show', $supplier->id), route('suppliers.show', ['supplier' => $supplier->id, 'tab' => 'comenzi']),
             route('orders.confirmation-import', $order->id), route('deliveries.capture'),

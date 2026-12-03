@@ -11,7 +11,7 @@
 
     <form wire:submit="save" class="space-y-5">
         <x-card title="Aviz">
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink" for="f-site">Șantier</label>
                     <select id="f-site" wire:model.live="site_id" @class(['form-control', 'form-control-error' => $errors->has('site_id')])>
@@ -32,7 +32,7 @@
                 <x-input label="Data recepției" type="date" wire:model="delivery_date" />
             </div>
 
-            <div class="mt-4 grid gap-4 lg:grid-cols-2">
+            <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <x-file-upload wire:model="attachment" label="Fotografiază avizul (opțional)" camera accept="image/*,application/pdf" hint="Poză sau PDF · maxim 10 MB" />
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink" for="f-dnotes">Observații</label>

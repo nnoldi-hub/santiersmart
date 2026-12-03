@@ -23,7 +23,7 @@ class CreateOrderFromDelivery
     ) {}
 
     /**
-     * @param  array<int, array{code: ?string, name: string, unit: string, quantity: float}>  $items
+     * @param  array<int, array{product_id?: ?int, code: ?string, name: string, unit: string, quantity: float}>  $items
      * @return array<int, int>  [index item => order_line_id]
      */
     public function handle(int $siteId, Supplier $supplier, array $items, string $deliveryNumber, string $deliveryDate, User $user): array
@@ -58,12 +58,21 @@ class CreateOrderFromDelivery
     }
 
     /**
-     * @param  array{code: ?string, name: string, unit: string, quantity: float}  $item
+     * @param  array{product_id?: ?int, code: ?string, name: string, unit: string, quantity: float}  $item
      */
     private function product(Supplier $supplier, array $item): Product
     {
         $code = $item['code'] ? trim($item['code']) : null;
         $name = trim($item['name']);
+
+        // ales din căutare
+        if (! empty($item['product_id']) && ($chosen = Product::query()->find($item['product_id']))) {
+            if ($code || $name) {
+                $this->matcher->learn($supplier, $chosen->id, $code, null, $name, Unit::tryFrom($item['unit']));
+            }
+
+            return $chosen;
+        }
 
         $match = $this->matcher->match($supplier, $code, null, $name);
         $product = $match->isCertain() ? Product::find($match->productId) : null;

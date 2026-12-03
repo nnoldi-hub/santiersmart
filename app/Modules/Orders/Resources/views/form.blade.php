@@ -13,7 +13,7 @@
 
     <form wire:submit="save" class="space-y-5">
         <x-card title="Date comandă">
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <x-select label="Șantier" wire:model="site_id" :options="$sites" placeholder="Alege șantierul" />
                 <x-select label="Furnizor" wire:model="supplier_id" :options="$suppliers" placeholder="Alege furnizorul" />
                 <x-input label="Data comenzii" type="date" wire:model="order_date" />
@@ -40,7 +40,7 @@
                         $locked = $line['id'] && isset($deliveredByLine[$line['id']]);
                         $lineProduct = $line['product_id'] ? $products->firstWhere('id', (int) $line['product_id']) : null;
                     @endphp
-                    <div wire:key="line-{{ $line['id'] ?? 'new' }}-{{ $i }}" class="grid gap-3 p-4 sm:px-5 lg:grid-cols-12 lg:items-start">
+                    <div wire:key="line-{{ $line['id'] ?? 'new' }}-{{ $i }}" class="grid grid-cols-1 gap-3 p-4 sm:px-5 lg:grid-cols-12 lg:items-start">
                         <div class="lg:col-span-4">
                             <label class="mb-1 block text-xs font-medium text-ink-muted lg:sr-only">Produs</label>
                             <div class="flex gap-2">
@@ -122,7 +122,7 @@
     <x-modal wire:model="showProductForm" title="Produs nou">
         <form id="quick-product" wire:submit="createProduct" class="space-y-4">
             <x-input label="Denumire" wire:model="newProduct.name" placeholder="Ciment 40 kg" required />
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-input label="Cod" wire:model="newProduct.code" />
                 <x-select label="Unitate de măsură" wire:model="newProduct.unit" :options="$units" />
             </div>

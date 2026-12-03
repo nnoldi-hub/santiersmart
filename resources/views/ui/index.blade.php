@@ -28,7 +28,7 @@
             </div>
         </x-card>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <x-card title="Badge-uri de status" description="x-status-badge · color + dot">
                 <div class="flex flex-wrap gap-2">
                     <x-status-badge color="gray" dot>Draft</x-status-badge>
@@ -50,7 +50,7 @@
             </x-card>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <x-card title="Formular" description="x-input, x-select, x-toggle · erori afișate automat">
                 <div class="space-y-4">
                     <x-input label="Denumire șantier" name="demo_name" placeholder="Bloc Militari" />

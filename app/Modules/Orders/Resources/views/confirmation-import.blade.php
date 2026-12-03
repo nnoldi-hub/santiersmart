@@ -23,7 +23,7 @@
     @if ($step === 1)
         <form wire:submit="analyze" class="max-w-2xl">
             <x-card>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <x-input label="Data primirii confirmării" type="date" wire:model="received_on" />
                 </div>
                 <div class="mt-4">
@@ -40,7 +40,7 @@
     @if ($step === 2)
         <form wire:submit="buildPreview" class="space-y-5">
             <x-card title="Ce conține fiecare coloană?" :description="$originalName.' · '.$totalRows.' rânduri'">
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($fields as $field => $label)
                         <div class="space-y-1.5">
                             <label class="block text-sm font-medium text-ink" for="cm-{{ $field }}">{{ $label }}</label>

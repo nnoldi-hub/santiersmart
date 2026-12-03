@@ -61,6 +61,33 @@ class UserManagementTest extends TestCase
         Notification::assertSentTo($invited, InvitationNotification::class);
     }
 
+    public function test_invite_link_is_shown_when_email_cannot_be_sent(): void
+    {
+        $admin = $this->createTenantUser(Role::Admin);
+        $this->actingAsTenantUser($admin);
+
+        // server de email care refuză conectarea (ca un SMTP cu parolă greșită)
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->set('name', 'Aura Grec')
+            ->set('email', 'aura@firma.ro')
+            ->set('formRole', Role::Procurement->value)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('inviteMailFailed', true)
+            ->assertSet('inviteLinkFor', 'Aura Grec');
+
+        $invited = User::where('email', 'aura@firma.ro')->firstOrFail();
+        $this->assertTrue($invited->hasPendingInvitation());
+
+        Livewire::test(Index::class)
+            ->call('copyInviteLink', $invited->id)
+            ->assertSet('inviteMailFailed', false)
+            ->assertSee('reset-password', false);
+    }
+
     public function test_email_must_be_unique_across_all_companies(): void
     {
         $this->createTenantUser(attributes: ['email' => 'luat@firma.ro']);   // altă firmă

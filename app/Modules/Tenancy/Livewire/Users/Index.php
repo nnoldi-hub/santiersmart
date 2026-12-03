@@ -70,6 +70,26 @@ class Index extends Component
         $this->showForm = true;
     }
 
+    /** Linkul de activare afișat când emailul nu a putut fi trimis (sau la cerere). */
+    public ?string $inviteLink = null;
+
+    public ?string $inviteLinkFor = null;
+
+    public bool $inviteMailFailed = false;
+
+    public function copyInviteLink(int $id, InviteUser $invite): void
+    {
+        $user = User::findOrFail($id);
+        $this->inviteLink = $invite->link($user);
+        $this->inviteLinkFor = $user->name;
+        $this->inviteMailFailed = false;
+    }
+
+    public function closeInviteLink(): void
+    {
+        $this->reset(['inviteLink', 'inviteLinkFor', 'inviteMailFailed']);
+    }
+
     public function save(InviteUser $invite): void
     {
         $data = $this->validate([
@@ -87,14 +107,20 @@ class Index extends Component
         $me = Auth::user();
 
         if ($this->editingId === null) {
-            $invite->handle([
+            $invited = $invite->handle([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?: null,
                 'role' => $data['formRole'],
             ], $me);
 
-            $this->dispatch('toast', type: 'success', message: 'Invitația a fost trimisă la '.$data['email'].'.');
+            if ($invite->lastError === null) {
+                $this->dispatch('toast', type: 'success', message: 'Invitația a fost trimisă la '.$data['email'].'.');
+            } else {
+                $this->inviteLink = $invite->lastUrl;
+                $this->inviteLinkFor = $invited->name;
+                $this->inviteMailFailed = true;
+            }
         } else {
             $user = User::findOrFail($this->editingId);
             $newRole = Role::from($data['formRole']);
@@ -132,9 +158,13 @@ class Index extends Component
 
         /** @var User $me */
         $me = Auth::user();
-        $invite->resend($user, $me);
-
-        $this->dispatch('toast', type: 'success', message: 'Invitația a fost retrimisă.');
+        if ($invite->resend($user, $me)) {
+            $this->dispatch('toast', type: 'success', message: 'Invitația a fost retrimisă.');
+        } else {
+            $this->inviteLink = $invite->lastUrl;
+            $this->inviteLinkFor = $user->name;
+            $this->inviteMailFailed = true;
+        }
     }
 
     private function activeAdminCount(): int

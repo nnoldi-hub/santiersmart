@@ -26,7 +26,7 @@
     @if ($step === 1)
         <form wire:submit="analyze" class="max-w-3xl">
             <x-card>
-                <div class="grid gap-4 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <x-select label="Șantier" wire:model="site_id" :options="$sites" placeholder="Alege șantierul" />
                     <x-select label="Furnizor" wire:model="supplier_id" :options="$suppliers" placeholder="Alege furnizorul" />
                     <x-input label="Data comenzii" type="date" wire:model="order_date" />
@@ -56,7 +56,7 @@
     @if ($step === 2)
         <form wire:submit="buildPreview" class="space-y-5">
             <x-card title="Ce conține fiecare coloană?" :description="$originalName.' · '.$totalRows.' rânduri'.($totalRows > count($rows) ? ' (se importă primele '.count($rows).')' : '')">
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($fields as $field => $label)
                         <div class="space-y-1.5">
                             <label class="block text-sm font-medium text-ink" for="map-{{ $field }}">

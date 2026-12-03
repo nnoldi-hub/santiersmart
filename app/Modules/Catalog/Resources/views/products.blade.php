@@ -93,11 +93,11 @@
     <x-modal wire:model="showForm" :title="$editingId ? 'Editează materialul' : 'Material nou'">
         <form id="product-form" wire:submit="save" class="space-y-4">
             <x-input label="Denumire" wire:model="form.name" placeholder="Ciment 40 kg" required />
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-input label="Cod intern" wire:model="form.code" placeholder="123" hint="Folosit la potrivirea automată din Excel." />
                 <x-select label="Unitate de măsură" wire:model="form.unit" :options="$units" />
             </div>
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink" for="f-cat">Categorie</label>
                     <input id="f-cat" list="categories-list" wire:model="form.category" class="form-control" placeholder="Lianți, Gips-carton …">

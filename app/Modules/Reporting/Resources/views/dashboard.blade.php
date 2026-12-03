@@ -39,7 +39,7 @@
             <x-stat-card label="Valoare nelivrată" :value="Format::money($stats['value_remaining'])" icon="truck" :hint="$stats['pending_lines'].' linii de livrat'" />
         </div>
 
-        <div class="mt-5 grid gap-5 lg:grid-cols-5 lg:items-start">
+        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-5 lg:items-start">
             <x-card title="Livrări întârziate" description="Linii cu data necesară depășită și rest de livrat" :padding="false" class="lg:col-span-3">
                 @if ($overdue->isEmpty())
                     <x-empty-state icon="check-circle" title="Nicio întârziere" text="Toate liniile cu dată necesară sunt în termen." />

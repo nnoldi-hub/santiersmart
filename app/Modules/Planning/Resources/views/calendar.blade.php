@@ -135,7 +135,7 @@
     <x-modal wire:model="showReminder" :title="$editingReminderId ? 'Editează mementoul' : 'Memento nou'">
         <form id="reminder-form" wire:submit="saveReminder" class="space-y-4">
             <x-input label="Ce trebuie făcut" wire:model="reminder.title" placeholder="Sună la Dedeman pentru termenul la BCA" required />
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-input label="Data" type="date" wire:model="reminder.due_on" />
                 <x-select label="Pentru" wire:model="reminder.assigned_to" :options="$users->all()" placeholder="— eu —" />
             </div>

@@ -24,6 +24,7 @@
         $user->can('manage-company') ? ['label' => 'Setări firmă', 'icon' => 'settings', 'route' => 'company.settings', 'active' => 'company.*'] : null,
         $user->can('view-audit') ? ['label' => 'Jurnal', 'icon' => 'clipboard', 'route' => 'audit.index', 'active' => 'audit.*'] : null,
         $user->can('manage-company') ? ['label' => 'Design system', 'icon' => 'swatch', 'route' => 'ui', 'active' => 'ui'] : null,
+        ['label' => 'Ajutor', 'icon' => 'help', 'route' => 'help', 'active' => 'help'],
         ['label' => 'Profilul meu', 'icon' => 'user-circle', 'route' => 'profile', 'active' => 'profile'],
     ]));
 
@@ -102,7 +103,7 @@
     </header>
 
     {{-- ============ Conținut ============ --}}
-    <main class="pb-28 sm:pb-10 sm:pl-20 lg:pl-64">
+    <main class="min-w-0 overflow-x-clip pb-28 sm:pb-10 sm:pl-20 lg:pl-64">
         <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
             {{ $slot }}
         </div>
@@ -132,7 +133,7 @@
         <div x-show="more"
              x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0"
              x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-full"
-             class="pb-safe absolute inset-x-0 bottom-0 rounded-t-2xl bg-surface p-4 shadow-xl">
+             class="pb-safe absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-4 shadow-xl">
             <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-gray-300"></div>
             <div class="mb-3 px-2">
                 <p class="font-medium">{{ $user->name }}</p>

@@ -3,7 +3,7 @@
 
     <form wire:submit="save" class="max-w-3xl">
         <x-card title="Date firmă">
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-input label="Denumire" wire:model="name" class="sm:col-span-2" required />
                 <x-input label="Cod fiscal (CUI)" wire:model="cui" placeholder="RO12345678" />
                 <x-input label="Nr. Registrul Comerțului" wire:model="reg_com" placeholder="J40/1234/2020" />
@@ -21,7 +21,7 @@
     </form>
 
     <x-card title="Citire automată avize (OCR)" class="mt-5 max-w-3xl">
-        <dl class="grid gap-4 text-sm sm:grid-cols-3">
+        <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
             <div><dt class="text-ink-muted">Serviciu</dt><dd class="mt-1 font-medium">{{ $ocrName }}</dd></div>
             <div><dt class="text-ink-muted">Avize fotografiate luna aceasta</dt><dd class="mt-1 font-medium tabular-nums">{{ $ocrDocsMonth }}</dd></div>
             <div><dt class="text-ink-muted">Pagini procesate (facturabile)</dt><dd class="mt-1 font-medium tabular-nums">{{ $ocrPagesMonth }}</dd></div>

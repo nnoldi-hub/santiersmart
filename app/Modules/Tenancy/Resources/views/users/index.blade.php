@@ -53,6 +53,7 @@
                 <td class="text-right whitespace-nowrap">
                     @if ($u->hasPendingInvitation() && $u->is_active)
                         <x-button variant="ghost" size="sm" wire:click="resendInvite({{ $u->id }})" wire:loading.attr="disabled">Retrimite invitația</x-button>
+                        <x-button variant="ghost" size="sm" wire:click="copyInviteLink({{ $u->id }})" wire:loading.attr="disabled">Link invitație</x-button>
                     @endif
                     <x-button variant="secondary" size="sm" icon="pencil" wire:click="edit({{ $u->id }})">Editează</x-button>
                 </td>
@@ -118,4 +119,30 @@
             </x-button>
         </x-slot:footer>
     </x-modal>
+
+    {{-- Link de activare: când emailul nu a plecat sau la cerere --}}
+    @if ($inviteLink)
+        <div class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" x-data="{ copied: false }">
+            <div class="absolute inset-0 bg-gray-900/50" wire:click="closeInviteLink"></div>
+            <div class="relative w-full rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-2xl">
+                <h2 class="text-lg font-semibold">Link de activare pentru {{ $inviteLinkFor }}</h2>
+                @if ($inviteMailFailed)
+                    <p class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Emailul nu a putut fi trimis (serverul de email nu e configurat sau a refuzat conectarea). Trimite linkul de mai jos pe WhatsApp sau din emailul tău.</p>
+                @else
+                    <p class="mt-2 text-sm text-ink-muted">Trimite linkul pe WhatsApp, SMS sau email. Linkurile trimise anterior nu mai sunt valabile.</p>
+                @endif
+                <div class="mt-4 flex gap-2">
+                    <input type="text" readonly value="{{ $inviteLink }}" x-ref="link" x-on:focus="$event.target.select()" class="form-control text-xs">
+                    <x-button x-on:click="navigator.clipboard ? navigator.clipboard.writeText($refs.link.value).then(() => copied = true) : ($refs.link.select(), document.execCommand('copy'), copied = true)">
+                        <span x-show="!copied">Copiază</span><span x-show="copied" x-cloak>Copiat ✓</span>
+                    </x-button>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <a href="https://wa.me/?text={{ urlencode('Bună! Ai fost invitat(ă) în '.config('app.name').'. Activează-ți contul aici: '.$inviteLink) }}" target="_blank" rel="noopener"
+                       class="inline-flex items-center rounded-lg border border-line px-3 py-2 text-sm font-medium hover:bg-gray-50">Trimite pe WhatsApp</a>
+                    <x-button variant="ghost" class="ml-auto" wire:click="closeInviteLink">Închide</x-button>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

@@ -62,7 +62,7 @@
     <x-fab label="Furnizor nou" wire:click="create" />
 
     <x-modal wire:model="showForm" :title="$editingId ? 'Editează furnizorul' : 'Furnizor nou'" max-width="xl">
-        <form id="supplier-form" wire:submit="save" class="grid gap-4 sm:grid-cols-2">
+        <form id="supplier-form" wire:submit="save" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <x-input label="Denumire" wire:model="form.name" placeholder="Dedeman" class="sm:col-span-2" required />
             <x-input label="CUI" wire:model="form.cui" />
             <x-input label="Persoană de contact" wire:model="form.contact_person" />
