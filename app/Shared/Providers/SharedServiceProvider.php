@@ -19,6 +19,12 @@ class SharedServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $timezone = (string) config('sitesupply.timezone', 'Europe/Bucharest');
+        if ($timezone !== '' && in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+            config(['app.timezone' => $timezone]);
+            date_default_timezone_set($timezone);
+        }
+
         // "scoped" = o instanță nouă pentru fiecare request / job (sigur și cu Octane)
         $this->app->scoped(CurrentTenant::class);
 

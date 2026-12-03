@@ -46,10 +46,19 @@ class OrderImporter
         };
 
         $items = [];
+        $section = null;
 
         foreach ($rows as $i => $row) {
             $code = trim((string) $get($row, 'code'));
             $name = trim((string) $get($row, 'name'));
+
+            // codul scris în fața denumirii: „(6003856) PREZON …” (ex. listele Dedeman)
+            if ($code === '' && $name !== '') {
+                [$embedded, $cleanName] = LineText::splitCode($name);
+                if ($embedded !== null) {
+                    [$code, $name] = [$embedded, $cleanName];
+                }
+            }
             $quantity = NumberParser::parse($get($row, 'quantity'));
             $unitText = trim((string) $get($row, 'unit'));
             $price = NumberParser::parse($get($row, 'unit_price'));
@@ -58,6 +67,13 @@ class OrderImporter
 
             // rânduri fără cod, denumire și cantitate (ex. totaluri, separatori) se ignoră
             if ($code === '' && $name === '' && $quantity === null) {
+                continue;
+            }
+
+            // titlu de secțiune („SANITARE”, „CANALIZARE”): devine categoria materialelor de sub el
+            if ($code === '' && LineText::isSectionTitle($name, $quantity, $unitText, $price)) {
+                $section = LineText::categoryName($name);
+
                 continue;
             }
 
@@ -71,6 +87,7 @@ class OrderImporter
                 'unit_price' => $price,
                 'needed_by' => $neededBy,
                 'notes' => $notes ?: null,
+                'category' => $section,
                 'product_id' => null,
                 'status' => 'new',
                 'message' => null,
@@ -200,6 +217,8 @@ class OrderImporter
             'code' => $item['code'],
             'name' => Str::limit($item['name'] ?? $item['code'], 250, ''),
             'unit' => $item['unit'],
+            'category' => $item['category'] ?? null,
+            'reference_price' => $item['unit_price'] ?? null,
             'is_active' => true,
         ]);
     }

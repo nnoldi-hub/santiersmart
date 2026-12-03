@@ -52,6 +52,36 @@ class OrderImportTest extends TestCase
         $this->assertSame('error', $items[2]['status']);
     }
 
+    public function test_supplier_list_with_codes_in_description_and_section_titles(): void
+    {
+        $this->actingAsTenantUser($this->createTenantUser(Role::Procurement));
+        $existing = $this->makeProduct('2011049', 'Teava cupru 15', 'buc');
+
+        // formatul listelor Dedeman: Nr. Crt. | Descriere | Cantitate | U.M. | Preț | Total
+        $rows = [
+            [null, 'ELECTRICE', null, null, null, null],
+            [null, '(6003856) PREZON; lemn / metal, din otel, M8 x 100 mm', 30, 'buc', 1, 30],
+            [null, '(1033895)FRIULSIDER DIBLU; universal din plastic, 12 x 60 mm', 30, 'buc', 1, 30],
+            [null, 'SANITARE', null, null, null, null],
+            [null, '(2011049) TEAVA; cupru semidur 3 m x 15 mm x 0.7 mm', 14, 'buc', 86, 1204],
+            [null, '(5015966) FOLIE; protectie mobilier', 1, 'buc', 37.5, '37.5'],
+            [null, null, null, 'buc', null, 0],
+            [null, null, null, null, 'Total:', 8596.9],
+        ];
+        $mapping = ['code' => '', 'name' => 1, 'quantity' => 2, 'unit' => 3, 'unit_price' => 4, 'needed_by' => '', 'notes' => ''];
+
+        $items = app(OrderImporter::class)->preview($rows, $mapping);
+
+        $this->assertCount(4, $items);
+        $this->assertSame(['6003856', '1033895', '2011049', '5015966'], array_column($items, 'code'));
+        $this->assertSame('PREZON; lemn / metal, din otel, M8 x 100 mm', $items[0]['name']);
+        $this->assertSame('Electrice', $items[0]['category']);
+        $this->assertSame('Sanitare', $items[2]['category']);
+        $this->assertSame('match', $items[2]['status']);
+        $this->assertSame($existing->id, $items[2]['product_id']);
+        $this->assertNotContains('error', array_column($items, 'status'));
+    }
+
     public function test_import_wizard_creates_order_and_new_products_from_csv(): void
     {
         Storage::fake('local');

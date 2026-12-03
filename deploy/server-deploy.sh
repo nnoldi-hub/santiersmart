@@ -14,24 +14,29 @@ step() { printf '\n\033[1;33m> %s\033[0m\n' "$1"; }
 "$PHP" -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") ? 0 : 1);' \
   || { echo "PHP $("$PHP" -r 'echo PHP_VERSION;') e prea vechi. În cPanel → Select PHP Version alege 8.3 sau rulează cu PHP=/opt/cpanel/ea-php83/root/usr/bin/php"; exit 1; }
 
-# Composer: cel de pe server sau unul local în ~/bin
-if command -v composer >/dev/null 2>&1; then
-  COMPOSER=(composer)
+# Composer: cel de pe server sau unul local în ~/bin.
+# Rulează cu „-d disable_functions=”: pe Hostico escapeshellarg/proc_open sunt dezactivate, iar Composer are nevoie de ele.
+NOLIMIT=(-d disable_functions= -d memory_limit=1G)
+if [ -f "$HOME/bin/composer" ]; then
+  COMPOSER=("$PHP" "${NOLIMIT[@]}" "$HOME/bin/composer")
+elif command -v composer >/dev/null 2>&1; then
+  COMPOSER=("$PHP" "${NOLIMIT[@]}" "$(command -v composer)")
 elif [ -x /opt/cpanel/composer/bin/composer ]; then
-  COMPOSER=("$PHP" /opt/cpanel/composer/bin/composer)
+  COMPOSER=("$PHP" "${NOLIMIT[@]}" /opt/cpanel/composer/bin/composer)
 else
   if [ ! -f "$HOME/bin/composer.phar" ]; then
     step "Instalez Composer în ~/bin"
     mkdir -p "$HOME/bin"
     curl -sS https://getcomposer.org/installer | "$PHP" -- --install-dir="$HOME/bin" --filename=composer.phar
   fi
-  COMPOSER=("$PHP" "$HOME/bin/composer.phar")
+  COMPOSER=("$PHP" "${NOLIMIT[@]}" "$HOME/bin/composer.phar")
 fi
 
 if [ "$FIRST" -eq 0 ] && [ -d .git ]; then
   step "Aduc ultima versiune de pe GitHub"
   "$PHP" artisan down --retry=30 || true
   trap '"$PHP" artisan up || true' EXIT
+  git checkout -- public/.htaccess 2>/dev/null || true   # modificarea manuală de pe server vine acum din proiect
   git pull --ff-only
 fi
 

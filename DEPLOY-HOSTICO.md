@@ -75,15 +75,14 @@ Deschizi `https://domeniul-tau` → pagina de autentificare → intri cu contul 
 
 ## 5. Atenționările zilnice (Cron)
 
-cPanel → **Cron Jobs** → Add New Cron Job → Common Settings: „Once Per Minute” → Command:
+cPanel → **Cron Jobs** → Add New Cron Job → Minute `0`, Hour `7`, restul `*` → Command:
 
 ```
-cd ~/santiersmart && php artisan schedule:run >> /dev/null 2>&1
+cd /home/rlwrgzez/santiersmart && php artisan sitesupply:alerts >> /dev/null 2>&1
 ```
 
-Aplicația decide singură când rulează (verificarea de dimineață la `SITESUPPLY_ALERTS_AT`, implicit 07:00).
-Test imediat: `php artisan sitesupply:alerts` în Terminal.
-Dacă PHP-ul din Cron e mai vechi, folosește calea completă (ca la pasul 3).
+Pe Hostico comanda se rulează direct (nu prin `schedule:run`): funcțiile PHP de pornire a proceselor sunt dezactivate.
+Serverul e pe ora României (`date` → EET). Test imediat: `php artisan sitesupply:alerts`.
 
 ## 6. Actualizări (după fiecare etapă)
 
@@ -108,3 +107,5 @@ Scriptul pune aplicația în mentenanță câteva secunde, aduce codul, instalea
 | Upload poze avize eșuează | Select PHP Version → Options: `upload_max_filesize = 20M`, `post_max_size = 25M` |
 | Nu vin emailuri | verifică `MAIL_*` din `.env`; test: `php artisan sitesupply:alerts` |
 | Ai schimbat `.env` și nu se vede | `php artisan optimize` |
+| Eroare 500 fără nimic în `storage/logs` | o directivă din `public/.htaccess` nepermisă de Hostico (ex. `Options`) |
+| Composer: `Call to undefined function escapeshellarg()` | `php -d disable_functions= ~/bin/composer install --no-dev -o` (scriptul o face singur) |

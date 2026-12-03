@@ -3,6 +3,9 @@
 return [
     'name' => env('APP_NAME', 'SiteSupply'),
 
+    // Ora României pentru „azi”, termene, atenționări (Laravel 12 pornește implicit cu UTC)
+    'timezone' => env('APP_TIMEZONE', 'Europe/Bucharest'),
+
     // Valabilitatea linkului de invitație / resetare parolă (minute)
     'invitation_expire_minutes' => (int) env('SITESUPPLY_INVITATION_EXPIRE', 4320),
 

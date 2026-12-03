@@ -1,7 +1,5 @@
 <IfModule mod_rewrite.c>
-    <IfModule mod_negotiation.c>
-        Options -MultiViews -Indexes
-    </IfModule>
+    # Fără „Options -MultiViews -Indexes”: Hostico nu permite Options în .htaccess (eroare 500).
 
     RewriteEngine On
 
