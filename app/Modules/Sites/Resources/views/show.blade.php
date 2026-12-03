@@ -34,7 +34,7 @@
 
     {{-- Tab-uri --}}
     <div class="mt-6 flex gap-1 overflow-x-auto border-b border-line">
-        @foreach (['materiale' => 'Situație materiale', 'comenzi' => 'Comenzi', 'receptii' => 'Recepții'] as $key => $label)
+        @foreach (['materiale' => 'Situație materiale', 'comenzi' => 'Comenzi', 'receptii' => 'Recepții'] + (\App\Shared\Support\Features::enabled('stoc') ? ['stoc' => 'Stoc'] : []) as $key => $label)
             <button type="button" wire:click="$set('tab', '{{ $key }}')"
                 @class(['-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition',
                         'border-brand-600 text-brand-700' => $tab === $key,
@@ -211,6 +211,8 @@
             </p>
         @elseif ($tab === 'comenzi')
             @include('orders::partials.list', ['orders' => $orders, 'showSite' => false])
+        @elseif ($tab === 'stoc' && \App\Shared\Support\Features::enabled('stoc'))
+            <livewire:inventory.site-stock :site-id="$site->id" :key="'stock-'.$site->id" />
         @else
             @include('deliveries::partials.list', ['deliveries' => $deliveries, 'showSite' => false])
         @endif

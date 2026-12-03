@@ -29,9 +29,14 @@ class Settings extends Component
 
     public string $phone = '';
 
+    /** Module opționale pornite pentru firmă. @var array<string, bool> */
+    public array $modules = [];
+
     public function mount(CurrentTenant $current): void
     {
         $tenant = $current->get();
+        $this->modules = collect(\App\Shared\Support\Features::MODULES)
+            ->mapWithKeys(fn ($m, $key) => [$key => (bool) $tenant->setting('modules.'.$key, false)])->all();
 
         $this->fill([
             'name' => $tenant->name,
@@ -43,6 +48,16 @@ class Settings extends Component
             'email' => (string) $tenant->email,
             'phone' => (string) $tenant->phone,
         ]);
+    }
+
+    public function updatedModules(mixed $value, string $key): void
+    {
+        $this->authorize('manage-company');
+        abort_unless(array_key_exists($key, \App\Shared\Support\Features::MODULES), 404);
+
+        app(CurrentTenant::class)->get()->putSetting('modules.'.$key, (bool) $value);
+        $label = \App\Shared\Support\Features::MODULES[$key]['label'];
+        $this->dispatch('toast', type: 'success', message: $label.($value ? ' – pornit.' : ' – oprit. Datele rămân și reapar dacă îl pornești din nou.'));
     }
 
     public function save(CurrentTenant $current): void

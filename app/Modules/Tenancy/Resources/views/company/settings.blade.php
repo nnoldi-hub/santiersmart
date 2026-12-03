@@ -20,6 +20,18 @@
         </x-card>
     </form>
 
+    <x-card title="Module opționale" description="Funcții suplimentare, oprite implicit. Le pornești doar dacă le folosiți; la oprire datele rămân." class="mt-5 max-w-3xl">
+        <div class="divide-y divide-line">
+            @foreach (\App\Shared\Support\Features::MODULES as $key => $module)
+                <div class="py-3 first:pt-0 last:pb-0" wire:key="mod-{{ $key }}">
+                    <x-toggle wire:model.live="modules.{{ $key }}" :label="$module['label']" :description="$module['description']"
+                              :disabled="isset($module['requires']) && ! ($modules[$module['requires']] ?? false)" />
+                </div>
+            @endforeach
+        </div>
+        <p class="mt-3 text-xs text-ink-muted">Stocul apare ca tab nou „Stoc” pe fiecare șantier și în meniu („Stoc și consum”); sculele apar în meniu („Scule”). Documentele le face rolul Aprovizionare (și administratorul).</p>
+    </x-card>
+
     <x-card title="Citire automată avize (OCR)" class="mt-5 max-w-3xl">
         <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
             <div><dt class="text-ink-muted">Serviciu</dt><dd class="mt-1 font-medium">{{ $ocrName }}</dd></div>

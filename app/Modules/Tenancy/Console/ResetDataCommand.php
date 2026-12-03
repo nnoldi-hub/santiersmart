@@ -26,6 +26,8 @@ class ResetDataCommand extends Command
 
     /** Ordinea contează: întâi liniile, apoi documentele. */
     private const WORK_TABLES = [
+        'stock_movements' => 'mișcări de stoc (consum, mutări, retur, inventar)',
+        'tool_assignments' => 'scule date în folosință',
         'invoice_lines' => 'linii facturi',
         'invoices' => 'facturi',
         'delivery_lines' => 'linii recepții',
@@ -42,6 +44,7 @@ class ResetDataCommand extends Command
     ];
 
     private const MASTER_TABLES = [
+        'tools' => 'scule și echipamente',
         'supplier_products' => 'coduri furnizori (echivalențe)',
         'products' => 'materiale',
         'sites' => 'șantiere',

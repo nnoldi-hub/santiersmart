@@ -214,6 +214,63 @@ final class HelpContent
                 ],
             ],
             [
+                'key' => 'stoc',
+                'title' => 'Stoc, consum și scule (module opționale)',
+                'icon' => 'inbox',
+                'articles' => [
+                    [
+                        'title' => 'Pornesc modulele de stoc și scule',
+                        'steps' => [
+                            'Mai mult → Setări firmă → „Module opționale”.',
+                            'Pornești ce vă trebuie: Stoc și consum, Mutare între șantiere, Retur și inventar, Scule și echipamente.',
+                            'La oprire datele nu se pierd: reapar când pornești din nou modulul.',
+                        ],
+                        'route' => 'company.settings',
+                        'roles' => ['admin'],
+                    ],
+                    [
+                        'title' => 'Văd ce e pe stoc pe un șantier',
+                        'steps' => [
+                            'Deschide șantierul → tabul „Stoc”.',
+                            'Pe fiecare material: recepționat (din avize), consumat, mutat, retur, inventar și stocul rămas.',
+                            'Tot ce se recepționează pe șantier intră automat pe stoc.',
+                        ],
+                        'route' => 'sites.index',
+                    ],
+                    [
+                        'title' => 'Bon de consum (dau materialele în folosință)',
+                        'steps' => [
+                            'Șantier → tabul „Stoc” → „Bon de consum”.',
+                            'Alege data, lucrarea (ex. Acoperiș, Electrică, Canalizare) și, opțional, zona.',
+                            'Completează cantitatea la materialele folosite („= tot” pune tot stocul) → „Salvează documentul”.',
+                            'Stocul scade imediat. Un bon greșit îl anulezi din „Ultimele mișcări de stoc” și cantitățile revin.',
+                        ],
+                        'tips' => ['Meniul „Stoc și consum” arată toate bonurile, cu filtre pe șantier, lucrare și perioadă, plus export Excel.'],
+                        'route' => 'sites.index',
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
+                    [
+                        'title' => 'Mut marfă pe alt șantier, retur, inventar',
+                        'steps' => [
+                            'Mutare: tabul „Stoc” → „Mutare” → alegi șantierul destinație și cantitățile. Marfa iese de aici și intră acolo.',
+                            'Retur: „Retur” → alegi furnizorul și cantitățile trimise înapoi.',
+                            'Inventar: „Inventar” → scrii cât ai numărat pe teren; diferențele față de aplicație corectează stocul.',
+                        ],
+                        'route' => 'sites.index',
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
+                    [
+                        'title' => 'Scule și echipamente date în folosință',
+                        'steps' => [
+                            'Meniu „Scule” → „Sculă nouă”: denumire, cod / nr. inventar, categorie.',
+                            '„Dă în folosință”: cine o preia, pe ce șantier, din ce dată.',
+                            'Vezi la cine e fiecare sculă și de câte zile; „Returnată” o readuce în depozit, „Mută la altcineva” o trece direct.',
+                        ],
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'facturi',
                 'title' => 'Facturi XML',
                 'icon' => 'document',

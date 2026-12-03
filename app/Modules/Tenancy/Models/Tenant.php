@@ -47,4 +47,12 @@ class Tenant extends Model
     {
         return data_get($this->settings, $key, $default);
     }
+
+    public function putSetting(string $key, mixed $value): void
+    {
+        $settings = $this->settings ?? [];
+        data_set($settings, $key, $value);
+        $this->settings = $settings;
+        $this->save();
+    }
 }

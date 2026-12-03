@@ -17,6 +17,8 @@
         $user->can('manage-invoices') ? ['label' => 'Facturi', 'icon' => 'document', 'route' => 'invoices.index', 'active' => 'invoices.*', 'mobile' => false] : null,
         $user->can('manage-suppliers') ? ['label' => 'Furnizori', 'icon' => 'users', 'route' => 'suppliers.index', 'active' => 'suppliers.*', 'mobile' => false] : null,
         $user->can('manage-orders') ? ['label' => 'Materiale', 'icon' => 'cube', 'route' => 'products.index', 'active' => 'products.*', 'mobile' => false] : null,
+        \App\Shared\Support\Features::enabled('stoc') ? ['label' => 'Stoc și consum', 'icon' => 'inbox', 'route' => 'stock.index', 'active' => 'stock.*', 'mobile' => false] : null,
+        \App\Shared\Support\Features::enabled('scule') ? ['label' => 'Scule', 'icon' => 'settings', 'route' => 'tools.index', 'active' => 'tools.*', 'mobile' => false] : null,
     ]));
 
     $secondary = array_values(array_filter([
