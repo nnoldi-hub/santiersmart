@@ -1,0 +1,41 @@
+<div>
+    <x-page-header title="Profilul meu" :subtitle="$user->role->label().' · '.$user->email" />
+
+    <div class="grid max-w-5xl gap-5 lg:grid-cols-2">
+        <form wire:submit="saveProfile">
+            <x-card title="Date personale">
+                <div class="space-y-4">
+                    <x-input label="Nume complet" wire:model="name" required />
+                    <x-input label="Telefon" type="tel" wire:model="phone" inputmode="tel" />
+                    <x-input label="Email" type="email" :value="$user->email" disabled hint="Emailul poate fi schimbat doar de administrator." />
+                </div>
+                <x-slot:footer>
+                    <x-button type="submit" wire:loading.attr="disabled" wire:target="saveProfile" class="w-full sm:w-auto">Salvează</x-button>
+                </x-slot:footer>
+            </x-card>
+        </form>
+
+        <form wire:submit="savePassword">
+            <x-card title="Schimbă parola">
+                <div class="space-y-4">
+                    <x-input label="Parola actuală" type="password" wire:model="current_password" autocomplete="current-password" required />
+                    <x-input label="Parola nouă" type="password" wire:model="password" autocomplete="new-password" hint="Minim 8 caractere, cu litere și cifre." required />
+                    <x-input label="Confirmă parola nouă" type="password" wire:model="password_confirmation" autocomplete="new-password" required />
+                </div>
+                <x-slot:footer>
+                    <x-button type="submit" wire:loading.attr="disabled" wire:target="savePassword" class="w-full sm:w-auto">Schimbă parola</x-button>
+                </x-slot:footer>
+            </x-card>
+        </form>
+
+        <x-card title="Atenționări" class="lg:col-span-2">
+            <x-toggle wire:model.live="notify_email" label="Email zilnic de aprovizionare"
+                      description="În fiecare dimineață: ce trebuie comandat, livrările de azi și mâine, livrările întârziate și mementourile. Atenționările din clopoțel rămân active oricum." />
+        </x-card>
+    </div>
+
+    <form method="POST" action="{{ route('logout') }}" class="mt-6 sm:hidden">
+        @csrf
+        <x-button type="submit" variant="secondary" icon="logout" class="w-full">Deconectare</x-button>
+    </form>
+</div>

@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Shared\Providers;
+
+use App\Models\User;
+use App\Modules\Tenancy\Enums\Permission;
+use App\Shared\Http\Middleware\SetCurrentTenant;
+use App\Shared\Ocr\AzureDocumentIntelligence;
+use App\Shared\Ocr\DemoExtractor;
+use App\Shared\Ocr\DocumentExtractor;
+use App\Shared\Ocr\NullExtractor;
+use App\Shared\Tenancy\CurrentTenant;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+
+class SharedServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // "scoped" = o instanță nouă pentru fiecare request / job (sigur și cu Octane)
+        $this->app->scoped(CurrentTenant::class);
+
+        // Serviciul OCR ales în config/sitesupply.php (ocr.driver)
+        $this->app->bind(DocumentExtractor::class, function () {
+            return match (config('sitesupply.ocr.driver')) {
+                'azure' => new AzureDocumentIntelligence(
+                    endpoint: (string) config('sitesupply.ocr.azure.endpoint'),
+                    key: (string) config('sitesupply.ocr.azure.key'),
+                    model: (string) config('sitesupply.ocr.azure.model', 'prebuilt-invoice'),
+                    apiVersion: (string) config('sitesupply.ocr.azure.api_version', '2024-11-30'),
+                ),
+                'demo' => new DemoExtractor,
+                default => new NullExtractor,
+            };
+        });
+    }
+
+    public function boot(Router $router): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        // Firma curentă se setează la fiecare request web (inclusiv cereri Livewire)
+        $router->pushMiddlewareToGroup('web', SetCurrentTenant::class);
+
+        // În dezvoltare: oprește lazy loading-ul în liste (N+1) și atributele ignorate la salvare
+        Model::preventLazyLoading(! $this->app->isProduction());
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
+
+        // Invitațiile folosesc același mecanism ca resetarea parolei: link valabil 3 zile
+        config(['auth.passwords.users.expire' => (int) config('sitesupply.invitation_expire_minutes', 4320)]);
+
+        // Fiecare permisiune devine un Gate: @can('manage-users'), middleware('can:manage-users')
+        foreach (Permission::cases() as $permission) {
+            Gate::define($permission->value, fn (User $user) => $user->hasPermission($permission));
+        }
+    }
+}

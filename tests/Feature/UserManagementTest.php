@@ -1,0 +1,165 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Modules\Tenancy\Enums\Role;
+use App\Modules\Tenancy\Livewire\Auth\ResetPassword;
+use App\Modules\Tenancy\Livewire\Users\Index;
+use App\Modules\Tenancy\Notifications\InvitationNotification;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+use Tests\Concerns\InteractsWithTenants;
+use Tests\TestCase;
+
+class UserManagementTest extends TestCase
+{
+    use InteractsWithTenants;
+    use RefreshDatabase;
+
+    public function test_admin_can_open_users_page(): void
+    {
+        $this->actingAs($this->createTenantUser(Role::Admin))
+            ->get(route('users.index'))
+            ->assertOk()
+            ->assertSee('Invită utilizator');
+    }
+
+    public function test_non_admin_roles_cannot_open_users_page(): void
+    {
+        foreach ([Role::Procurement, Role::SiteManager, Role::Accounting, Role::Viewer] as $role) {
+            $this->actingAs($this->createTenantUser($role))
+                ->get(route('users.index'))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_admin_can_invite_a_user(): void
+    {
+        Notification::fake();
+        $admin = $this->createTenantUser(Role::Admin);
+
+        $this->actingAsTenantUser($admin);
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->set('name', 'Ion Șantier')
+            ->set('email', 'Ion@Firma.ro')
+            ->set('formRole', Role::SiteManager->value)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('showForm', false);
+
+        $invited = User::where('email', 'ion@firma.ro')->firstOrFail();
+
+        $this->assertSame($admin->tenant_id, $invited->tenant_id);
+        $this->assertSame(Role::SiteManager, $invited->role);
+        $this->assertTrue($invited->hasPendingInvitation());
+
+        Notification::assertSentTo($invited, InvitationNotification::class);
+    }
+
+    public function test_email_must_be_unique_across_all_companies(): void
+    {
+        $this->createTenantUser(attributes: ['email' => 'luat@firma.ro']);   // altă firmă
+        $this->actingAsTenantUser($this->createTenantUser(Role::Admin));
+
+        Livewire::test(Index::class)
+            ->set('name', 'Cineva')
+            ->set('email', 'luat@firma.ro')
+            ->set('formRole', Role::Viewer->value)
+            ->call('save')
+            ->assertHasErrors('email');
+    }
+
+    public function test_last_admin_cannot_be_demoted(): void
+    {
+        $admin = $this->createTenantUser(Role::Admin);
+        $other = $this->createTenantUser(Role::Viewer, $admin->tenant);
+
+        // Un al doilea "admin" care încearcă să modifice: folosim chiar adminul, pe el însuși
+        $this->actingAsTenantUser($admin);
+
+        Livewire::test(Index::class)
+            ->call('edit', $admin->id)
+            ->set('formRole', Role::Viewer->value)
+            ->call('save')
+            ->assertHasErrors('formRole');
+
+        $this->assertSame(Role::Admin, $admin->fresh()->role);
+        $this->assertSame(Role::Viewer, $other->fresh()->role);
+    }
+
+    public function test_admin_can_change_role_and_deactivate_another_user(): void
+    {
+        $admin = $this->createTenantUser(Role::Admin);
+        $user = $this->createTenantUser(Role::Viewer, $admin->tenant);
+
+        $this->actingAsTenantUser($admin);
+
+        Livewire::test(Index::class)
+            ->call('edit', $user->id)
+            ->set('formRole', Role::Procurement->value)
+            ->set('isActive', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $this->assertSame(Role::Procurement, $user->role);
+        $this->assertFalse($user->is_active);
+    }
+
+    public function test_invited_user_can_activate_account(): void
+    {
+        Notification::fake();
+        $admin = $this->createTenantUser(Role::Admin);
+        $this->actingAsTenantUser($admin);
+
+        Livewire::test(Index::class)
+            ->set('name', 'Nou')
+            ->set('email', 'nou@firma.ro')
+            ->set('formRole', Role::Viewer->value)
+            ->call('save');
+
+        $invited = User::where('email', 'nou@firma.ro')->firstOrFail();
+
+        $token = null;
+        Notification::assertSentTo($invited, InvitationNotification::class, function ($n) use (&$token) {
+            $token = $n->token;
+
+            return true;
+        });
+
+        auth()->logout();
+
+        Livewire::test(ResetPassword::class, ['token' => $token])
+            ->set('email', 'nou@firma.ro')
+            ->set('password', 'ParolaNoua123')
+            ->set('password_confirmation', 'ParolaNoua123')
+            ->call('resetPassword')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('dashboard'));
+
+        $invited->refresh();
+        $this->assertTrue(Hash::check('ParolaNoua123', $invited->password));
+        $this->assertFalse($invited->hasPendingInvitation());
+        $this->assertAuthenticatedAs($invited);
+    }
+
+    public function test_user_changes_are_written_to_audit_log(): void
+    {
+        $admin = $this->createTenantUser(Role::Admin);
+        $user = $this->createTenantUser(Role::Viewer, $admin->tenant);
+        $this->actingAsTenantUser($admin);
+
+        $user->update(['role' => Role::Accounting]);
+
+        $log = $user->auditLogs()->where('event', 'updated')->latest('id')->firstOrFail();
+
+        $this->assertSame($admin->id, $log->user_id);
+        $this->assertSame('vizualizare', $log->old_values['role']);
+        $this->assertSame('contabilitate', $log->new_values['role']);
+    }
+}

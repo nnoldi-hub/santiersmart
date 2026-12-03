@@ -1,0 +1,17 @@
+<?php
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Rutele fiecărui modul sunt în app/Modules/<Modul>/Routes/web.php
+| și se încarcă automat prin ModuleServiceProvider.
+*/
+
+Route::get('/', fn () => redirect()->route(Auth::check() ? 'dashboard' : 'login'));
+
+// Galeria design system-ului (doar administratori)
+Route::view('/ui', 'ui.index')->middleware(['auth', 'can:manage-company'])->name('ui');
+
+// Pagina afișată de service worker când nu există conexiune
+Route::view('/offline', 'offline')->name('offline');

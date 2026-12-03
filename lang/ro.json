@@ -1,0 +1,20 @@
+{
+    "Showing": "Afișare",
+    "to": "–",
+    "of": "din",
+    "results": "rezultate",
+    "Previous": "Înapoi",
+    "Next": "Înainte",
+    "Pagination Navigation": "Navigare pagini",
+    "Go to page :page": "Mergi la pagina :page",
+    "Reset Password Notification": "Resetare parolă",
+    "You are receiving this email because we received a password reset request for your account.": "Primești acest email pentru că s-a cerut resetarea parolei contului tău.",
+    "Reset Password": "Resetează parola",
+    "This password reset link will expire in :count minutes.": "Linkul de resetare expiră în :count minute.",
+    "If you did not request a password reset, no further action is required.": "Dacă nu ai cerut resetarea parolei, poți ignora acest email.",
+    "Hello!": "Bună!",
+    "Regards,": "Cu stimă,",
+    "Whoops!": "Hopa!",
+    "All rights reserved.": "Toate drepturile rezervate.",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "Dacă butonul „:actionText” nu funcționează, copiază linkul de mai jos în browser:"
+}
