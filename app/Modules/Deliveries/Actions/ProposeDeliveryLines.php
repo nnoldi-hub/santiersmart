@@ -119,6 +119,33 @@ class ProposeDeliveryLines
             }
         }
 
+        if ($candidates->count() === 1 && ! $doc->supplierTaxId && ! $doc->supplierName) {
+            return [$candidates->first(), 'unic'];
+        }
+
+        // furnizor fără comenzi deschise pe șantier (marfă fără comandă): căutăm în toți furnizorii activi
+        $all = Supplier::query()->where('is_active', true)->get();
+
+        if ($doc->supplierTaxId) {
+            $digits = preg_replace('/\D/', '', $doc->supplierTaxId);
+            $byTax = $all->first(fn (Supplier $s) => $s->cui && preg_replace('/\D/', '', $s->cui) === $digits);
+            if ($byTax) {
+                return [$byTax, 'cui'];
+            }
+        }
+
+        if ($doc->supplierName) {
+            $name = $this->companyName($doc->supplierName);
+            $best = $all
+                ->map(fn (Supplier $s) => [$s, ProductMatcher::similarity($name, $this->companyName($s->name))])
+                ->sortByDesc(fn ($pair) => $pair[1])
+                ->first();
+
+            if ($best && $best[1] >= 0.6) {
+                return [$best[0], 'ocr'];
+            }
+        }
+
         if ($candidates->count() === 1) {
             return [$candidates->first(), 'unic'];
         }

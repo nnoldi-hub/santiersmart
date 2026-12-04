@@ -145,6 +145,54 @@ class OcrReceptionTest extends TestCase
         $this->assertEquals(30, $order->lines[0]->fresh()->deliveredQuantity());
     }
 
+    public function test_note_without_order_finds_supplier_and_prefills_unordered_goods(): void
+    {
+        $site = $this->makeSite();
+        $dedeman = $this->makeSupplier(['name' => 'Dedeman', 'cui' => 'RO2816464']);   // fără nicio comandă
+        $cutter = $this->makeProduct('1075208', 'Set lame cutter', 'set');
+
+        $this->app->instance(DocumentExtractor::class, new class implements DocumentExtractor
+        {
+            public function extract(string $path, array $context = []): ExtractedDocument
+            {
+                return new ExtractedDocument(supplierName: 'DEDEMAN SRL', supplierTaxId: '2816464', number: '9710227', date: today()->toDateString(), items: [
+                    ['code' => '1075208', 'description' => 'SET 10 LAME CUTTER', 'quantity' => 20.0, 'unit' => 'SET', 'confidence' => 0.95],
+                    ['code' => '7034137', 'description' => 'FOLIE POLIETILENA [LIPSĂ]', 'quantity' => 0.0, 'unit' => 'KG', 'confidence' => 0.6],
+                    ['code' => '6025878', 'description' => 'POLISTIREN EPS80 [corectat de mână: 55 în loc de 96]', 'quantity' => 55.0, 'unit' => 'M2', 'confidence' => 0.6],
+                ], driver: 'claude');
+            }
+
+            public function name(): string
+            {
+                return 'Test';
+            }
+
+            public function isEnabled(): bool
+            {
+                return true;
+            }
+        });
+
+        $this->post(route('deliveries.drafts.store'), [
+            'site_id' => $site->id,
+            'photo' => UploadedFile::fake()->create('aviz.jpg', 300, 'image/jpeg'),
+        ]);
+        $draft = DeliveryDraft::firstOrFail();
+
+        Livewire::test(ReviewDraft::class, ['draft' => $draft->id])
+            ->assertSet('supplier_id', (string) $dedeman->id)          // găsit după CUI, deși nu are comenzi
+            ->assertCount('extra', 2)                                     // rândul „LIPSĂ” (0) e sărit
+            ->assertSet('extra.0.product_id', (string) $cutter->id)       // găsit în catalog după cod
+            ->assertSet('extra.0.quantity', '20')
+            ->assertSet('extra.1.name', 'POLISTIREN EPS80')
+            ->assertSet('extra.1.quantity', '55')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $order = \App\Modules\Orders\Models\Order::where('source', 'aviz')->firstOrFail();
+        $this->assertCount(2, $order->lines);
+    }
+
     public function test_offline_queue_endpoint_returns_json(): void
     {
         $site = $this->makeSite();

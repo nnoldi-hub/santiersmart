@@ -110,6 +110,7 @@ class ReviewDraft extends Component
             ? $proposal['date'] : today()->toDateString();
 
         $this->applyProposal($proposal);
+        $this->prefillExtras($proposal);
         $this->initialized = true;
     }
 
@@ -152,6 +153,48 @@ class ReviewDraft extends Component
         $proposal = $proposer->propose($draft->site_id, (int) $this->supplier_id, ExtractedDocument::fromArray($draft->extracted));
         $draft->update(['proposal' => $proposal, 'supplier_id' => (int) $this->supplier_id]);
         $this->applyProposal($proposal);
+        $this->extra = [];
+        $this->prefillExtras($proposal);
+    }
+
+    /**
+     * Rândurile citite de pe aviz care nu sunt pe nicio comandă deschisă → „Marfă fără comandă”, precompletate,
+     * cu materialul din catalog găsit după cod / denumire (dacă există). Rândurile „LIPSĂ” (cantitate 0) se sar.
+     *
+     * @param  array<string, mixed>  $proposal
+     */
+    private function prefillExtras(array $proposal): void
+    {
+        if ($this->supplier_id === '' || $this->extra !== []) {
+            return;
+        }
+
+        $supplier = Supplier::find((int) $this->supplier_id);
+        $draft = $this->findDraft($this->draftId);
+
+        // cu comenzi deschise la furnizor, rândurile nepotrivite se alocă pe linii (cardul de alocare), nu aici
+        if (! $supplier || app(ProposeDeliveryLines::class)->openLines($draft->site_id, $supplier->id)->isNotEmpty()) {
+            return;
+        }
+
+        $matcher = app(\App\Modules\Suppliers\Matching\ProductMatcher::class);
+
+        foreach ($proposal['items'] ?? [] as $item) {
+            if (! empty($item['order_line_id']) || ($item['quantity'] ?? null) === null || (float) $item['quantity'] <= 0) {
+                continue;
+            }
+
+            $description = trim(preg_replace('/\s*\[[^\]]*\]\s*$/u', '', (string) ($item['description'] ?? '')) ?? '');
+            $this->addExtra((string) ($item['code'] ?? ''), $description, (string) ($item['unit'] ?? 'buc'), $this->fmt((float) $item['quantity']));
+
+            {
+                $match = $matcher->match($supplier, $item['code'] ?? null, null, $description);
+                if ($match->isCertain() && $match->productId) {
+                    $this->pickExtraProduct(array_key_last($this->extra), $match->productId);
+                    $this->extra[array_key_last($this->extra)]['quantity'] = $this->fmt((float) $item['quantity']);
+                }
+            }
+        }
     }
 
     /** Un rând nepotrivit de pe aviz a fost alocat unei linii: îi adăugăm cantitatea. */
