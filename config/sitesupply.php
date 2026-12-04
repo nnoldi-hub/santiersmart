@@ -24,6 +24,16 @@ return [
         // sub acest prag de încredere câmpurile sunt evidențiate pentru verificare
         'confidence_threshold' => (float) env('SITESUPPLY_OCR_CONFIDENCE', 0.8),
 
+        // citire cu model AI (recomandat: cel mai ieftin și înțelege corecturile scrise de mână)
+        'claude' => [
+            'key' => env('ANTHROPIC_API_KEY', ''),
+            'model' => env('SITESUPPLY_OCR_CLAUDE_MODEL', 'claude-haiku-5-5'),
+        ],
+        'gemini' => [
+            'key' => env('GEMINI_API_KEY', ''),
+            'model' => env('SITESUPPLY_OCR_GEMINI_MODEL', 'gemini-3.6-flash'),
+        ],
+
         'azure' => [
             'endpoint' => env('AZURE_DI_ENDPOINT', ''),          // https://<resursa>.cognitiveservices.azure.com
             'key' => env('AZURE_DI_KEY', ''),

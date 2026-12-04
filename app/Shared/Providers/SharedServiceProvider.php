@@ -37,6 +37,14 @@ class SharedServiceProvider extends ServiceProvider
                     model: (string) config('sitesupply.ocr.azure.model', 'prebuilt-invoice'),
                     apiVersion: (string) config('sitesupply.ocr.azure.api_version', '2024-11-30'),
                 ),
+                'claude' => new \App\Shared\Ocr\ClaudeVisionExtractor(
+                    key: (string) config('sitesupply.ocr.claude.key'),
+                    model: (string) config('sitesupply.ocr.claude.model', 'claude-haiku-5-5'),
+                ),
+                'gemini' => new \App\Shared\Ocr\GeminiVisionExtractor(
+                    key: (string) config('sitesupply.ocr.gemini.key'),
+                    model: (string) config('sitesupply.ocr.gemini.model', 'gemini-3.6-flash'),
+                ),
                 'demo' => new DemoExtractor,
                 default => new NullExtractor,
             };

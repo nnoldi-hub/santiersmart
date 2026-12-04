@@ -42,6 +42,9 @@
             <div><dt class="text-ink-muted">Avize fotografiate luna aceasta</dt><dd class="mt-1 font-medium tabular-nums">{{ $ocrDocsMonth }}</dd></div>
             <div><dt class="text-ink-muted">Pagini procesate (facturabile)</dt><dd class="mt-1 font-medium tabular-nums">{{ $ocrPagesMonth }}</dd></div>
         </dl>
-        <p class="mt-4 text-xs text-ink-muted">Serviciul se configurează în fișierul .env (SITESUPPLY_OCR_DRIVER, AZURE_DI_ENDPOINT, AZURE_DI_KEY).</p>
+        <p class="mt-4 text-xs text-ink-muted">
+            Serviciul se configurează în fișierul .env: <code>SITESUPPLY_OCR_DRIVER=claude</code> + <code>ANTHROPIC_API_KEY</code> (cel mai ieftin, sub 1 ban / aviz, citește și corecturile de mână),
+            <code>gemini</code> + <code>GEMINI_API_KEY</code>, sau <code>azure</code> + <code>AZURE_DI_ENDPOINT</code> / <code>AZURE_DI_KEY</code> (500 pagini / lună gratuit). Cantitățile citite se verifică întotdeauna înainte de confirmare.
+        </p>
     </x-card>
 </div>
