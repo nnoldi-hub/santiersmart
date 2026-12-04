@@ -5,6 +5,7 @@ namespace App\Shared\Help;
 /**
  * Conținutul paginii „Ajutor”: ghiduri pas cu pas, pe teme.
  * Fiecare articol: titlu, pași, sfaturi (opțional), link către ecranul respectiv (opțional), roluri pentru care e relevant.
+ * Textele butoanelor sunt scrise exact ca în aplicație.
  */
 final class HelpContent
 {
@@ -23,13 +24,13 @@ final class HelpContent
                         'title' => 'Ordinea recomandată la început',
                         'steps' => [
                             'Creează șantierul: meniu Șantiere → „Șantier nou”.',
-                            'Adaugă furnizorii: Mai mult → Furnizori → „Furnizor nou” (completează și timpul obișnuit de livrare).',
-                            'Adaugă materialele: Mai mult → Materiale, manual sau „Import Excel” (de ex. lista de la Dedeman).',
-                            'Pe șantier, la „Situație materiale”, adaugă necesarul: ce cantitate trebuie și până când.',
-                            'Fă comenzile: manual, din Excel sau direct din necesar („Comandă selecția”).',
-                            'La sosirea mărfii: Recepții → recepție manuală sau poză după aviz.',
+                            'Adaugă furnizorii: Mai mult → Furnizori → „Furnizor nou”, cu CUI și timpul obișnuit de livrare (CUI-ul ajută la recunoașterea automată a avizelor).',
+                            'Adaugă materialele: Mai mult → Materiale → „Material nou” sau „Import materiale” din Excel.',
+                            'Pe șantier, tabul „Situație materiale” → „Adaugă în necesar”: ce cantitate trebuie, până când și pentru ce etapă.',
+                            'Fă comenzile: manual, din Excel (ex. lista de la Dedeman) sau direct din necesar („Comandă selecția”).',
+                            'La sosirea mărfii: Recepții → „Recepție din poză” (fotografiezi avizul) sau „Recepție manuală”.',
                         ],
-                        'tips' => ['Dashboard-ul îți arată în fiecare zi ce e întârziat și ce trebuie comandat.'],
+                        'tips' => ['Dashboard-ul arată în fiecare zi ce e întârziat, ce e în risc și ce trebuie comandat.'],
                         'route' => 'dashboard',
                     ],
                     [
@@ -38,11 +39,21 @@ final class HelpContent
                             'Necesar – cât trebuie pe șantier în total (din deviz / lista ta).',
                             'Comandat – cât s-a comandat deja la furnizori.',
                             'Recepționat – cât a ajuns efectiv, din avizele recepționate.',
-                            'De comandat – necesar minus comandat. Sub cifră vezi „comandă până la …” (data necesară minus timpul de livrare).',
-                            'De recepționat – comandat dar încă nesosit.',
+                            'De comandat – necesar minus comandat; sub cifră vezi „comandă până la …” (data necesară minus timpul de livrare), roșu dacă a trecut.',
+                            'De recepționat – comandat, dar încă nesosit.',
                             'Așteptat – termenul confirmat de furnizor sau data necesară de pe comandă; roșu = risc de întârziere.',
                         ],
                         'route' => 'sites.index',
+                    ],
+                    [
+                        'title' => 'Ce văd pe dashboard',
+                        'steps' => [
+                            'Cifrele de sus: comenzi deschise, comenzi livrate integral, întârzieri și valoarea mărfii încă nelivrate.',
+                            '„Livrări întârziate” – linii cu termenul depășit și rest de livrat (roșu de la 5 zile).',
+                            '„Riscuri de întârziere” – termenul confirmat de furnizor e după data necesară pe șantier.',
+                            '„De făcut în aprovizionare” – ce trebuie comandat, ce livrări vin, mementouri.',
+                        ],
+                        'route' => 'dashboard',
                     ],
                 ],
             ],
@@ -52,12 +63,13 @@ final class HelpContent
                 'icon' => 'building',
                 'articles' => [
                     [
-                        'title' => 'Creez un șantier și aloc șeful de șantier',
+                        'title' => 'Creez un șantier și aloc șefii de șantier',
                         'steps' => [
-                            'Șantiere → „Șantier nou”: denumire, client, adresă de livrare.',
-                            'Alege „Responsabil” și bifează „Șefi de șantier cu acces”: ei vor vedea doar șantierele lor și pot face recepții.',
-                            'Salvează. Șantierul apare în listă și în meniurile de comenzi și recepții.',
+                            'Șantiere → „Șantier nou”: denumire, beneficiar, adresă de livrare.',
+                            'Alege „Responsabil” și bifează „Șefi de șantier cu acces”: ei văd doar șantierele lor și pot face recepții.',
+                            'Salvează. Șantierul apare la comenzi, recepții și rapoarte.',
                         ],
+                        'tips' => ['Un șantier nu se șterge; îl treci pe „Suspendat” sau „Finalizat”, iar istoricul rămâne.'],
                         'route' => 'sites.index',
                         'roles' => ['admin', 'aprovizionare'],
                     ],
@@ -65,8 +77,8 @@ final class HelpContent
                         'title' => 'Adaug necesarul de materiale (manual sau din Excel)',
                         'steps' => [
                             'Deschide șantierul → tabul „Situație materiale” → „Adaugă în necesar”.',
-                            'Alege materialul (cu căutare), cantitatea și data până la care trebuie pe șantier.',
-                            'Pentru liste lungi: „Import necesar” → încarci Excel-ul (deviz) → verifici coloanele → „Salvează necesarul”.',
+                            'Alege materialul (cu căutare), cantitatea, data până la care trebuie pe șantier și etapa / lucrarea.',
+                            'Pentru liste lungi: „Import necesar” → încarci Excel-ul (deviz) → verifici coloanele → salvezi.',
                             'La un import nou alegi „Înlocuiește cantitățile” (deviz actualizat) sau „Adaugă la necesar” (lucrări suplimentare).',
                         ],
                         'tips' => ['Data necesară e importantă: din ea se calculează „comandă până la” și atenționările.'],
@@ -77,7 +89,7 @@ final class HelpContent
                         'title' => 'Comand direct din necesar',
                         'steps' => [
                             'Pe șantier, filtrează „De comandat”.',
-                            'Bifează materialele (sau „Bifează tot ce e de comandat”).',
+                            'Bifează materialele sau apasă „Bifează tot ce e de comandat”.',
                             '„Comandă selecția” → formularul de comandă vine completat cu cantitățile rămase și data necesară.',
                             'Alege furnizorul, verifică prețurile și salvează.',
                         ],
@@ -94,20 +106,24 @@ final class HelpContent
                     [
                         'title' => 'Baza de date de materiale',
                         'steps' => [
-                            'Mai mult → Materiale: caută după denumire, cod, categorie; click pe capul de coloană pentru sortare.',
-                            '„Material nou”: cod, denumire, UM, categorie, preț de referință, timp de livrare (zile).',
-                            '„Export Excel” descarcă lista (cu filtrele aplicate); o poți modifica și reîncărca cu „Import Excel”.',
+                            'Mai mult → Materiale: caută după denumire, cod sau categorie; click pe capul de coloană pentru sortare.',
+                            '„Material nou”: cod, denumire, UM, categorie, preț de referință, „Timp de livrare (zile)”.',
+                            '„Duplică” creează rapid un material asemănător.',
+                            '„Export Excel” descarcă lista (cu filtrele aplicate); o poți modifica și reîncărca cu „Import materiale”.',
                         ],
-                        'tips' => ['Timpul de livrare pe material are prioritate față de cel al furnizorului la calculul „comandă până la”.'],
+                        'tips' => [
+                            'Materialele se creează și singure la importul comenzilor sau la recepția mărfii fără comandă, cu codul furnizorului.',
+                            'Timpul de livrare pe material are prioritate față de cel al furnizorului la calculul „comandă până la”.',
+                        ],
                         'route' => 'products.index',
                         'roles' => ['admin', 'aprovizionare'],
                     ],
                     [
                         'title' => 'Furnizori și catalogul de coduri',
                         'steps' => [
-                            'Mai mult → Furnizori → „Furnizor nou”: denumire, CUI, contact, timp obișnuit de livrare.',
-                            'Pe pagina furnizorului vezi „catalogul de echivalențe”: codurile furnizorului legate de materialele tale.',
-                            'Catalogul se completează singur când imporți comenzi, confirmări, facturi sau recepționezi avize.',
+                            'Mai mult → Furnizori → „Furnizor nou”: denumire, CUI, contact, „Timp de livrare obișnuit (zile)”.',
+                            'Pe pagina furnizorului, „Catalog” arată codurile furnizorului legate de materialele tale; „Echivalență nouă” adaugă una manual.',
+                            'Catalogul se completează singur la importul comenzilor, confirmărilor, facturilor și la recepția avizelor.',
                         ],
                         'route' => 'suppliers.index',
                         'roles' => ['admin', 'aprovizionare'],
@@ -122,7 +138,7 @@ final class HelpContent
                     [
                         'title' => 'Fac o comandă nouă',
                         'steps' => [
-                            'Comenzi → „Comandă nouă”: șantier, furnizor, data.',
+                            'Comenzi → „Comandă nouă”: șantier, furnizor, data și „Etapă / lucrare” (opțional).',
                             'Pe fiecare linie caută materialul (scrii câteva litere); UM și prețul de referință se completează singure.',
                             'Completează cantitatea și, dacă e cazul, data necesară pe linie.',
                             '„Salvează ca ciornă” sau „Salvează și marchează trimisă”. Doar comenzile trimise apar la recepție.',
@@ -134,11 +150,11 @@ final class HelpContent
                         'title' => 'Import comandă din Excel (ex. liste Dedeman)',
                         'steps' => [
                             'Comenzi → „Import Excel”: alege șantierul, furnizorul și fișierul; aștepți „✓ încărcat” → „Continuă”.',
-                            'Pasul 2 – verifici ce conține fiecare coloană (se recunosc automat Denumire / Descriere, Cantitate, UM, Preț).',
-                            'Pasul 3 – previzualizare: verde = material găsit, „nou” = se creează, roșu = rând cu problemă.',
-                            'Codul scris în fața denumirii, ex. „(6003856) PREZON…”, devine cod de material; titlurile de secțiune devin categorii.',
+                            'Pasul „Coloane” – verifici ce conține fiecare coloană (Denumire / Descriere, Cantitate, UM, Preț se recunosc automat).',
+                            'Pasul „Verificare” – verde = material găsit, „nou” = se creează, roșu = rând cu problemă.',
+                            'Codul scris în fața denumirii, ex. „(6003856) PREZON…”, devine cod de material; titlurile de secțiune (ELECTRICE, SANITARE, CANALIZARE) devin categorii și etape.',
                         ],
-                        'tips' => ['Maparea coloanelor se ține minte pentru următorul import de la același furnizor.'],
+                        'tips' => ['Maparea coloanelor se ține minte pentru următorul import de la același furnizor; prețurile din fișier devin prețuri de referință.'],
                         'route' => 'orders.import',
                         'roles' => ['admin', 'aprovizionare'],
                     ],
@@ -148,15 +164,16 @@ final class HelpContent
                             'Deschide comanda → butonul „Export”.',
                             'PDF – document de trimis furnizorului (date firmă, adresă de livrare, linii, total).',
                             'Excel – aceeași listă, ca tabel.',
+                            'După ce o trimiți furnizorului, apasă „Marchează trimisă” (dacă era ciornă).',
                         ],
                         'route' => 'orders.index',
                     ],
                     [
                         'title' => 'Confirmarea furnizorului (termene, cantități)',
                         'steps' => [
-                            'Pe comandă: „Confirmare furnizor” → completezi manual termenul și cantitatea confirmată pe linii,',
-                            'sau alegi importul din fișier → încarci Excel-ul primit de la furnizor.',
-                            'Dacă termenul confirmat e după data necesară, linia apare ca risc pe dashboard.',
+                            'Pe comandă: „Confirmare furnizor” → completezi manual termenul și cantitatea confirmată pe linii → „Salvează confirmarea”,',
+                            'sau alegi importul din fișier și încarci Excel-ul primit de la furnizor.',
+                            'Dacă termenul confirmat e după data necesară, linia apare la „Riscuri de întârziere” pe dashboard.',
                         ],
                         'route' => 'orders.index',
                         'roles' => ['admin', 'aprovizionare'],
@@ -169,7 +186,7 @@ final class HelpContent
                             'Parțial livrată – a venit o parte.',
                             'Livrată integral – tot ce s-a comandat a ajuns.',
                             'Anulată.',
-                            'O comandă marcată „din aviz” a fost creată automat la o recepție de marfă fără comandă.',
+                            'O comandă marcată „din aviz” a fost creată automat la recepția unei mărfi fără comandă.',
                         ],
                         'route' => 'orders.index',
                     ],
@@ -181,35 +198,104 @@ final class HelpContent
                 'icon' => 'truck',
                 'articles' => [
                     [
+                        'title' => 'Recepție din poza avizului (citire automată)',
+                        'steps' => [
+                            'Recepții → „Recepție din poză” → alegi șantierul → „Fotografiază” (pe telefon se deschide camera).',
+                            'În câteva secunde avizul e citit automat: furnizorul (după CUI / nume), numărul, data și rândurile cu cantitățile.',
+                            'Cantitatea luată e cea primită efectiv: corecturile scrise de mână și rândurile marcate „LIPSĂ” (cantitate 0) sunt înțelese.',
+                            'Rândurile corectate de mână sau greu lizibile apar marcate pentru verificare; compară cu marfa descărcată.',
+                            '„Confirm recepția”. Nimic nu se înregistrează până nu confirmi.',
+                        ],
+                        'tips' => [
+                            'Fotografiază avizul întreg, drept, cu lumină bună. Pe iPhone: Setări → Cameră → Formate → „Cel mai compatibil”.',
+                            'Fără semnal? Poza rămâne în telefon și se trimite singură când revine internetul.',
+                            'Dacă citirea dă eroare, apasă „Încearcă din nou” sau completează manual.',
+                        ],
+                        'route' => 'deliveries.capture',
+                    ],
+                    [
                         'title' => 'Recepție manuală după aviz',
                         'steps' => [
                             'Recepții → „Recepție manuală”: șantier, furnizor, număr aviz, data.',
-                            'Apar liniile rămase de livrat din comenzile acelui furnizor; treci cantitatea primită pe fiecare („= rest” completează tot restul).',
-                            'Opțional: fotografiezi avizul și scrii observații (deteriorări, lipsuri).',
-                            '„Confirmă recepția”. Situația comenzii și a șantierului se actualizează imediat.',
+                            'Apar liniile rămase de livrat din comenzile acelui furnizor; treci cantitatea primită („= rest” pune tot restul).',
+                            'Opțional: atașezi poza avizului și scrii observații (deteriorări, lipsuri).',
+                            '„Confirm recepția”. Situația comenzii și a șantierului se actualizează imediat.',
                         ],
                         'tips' => ['Ce lipsește (ex. „LIPSĂ” pe aviz) lași 0 – rămâne „de recepționat” și apare la întârzieri.'],
                         'route' => 'deliveries.index',
                     ],
                     [
-                        'title' => 'Recepție din poza avizului',
-                        'steps' => [
-                            'Recepții → „Recepție din poză” (pe telefon se deschide camera).',
-                            'Poza se salvează ca ciornă; dacă citirea automată (OCR) e activă, cantitățile vin precompletate.',
-                            'Verifici cu marfa descărcată, corectezi, apoi „Confirm recepția”.',
-                            'Fără semnal? Poza rămâne în telefon și se trimite singură când revine internetul.',
-                        ],
-                        'route' => 'deliveries.capture',
-                    ],
-                    [
                         'title' => 'Marfă venită fără comandă în aplicație',
                         'steps' => [
-                            'La recepție alegi furnizorul (apar toți furnizorii activi).',
-                            'La „Marfă fără comandă” → „Adaugă”; în câmpul de denumire cauți materialul (întâi cele comandate la acel furnizor) sau scrii unul nou.',
-                            'Treci cantitatea și UM pentru fiecare rând.',
+                            'La recepție apar toți furnizorii activi (întâi cei cu comenzi pe șantier).',
+                            'La avizele fotografiate, rândurile fără comandă intră singure la „Marfă fără comandă”, cu materialul din catalog găsit după cod.',
+                            'Manual: „Adaugă” → în câmpul de denumire cauți materialul (întâi cele comandate la acel furnizor) sau scrii unul nou; treci cantitatea și UM.',
+                            '„Preia rândurile nerecunoscute” mută la „Marfă fără comandă” rândurile citite care nu s-au potrivit.',
                             'La „Confirm recepția” se creează automat o comandă „din aviz” și recepția pe ea, ca situația să rămână corectă.',
                         ],
                         'route' => 'deliveries.index',
+                    ],
+                    [
+                        'title' => 'Am greșit o cantitate la recepție',
+                        'steps' => [
+                            'Recepții → deschizi recepția → „Șterge recepția” (cantitățile redevin „de livrat”).',
+                            'Faci din nou recepția, corect.',
+                            'Orice modificare rămâne în jurnalul de modificări (vizibil pentru administrator).',
+                        ],
+                        'route' => 'deliveries.index',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'facturi',
+                'title' => 'Facturi XML',
+                'icon' => 'document',
+                'articles' => [
+                    [
+                        'title' => 'Verific factura față de ce s-a livrat',
+                        'steps' => [
+                            'Descarcă factura XML (sau arhiva ZIP) din SPV / e-Factura.',
+                            'Facturi → „Încarcă facturi XML” → alegi unul sau mai multe fișiere.',
+                            'Pe fiecare linie vezi: facturat · comandat · recepționat · verificare.',
+                            'Diferențele sunt marcate: facturat mai mult decât s-a primit, preț diferit, facturat înainte de livrare.',
+                            'Un rând nerecunoscut îl asociezi manual cu linia de comandă; asocierea se ține minte.',
+                        ],
+                        'route' => 'invoices.index',
+                        'roles' => ['admin', 'aprovizionare', 'contabilitate'],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'planificare',
+                'title' => 'Planificare și atenționări',
+                'icon' => 'calendar',
+                'articles' => [
+                    [
+                        'title' => 'Calendarul aprovizionării',
+                        'steps' => [
+                            'Meniu „Planificare”: vizualizare Agendă (întârziate, azi, mâine, săptămâna aceasta) sau Lună.',
+                            'Tipuri: De comandat (până când), Livrări așteptate, Necesar pe șantier, Mementouri; le pornești / oprești din buline.',
+                            'Click pe un eveniment te duce la șantier sau la comandă.',
+                        ],
+                        'route' => 'planning.index',
+                    ],
+                    [
+                        'title' => 'Mementouri',
+                        'steps' => [
+                            '„Memento nou”: ce trebuie făcut, data, pentru cine, șantier, detalii.',
+                            'Apare în agendă și în atenționarea de dimineață a persoanei.',
+                            '✓ = rezolvat; creionul = editare sau ștergere.',
+                        ],
+                        'route' => 'planning.index',
+                    ],
+                    [
+                        'title' => 'Atenționările automate (clopoțelul și emailul)',
+                        'steps' => [
+                            'În fiecare dimineață aplicația verifică: ce trebuie comandat, livrările de azi și mâine, livrările întârziate, mementourile.',
+                            'Fiecare situație nouă apare o singură dată la clopoțelul din meniu; „Toate atenționările” arată istoricul.',
+                            'Emailul zilnic cu rezumatul se poate opri din „Profilul meu”.',
+                        ],
+                        'route' => 'notifications.index',
                     ],
                 ],
             ],
@@ -222,7 +308,7 @@ final class HelpContent
                         'title' => 'Etapele / tipurile de lucrări',
                         'steps' => [
                             'Lista e în Setări firmă → „Etape / tipuri de lucrări” (Fundație, Acoperiș, Instalații electrice, Canalizare, Exterior …). O poți completa, redenumi, ordona sau ascunde.',
-                            'Etapa se alege pe comandă (câmpul „Etapă / lucrare”), pe necesar și pe bonurile de consum.',
+                            'Etapa se alege pe comandă („Etapă / lucrare”; liniile o preiau), pe necesar și pe bonurile de consum.',
                             'La importul din Excel, secțiunile fișierului (ex. ELECTRICE, SANITARE, CANALIZARE) se potrivesc automat cu etapele.',
                         ],
                         'route' => 'company.settings',
@@ -230,23 +316,33 @@ final class HelpContent
                     [
                         'title' => 'Rapoartele disponibile',
                         'steps' => [
-                            'Meniu „Rapoarte”: Achiziții pe perioadă (comandat / livrat / facturat pe furnizori, etape, șantiere, luni, categorii).',
-                            'Situație șantier pe etape: necesar, comandat, livrat, acoperire și întârzieri pe fiecare etapă, plus materialele.',
-                            'Performanță furnizori: % confirmări, % livrări la termen, întârziere medie, livrări în tranșe.',
-                            'Consum pe etape (cu modulul de stoc): ce s-a consumat pe fiecare lucrare.',
-                            'Alegi perioada (sau „Luna trecută”, „Anul acesta”), șantierul, etapa, furnizorul; butoanele Excel și PDF descarcă raportul.',
+                            'Meniu „Rapoarte” → „Achiziții pe perioadă”: comandat / livrat / facturat pe furnizori, etape, șantiere, luni, categorii.',
+                            '„Situație șantier pe etape”: necesar, comandat, livrat, acoperire și întârzieri pe fiecare etapă, plus materialele.',
+                            '„Performanță furnizori”: % confirmări, % livrări la termen, întârziere medie, livrări în tranșe.',
+                            '„Consum pe etape” (cu modulul de stoc): ce s-a consumat pe fiecare lucrare.',
+                            'Alegi perioada (sau „Luna trecută”, „Anul acesta”), șantierul, etapa, furnizorul; butoanele „Excel” și „PDF” descarcă raportul.',
                         ],
+                        'tips' => ['Valorile se calculează din prețurile de pe comenzi; liniile fără preț intră cu 0.'],
                         'route' => 'reports.index',
                         'roles' => ['admin', 'aprovizionare', 'contabilitate', 'vizualizare'],
                     ],
                     [
-                        'title' => 'Planific etapele unui șantier și raportul lunar pe email',
+                        'title' => 'Planific etapele unui șantier',
                         'steps' => [
-                            'Rapoarte → „Situație șantier pe etape” → alegi șantierul → „Planificare etape”: perioadă și buget pe fiecare etapă.',
-                            'În prima zi a fiecărei luni, administratorii primesc pe email raportul lunii trecute (PDF atașat).',
-                            'Emailul se oprește din „Profilul meu” (același comutator ca emailul zilnic).',
+                            'Rapoarte → „Situație șantier pe etape” → alegi șantierul → „Planificare etape”.',
+                            'Pentru fiecare etapă: început, sfârșit și (opțional) bugetul de materiale; lasă goale etapele care nu se fac pe șantier.',
+                            'Perioada și bugetul apar în raport lângă necesar, comandat și livrat.',
                         ],
                         'route' => 'reports.index',
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
+                    [
+                        'title' => 'Raportul lunar pe email',
+                        'steps' => [
+                            'În prima zi a fiecărei luni, administratorii primesc pe email raportul lunii trecute (rezumat + PDF atașat: achiziții și furnizori).',
+                            'Se oprește din „Profilul meu” (același comutator ca emailul zilnic).',
+                        ],
+                        'roles' => ['admin'],
                     ],
                 ],
             ],
@@ -278,11 +374,11 @@ final class HelpContent
                         'title' => 'Bon de consum (dau materialele în folosință)',
                         'steps' => [
                             'Șantier → tabul „Stoc” → „Bon de consum”.',
-                            'Alege data, lucrarea (ex. Acoperiș, Electrică, Canalizare) și, opțional, zona.',
+                            'Alege data, „Etapă / lucrare” (ex. Acoperiș, Instalații electrice, Canalizare) și, opțional, zona.',
                             'Completează cantitatea la materialele folosite („= tot” pune tot stocul) → „Salvează documentul”.',
-                            'Stocul scade imediat. Un bon greșit îl anulezi din „Ultimele mișcări de stoc” și cantitățile revin.',
+                            'Stocul scade imediat; nu se poate consuma mai mult decât e pe stoc. Un bon greșit îl anulezi din „Ultimele mișcări de stoc”.',
                         ],
-                        'tips' => ['Meniul „Stoc și consum” arată toate bonurile, cu filtre pe șantier, lucrare și perioadă, plus export Excel.'],
+                        'tips' => ['Meniul „Stoc și consum” arată toate documentele, cu filtre pe șantier, lucrare și perioadă, plus „Export Excel”.'],
                         'route' => 'sites.index',
                         'roles' => ['admin', 'aprovizionare'],
                     ],
@@ -308,59 +404,6 @@ final class HelpContent
                 ],
             ],
             [
-                'key' => 'facturi',
-                'title' => 'Facturi XML',
-                'icon' => 'document',
-                'articles' => [
-                    [
-                        'title' => 'Verific factura față de ce s-a livrat',
-                        'steps' => [
-                            'Descarcă factura XML (sau arhiva ZIP) din SPV / e-Factura.',
-                            'Facturi → „Încarcă facturi XML” → alegi unul sau mai multe fișiere.',
-                            'Pe fiecare linie vezi: facturat · comandat · recepționat · verificare.',
-                            'Diferențele apar marcate: facturat mai mult decât s-a primit, preț diferit, facturat înainte de livrare.',
-                            'Un rând nerecunoscut îl asociezi manual cu linia de comandă; asocierea se ține minte.',
-                        ],
-                        'route' => 'invoices.index',
-                        'roles' => ['admin', 'aprovizionare', 'contabilitate'],
-                    ],
-                ],
-            ],
-            [
-                'key' => 'planificare',
-                'title' => 'Planificare și atenționări',
-                'icon' => 'calendar',
-                'articles' => [
-                    [
-                        'title' => 'Calendarul aprovizionării',
-                        'steps' => [
-                            'Meniu „Planificare”: vizualizare Agendă (întârziate, azi, mâine, săptămâna aceasta) sau Lună.',
-                            'Tipuri: De comandat (până când), Livrări așteptate, Necesar pe șantier, Mementouri; le pornești/oprești din buline.',
-                            'Click pe un eveniment te duce la șantier sau la comandă.',
-                        ],
-                        'route' => 'planning.index',
-                    ],
-                    [
-                        'title' => 'Mementouri',
-                        'steps' => [
-                            '„Memento nou”: ce trebuie făcut, data, pentru cine, șantier, detalii.',
-                            'Apare în agendă și în atenționarea de dimineață a persoanei.',
-                            '✓ = rezolvat; creionul = editare sau ștergere.',
-                        ],
-                        'route' => 'planning.index',
-                    ],
-                    [
-                        'title' => 'Atenționările automate (clopoțelul și emailul)',
-                        'steps' => [
-                            'În fiecare dimineață aplicația verifică: ce trebuie comandat, livrările de azi și mâine, livrările întârziate, mementourile.',
-                            'Fiecare situație nouă apare o singură dată la clopoțelul din meniu.',
-                            'Emailul zilnic cu rezumatul se poate opri din „Profilul meu”.',
-                        ],
-                        'route' => 'notifications.index',
-                    ],
-                ],
-            ],
-            [
                 'key' => 'utilizatori',
                 'title' => 'Utilizatori și roluri',
                 'icon' => 'users',
@@ -370,8 +413,20 @@ final class HelpContent
                         'steps' => [
                             'Mai mult → Utilizatori → „Invită utilizator”: nume, email, rol.',
                             'Colegul primește un email cu link de activare și își alege parola.',
+                            'Dacă emailul nu ajunge: „Link invitație” → „Copiază” sau „Trimite pe WhatsApp”.',
                             'Pentru șeful de șantier: editează șantierul și bifează-l la „Șefi de șantier cu acces”.',
-                            'Când colegul își activează contul, administratorii primesc anunț la clopoțel și pe email.',
+                        ],
+                        'tips' => ['Când colegul își activează contul, administratorii primesc anunț la clopoțel și pe email.'],
+                        'route' => 'users.index',
+                        'roles' => ['admin'],
+                    ],
+                    [
+                        'title' => 'Schimb emailul, dezactivez sau șterg un utilizator',
+                        'steps' => [
+                            'Utilizatori → click pe utilizator (Editează).',
+                            'Email nou = persoană nouă: contul redevine „Invitat”, parola veche nu mai merge, iar invitația pleacă singură la adresa nouă.',
+                            'Debifezi „Activ” ca să-i oprești accesul, păstrându-i contul.',
+                            '„Șterge utilizatorul” îl scoate din listă și eliberează emailul; comenzile, recepțiile și jurnalul rămân.',
                         ],
                         'route' => 'users.index',
                         'roles' => ['admin'],
@@ -379,13 +434,22 @@ final class HelpContent
                     [
                         'title' => 'Ce poate face fiecare rol',
                         'steps' => [
-                            'Administrator firmă – tot, inclusiv utilizatori, setări firmă și jurnalul de modificări.',
-                            'Aprovizionare – șantiere, necesar, comenzi, importuri, furnizori, materiale, facturi, recepții.',
+                            'Administrator firmă – tot, inclusiv utilizatori, setări firmă, module, etape și jurnalul de modificări.',
+                            'Aprovizionare – șantiere, necesar, comenzi, importuri, furnizori, materiale, facturi, recepții, stoc, rapoarte.',
                             'Șef de șantier – vede doar șantierele lui și face recepții (manual sau din poză).',
-                            'Contabilitate – vede comenzile și situațiile, verifică facturile XML.',
-                            'Vizualizare – doar consultă situațiile.',
+                            'Contabilitate – vede comenzile și situațiile, verifică facturile XML, vede rapoartele.',
+                            'Vizualizare – doar consultă situațiile și rapoartele.',
                         ],
                         'route' => 'users.index',
+                    ],
+                    [
+                        'title' => 'Profilul meu',
+                        'steps' => [
+                            'Meniu „Profilul meu”: nume, telefon, parolă.',
+                            '„Email zilnic de aprovizionare” – pornit / oprit (oprește și raportul lunar).',
+                            'Administratorii pot porni „Anunță-mă când un coleg se conectează” (la clopoțel).',
+                        ],
+                        'route' => 'profile',
                     ],
                 ],
             ],
@@ -400,8 +464,9 @@ final class HelpContent
                             'Deschide https://santiersmart.ro în Chrome (Android) sau Safari (iPhone).',
                             'Android: meniul ⋮ → „Instalează aplicația” / „Adaugă pe ecranul de pornire”.',
                             'iPhone: butonul Partajare → „Adaugă pe ecranul principal”.',
-                            'Aplicația se deschide apoi ca o aplicație obișnuită, pe tot ecranul.',
+                            'Aplicația se deschide apoi ca o aplicație obișnuită, pe tot ecranul. Meniul complet e la „Mai mult”.',
                         ],
+                        'tips' => ['După o actualizare a aplicației, închide-o complet și redeschide-o ca să se încarce noua versiune.'],
                     ],
                 ],
             ],
@@ -413,9 +478,16 @@ final class HelpContent
                     [
                         'title' => '„This page has expired” / „Pagina a expirat”',
                         'steps' => [
-                            'Apasă OK (pagina se reîncarcă) și încearcă din nou.',
+                            'Apasă OK sau „Reîncarcă pagina” și încearcă din nou.',
                             'Verifică să fii pe https:// (lacăt în bara de adresă, nu „Not secure”).',
                             'Dacă persistă: lacătul din bara de adresă → Setări site → Șterge datele, apoi autentifică-te din nou.',
+                        ],
+                    ],
+                    [
+                        'title' => '„Pagina nu mai există” (404)',
+                        'steps' => [
+                            'De obicei pagina a fost ștearsă (ex. o comandă sau o recepție de test).',
+                            'Dacă ai deschis-o din calendar sau din clopoțel, reîncarcă pagina: evenimentele șterse dispar.',
                         ],
                     ],
                     [
@@ -427,18 +499,19 @@ final class HelpContent
                         ],
                     ],
                     [
+                        'title' => 'Avizul nu s-a citit sau a citit greșit',
+                        'steps' => [
+                            'Apasă „Încearcă din nou” pe ciornă; dacă tot nu merge, completează manual.',
+                            'Furnizorul nu s-a ales singur: trece-i CUI-ul la Furnizori → Editează; la următoarele avize se recunoaște.',
+                            'Poza neclară, strâmbă sau tăiată → „Șterge ciorna” și fotografiază din nou avizul întreg.',
+                        ],
+                    ],
+                    [
                         'title' => 'Fișierul nu se încarcă / butonul „Continuă” nu merge',
                         'steps' => [
                             'Așteaptă bara de progres și mesajul „✓ încărcat” înainte de „Continuă”.',
                             'Verifică tipul fișierului: Excel (.xlsx, .xls, .csv) la importuri, .xml / .zip la facturi, poză sau PDF la avize.',
                             'Reîncarcă pagina cu Ctrl+Shift+R (pe telefon: închide și redeschide aplicația).',
-                        ],
-                    ],
-                    [
-                        'title' => 'Am greșit o cantitate la recepție',
-                        'steps' => [
-                            'Deschide recepția din Recepții → „Șterge recepția” (cantitățile redevin „de livrat”), apoi o faci din nou corect.',
-                            'Orice modificare rămâne în jurnalul de modificări (vizibil pentru administrator).',
                         ],
                     ],
                 ],
