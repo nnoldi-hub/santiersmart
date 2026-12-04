@@ -6,6 +6,10 @@ use App\Shared\Providers\ModuleServiceProvider;
 
 class DeliveriesServiceProvider extends ModuleServiceProvider
 {
+    protected array $commands = [
+        \App\Modules\Deliveries\Console\OcrTestCommand::class,
+    ];
+
     protected array $livewire = [
         'deliveries.index' => \App\Modules\Deliveries\Livewire\Index::class,
         'deliveries.create' => \App\Modules\Deliveries\Livewire\Create::class,
