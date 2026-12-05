@@ -53,6 +53,12 @@
         </x-card>
     </div>
 
+    @if ($user->role === \App\Modules\Tenancy\Enums\Role::Procurement)
+        <div class="mt-5 max-w-5xl">
+            <livewire:sites.delegations key="delegations-me" />
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('logout') }}" class="mt-6 sm:hidden">
         @csrf
         <x-button type="submit" variant="secondary" icon="logout" class="w-full">Deconectare</x-button>

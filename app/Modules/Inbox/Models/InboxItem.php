@@ -49,4 +49,23 @@ class InboxItem extends Model
             default => 'altul',
         };
     }
+
+    /**
+     * Documentele pe care le vede utilizatorul: cele ale șantierelor / comenzilor lui
+     * și cele nerecunoscute (fără șantier și fără comandă) – pe acestea le preia cine știe că a comandat.
+     */
+    public function scopeVisibleTo(\Illuminate\Database\Eloquent\Builder $query, \App\Models\User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        if ($user->can('view-all-sites')) {
+            return $query;
+        }
+
+        $sites = \App\Modules\Sites\Models\Site::query()->visibleTo($user)->select('id');
+        $orders = \App\Modules\Orders\Models\Order::query()->visibleTo($user)->select('id');
+
+        return $query->where(fn ($q) => $q
+            ->where(fn ($n) => $n->whereNull('site_id')->whereNull('order_id'))
+            ->orWhereIn('site_id', $sites)
+            ->orWhereIn('order_id', $orders));
+    }
 }

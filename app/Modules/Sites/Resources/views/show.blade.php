@@ -9,7 +9,7 @@
                 <x-status-badge :color="$site->status->color()" dot>{{ $site->status->label() }}</x-status-badge>
             </div>
             <p class="mt-1 text-sm text-ink-muted">
-                {{ collect([$site->client, collect([$site->address, $site->city])->filter()->implode(', '), $site->manager ? 'Responsabil: '.$site->manager->name : null])->filter()->implode(' · ') }}
+                {{ collect([$site->client, collect([$site->address, $site->city])->filter()->implode(', '), $site->manager ? 'Responsabil: '.$site->manager->name : null, $site->procurers->isNotEmpty() ? 'Aprovizionare: '.$site->procurers->pluck('name')->implode(', ') : null])->filter()->implode(' · ') }}
             </p>
         </div>
         <div class="flex flex-wrap gap-2">

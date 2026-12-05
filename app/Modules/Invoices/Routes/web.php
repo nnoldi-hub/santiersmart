@@ -11,7 +11,7 @@ Route::middleware(['auth', 'can:manage-invoices'])->group(function () {
 
     // fișierul XML original
     Route::get('/facturi/{invoice}/xml', function (int $invoice) {
-        $model = Invoice::findOrFail($invoice);
+        $model = Invoice::query()->visibleTo(auth()->user())->findOrFail($invoice);
         abort_unless($model->file_path && Storage::disk('local')->exists($model->file_path), 404);
 
         return Storage::disk('local')->download($model->file_path, 'factura-'.$model->number.'.xml');

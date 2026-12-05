@@ -28,6 +28,10 @@ class Index extends Component
     #[Url(except: 'activ')]
     public string $status = 'activ';
 
+    /** Filtru după responsabilul de aprovizionare ('' = toți, '0' = fără responsabil) */
+    #[Url(except: '')]
+    public string $resp = '';
+
     public bool $showForm = false;
 
     public ?int $editingId = null;
@@ -37,6 +41,9 @@ class Index extends Component
 
     /** @var array<int, int|string> */
     public array $members = [];
+
+    /** @var array<int, int|string> responsabilii de aprovizionare (max. 2) */
+    public array $procurers = [];
 
     public function mount(): void
     {
@@ -68,7 +75,7 @@ class Index extends Component
     {
         $this->authorize('manage-sites');
 
-        $site = Site::with('members:id')->findOrFail($id);
+        $site = Site::query()->visibleTo(Auth::user())->with('members:id', 'procurers:id')->findOrFail($id);
 
         $this->resetValidation();
         $this->editingId = $site->id;
@@ -86,6 +93,7 @@ class Index extends Component
             'notes' => (string) $site->notes,
         ];
         $this->members = $site->members->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $this->procurers = $site->procurers->pluck('id')->map(fn ($id) => (string) $id)->all();
         $this->showForm = true;
     }
 
@@ -109,16 +117,34 @@ class Index extends Component
             'form.notes' => ['nullable', 'string', 'max:2000'],
             'members' => ['array'],
             'members.*' => [Rule::in($userIds)],
-        ], [], [
+            'procurers' => ['array', 'max:2'],
+            'procurers.*' => [Rule::in(User::query()->where('role', Role::Procurement)->pluck('id')->all())],
+        ], [
+            'procurers.max' => 'Un șantier poate avea cel mult 2 responsabili de aprovizionare.',
+        ], [
             'form.name' => 'denumire', 'form.end_date' => 'data de finalizare', 'form.start_date' => 'data de început',
         ])['form'];
 
         $attributes = array_map(fn ($v) => $v === '' ? null : $v, $data);
 
-        DB::transaction(function () use ($attributes) {
-            $site = $this->editingId ? Site::findOrFail($this->editingId) : new Site;
+        /** @var User $user */
+        $user = Auth::user();
+        $procurers = array_map('intval', $this->procurers);
+        // cine e la aprovizionare (nu admin) nu se poate scoate singur de pe șantier – altfel nu l-ar mai vedea
+        if ($user->role === Role::Procurement && ! in_array($user->id, $procurers, true)) {
+            if (count($procurers) >= 2) {
+                $this->addError('procurers', 'Rămâi tu responsabil + încă o persoană (cel mult 2).');
+
+                return;
+            }
+            $procurers[] = $user->id;
+        }
+
+        DB::transaction(function () use ($attributes, $procurers, $user) {
+            $site = $this->editingId ? Site::query()->visibleTo($user)->findOrFail($this->editingId) : new Site;
             $site->fill($attributes)->save();
             $site->members()->sync(array_map('intval', $this->members));
+            $site->procurers()->sync($procurers);
         });
 
         $this->dispatch('toast', type: 'success', message: $this->editingId ? 'Șantierul a fost actualizat.' : 'Șantierul a fost creat.');
@@ -131,6 +157,7 @@ class Index extends Component
         $this->resetValidation();
         $this->editingId = null;
         $this->members = [];
+        $this->procurers = [];
         $this->form = [
             'name' => '', 'code' => '', 'client' => '', 'address' => '', 'city' => '', 'county' => '',
             'manager_id' => '', 'status' => SiteStatus::Active->value, 'start_date' => '', 'end_date' => '', 'notes' => '',
@@ -144,7 +171,10 @@ class Index extends Component
 
         $sites = Site::query()
             ->visibleTo($user)
-            ->with('manager:id,name')
+            ->with('manager:id,name', 'procurers:id,name')
+            ->when($this->resp !== '', fn ($q) => $this->resp === '0'
+                ? $q->whereDoesntHave('procurers')
+                : $q->whereHas('procurers', fn ($p) => $p->where('users.id', (int) $this->resp)))
             ->withCount(['orders as open_orders_count' => fn ($q) => $q->whereIn('status', OrderStatus::open())])
             ->when($this->search !== '', function ($q) {
                 $term = '%'.$this->search.'%';
@@ -159,6 +189,8 @@ class Index extends Component
             'sites' => $sites,
             'statuses' => SiteStatus::options(),
             'users' => User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'role']),
+            'buyers' => User::query()->where('is_active', true)->where('role', Role::Procurement)->orderBy('name')->get(['id', 'name']),
+            'seesAll' => $user->can('view-all-sites'),
             'siteManagers' => User::query()->where('is_active', true)->where('role', Role::SiteManager)->orderBy('name')->get(['id', 'name']),
         ]);
     }

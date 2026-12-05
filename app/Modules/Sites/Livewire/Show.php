@@ -67,7 +67,7 @@ class Show extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        return Site::query()->visibleTo($user)->with('manager:id,name', 'members:id,name')->findOrFail($id);
+        return Site::query()->visibleTo($user)->with('manager:id,name', 'members:id,name', 'procurers:id,name')->findOrFail($id);
     }
 
     public function updatedFilter(): void

@@ -89,7 +89,9 @@ class Index extends Component
 
     public function render()
     {
+        $user = auth()->user();
         $invoices = Invoice::query()
+            ->visibleTo($user)
             ->with(['supplier:id,name', 'order:id,number'])
             ->withCount('lines')
             ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w
@@ -106,7 +108,7 @@ class Index extends Component
             'invoices' => $invoices,
             'suppliers' => Supplier::query()->where(fn ($q) => $q->whereHas('orders')->orWhereIn('id', Invoice::query()->select('supplier_id')))->orderBy('name')->pluck('name', 'id'),
             'statuses' => InvoiceStatus::options(),
-            'withDifferences' => Invoice::query()->where('status', InvoiceStatus::Differences)->count(),
+            'withDifferences' => Invoice::query()->visibleTo($user)->where('status', InvoiceStatus::Differences)->count(),
         ]);
     }
 }

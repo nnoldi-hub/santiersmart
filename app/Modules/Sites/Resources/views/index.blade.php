@@ -12,6 +12,13 @@
             <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
             <input type="search" wire:model.live.debounce.300ms="search" placeholder="Caută după nume, beneficiar, localitate" class="form-control pl-10">
         </div>
+        @if ($seesAll && $buyers->isNotEmpty())
+            <select wire:model.live="resp" class="form-control sm:w-56">
+                <option value="">Toți responsabilii</option>
+                @foreach ($buyers as $b)<option value="{{ $b->id }}">Aprovizionare: {{ $b->name }}</option>@endforeach
+                <option value="0">Fără responsabil aprovizionare</option>
+            </select>
+        @endif
         <select wire:model.live="status" class="form-control sm:w-48">
             <option value="">Toate statusurile</option>
             @foreach ($statuses as $value => $label)
@@ -44,7 +51,12 @@
                             @if ($site->city || $site->address)
                                 <div class="flex gap-2 text-ink-muted"><x-icon name="building" class="size-4 shrink-0 mt-0.5" /><span class="truncate">{{ collect([$site->address, $site->city])->filter()->implode(', ') }}</span></div>
                             @endif
-                            <div class="flex gap-2 text-ink-muted"><x-icon name="user-circle" class="size-4 shrink-0 mt-0.5" /><span class="truncate">{{ $site->manager?->name ?? 'Fără responsabil' }}</span></div>
+                            @if ($site->manager)
+                                <div class="flex gap-2 text-ink-muted"><x-icon name="user-circle" class="size-4 shrink-0 mt-0.5" /><span class="truncate">{{ $site->manager->name }}</span></div>
+                            @endif
+                            <div class="flex gap-2 text-ink-muted"><x-icon name="truck" class="size-4 shrink-0 mt-0.5" />
+                                <span @class(['truncate', 'text-amber-700' => $site->procurers->isEmpty()])>{{ $site->procurers->isEmpty() ? 'Fără responsabil aprovizionare' : 'Aprovizionare: '.$site->procurers->pluck('name')->implode(', ') }}</span>
+                            </div>
                         </dl>
                     </a>
                     <div class="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
@@ -73,11 +85,29 @@
                 <x-input label="Localitate" wire:model="form.city" />
                 <x-input label="Județ" wire:model="form.county" />
 
-                <x-select label="Responsabil" wire:model="form.manager_id" :options="$users->pluck('name', 'id')->all()" placeholder="— fără —" />
+                <x-select label="Responsabil șantier (șef de lucrări)" wire:model="form.manager_id" :options="$users->pluck('name', 'id')->all()" placeholder="— fără —" />
                 <x-select label="Status" wire:model="form.status" :options="$statuses" />
 
                 <x-input label="Data începerii" type="date" wire:model="form.start_date" />
                 <x-input label="Data finalizării (estimată)" type="date" wire:model="form.end_date" />
+
+                <div class="space-y-2 sm:col-span-2">
+                    <span class="block text-sm font-medium text-ink">Responsabili aprovizionare <span class="font-normal text-ink-muted">(cel mult 2)</span></span>
+                    @if ($buyers->isEmpty())
+                        <p class="text-sm text-ink-muted">Nu există utilizatori cu rolul „Aprovizionare”.</p>
+                    @else
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @foreach ($buyers as $b)
+                                <label wire:key="pb-{{ $b->id }}" class="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-sm has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50">
+                                    <input type="checkbox" wire:model="procurers" value="{{ $b->id }}" class="size-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                    {{ $b->name }}@if ($b->id === auth()->id()) <span class="text-ink-muted">(tu)</span>@endif
+                                </label>
+                            @endforeach
+                        </div>
+                        <p class="text-xs text-ink-muted">Doar ei (și administratorul) văd comenzile, recepțiile și facturile acestui șantier. Când unul e plecat, își poate lăsa un înlocuitor din Profil.</p>
+                        @error('procurers') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    @endif
+                </div>
 
                 <div class="space-y-2 sm:col-span-2">
                     <span class="block text-sm font-medium text-ink">Șefi de șantier cu acces</span>

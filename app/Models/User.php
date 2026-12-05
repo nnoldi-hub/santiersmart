@@ -70,7 +70,16 @@ class User extends Authenticatable
 
     public function hasPermission(Permission $permission): bool
     {
-        return $this->is_active && $this->role->allows($permission);
+        if (! $this->is_active) {
+            return false;
+        }
+
+        // firma poate alege ca aprovizionarea să vadă toate șantierele (Setări firmă)
+        if ($permission === Permission::ViewAllSites && $this->role === Role::Procurement) {
+            return (bool) app(\App\Shared\Tenancy\CurrentTenant::class)->get()?->setting('procurement.see_all', false);
+        }
+
+        return $this->role->allows($permission);
     }
 
     public function isAdmin(): bool

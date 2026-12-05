@@ -11,7 +11,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/inbox/{item}/fisier', function (int $item) {
         abort_unless(Auth::user()?->can('manage-orders'), 403);
-        $model = InboxItem::findOrFail($item);
+        $model = InboxItem::query()->visibleTo(Auth::user())->findOrFail($item);
 
         return Storage::disk('local')->response($model->path, $model->filename);
     })->whereNumber('item')->name('inbox.file');

@@ -25,7 +25,7 @@ enum Role: string
     {
         return match ($this) {
             self::Admin => 'Acces complet, gestionează utilizatorii și setările firmei.',
-            self::Procurement => 'Comenzi, furnizori, confirmări și situații pe toate șantierele.',
+            self::Procurement => 'Comenzi, recepții, facturi și situații pe șantierele unde e responsabil de aprovizionare.',
             self::SiteManager => 'Recepții și situații doar pe șantierele alocate.',
             self::Accounting => 'Facturi, reconciliere și rapoarte.',
             self::Viewer => 'Doar vizualizare rapoarte.',
@@ -52,7 +52,7 @@ enum Role: string
         return match ($this) {
             self::Admin => Permission::cases(),
             self::Procurement => [
-                Permission::ViewAllSites, Permission::ManageSites, Permission::ManageOrders,
+                Permission::ManageSites, Permission::ManageOrders,
                 Permission::ManageSuppliers, Permission::ReceiveDeliveries, Permission::ManageInvoices, Permission::ViewReports,
             ],
             self::SiteManager => [

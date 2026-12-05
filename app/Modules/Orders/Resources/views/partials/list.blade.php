@@ -17,7 +17,7 @@
                 <a href="{{ route('orders.show', $order->id) }}" wire:navigate class="font-medium text-ink hover:text-brand-700">{{ $order->number }}</a>
                 @if ($order->source === 'import')<span class="ml-1 text-xs text-ink-muted">Excel</span>@elseif ($order->source === 'aviz')<span class="ml-1 text-xs text-amber-700">din aviz</span>@endif
             </td>
-            @if ($showSite)<td class="text-ink-muted">{{ $order->site?->name }}</td>@endif
+            @if ($showSite)<td class="text-ink-muted">{{ $order->site?->name }}@if ($order->site?->relationLoaded('procurers') && $order->site->procurers->isNotEmpty())<span class="block text-xs">{{ $order->site->procurers->pluck('name')->implode(', ') }}</span>@endif</td>@endif
             <td>{{ $order->supplier?->name }}</td>
             <td class="whitespace-nowrap text-ink-muted">{{ Format::date($order->order_date) }}</td>
             <td><x-status-badge :color="$order->status->color()" dot>{{ $order->status->label() }}</x-status-badge></td>
@@ -39,7 +39,7 @@
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <p class="font-medium text-ink">{{ $order->number }} <span class="font-normal text-ink-muted">· {{ $order->supplier?->name }}</span></p>
-                        <p class="truncate text-sm text-ink-muted">{{ $showSite ? $order->site?->name.' · ' : '' }}{{ Format::date($order->order_date) }}</p>
+                        <p class="truncate text-sm text-ink-muted">{{ $showSite ? $order->site?->name.' · ' : '' }}@if ($showSite && $order->site?->relationLoaded('procurers') && $order->site->procurers->isNotEmpty()){{ $order->site->procurers->pluck('name')->implode(', ') }} · @endif{{ Format::date($order->order_date) }}</p>
                     </div>
                     <x-status-badge :color="$order->status->color()" dot>{{ $order->status->label() }}</x-status-badge>
                 </div>

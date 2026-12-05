@@ -96,7 +96,7 @@ class Index extends Component
     public function render()
     {
         $suppliers = Supplier::query()
-            ->withCount(['orders as open_orders_count' => fn ($q) => $q->whereIn('status', OrderStatus::open())])
+            ->withCount(['orders as open_orders_count' => fn ($q) => $q->visibleTo(auth()->user())->whereIn('status', OrderStatus::open())])
             ->when($this->search !== '', function ($q) {
                 $term = '%'.$this->search.'%';
                 $q->where(fn ($w) => $w->where('name', 'like', $term)->orWhere('cui', 'like', $term)->orWhere('contact_person', 'like', $term));

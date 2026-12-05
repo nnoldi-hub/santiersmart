@@ -148,4 +148,7 @@
             </div>
         </div>
     @endif
+    <div class="mt-6">
+        <livewire:sites.delegations :all="true" key="delegations-all" />
+    </div>
 </div>

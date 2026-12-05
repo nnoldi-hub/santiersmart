@@ -53,6 +53,21 @@ class Invoice extends Model
         return $this->hasMany(InvoiceLine::class)->orderBy('position');
     }
 
+    /**
+     * Facturile pe care le vede utilizatorul: toate (admin, contabilitate) sau cele legate de comenzile
+     * șantierelor lui. Facturile nerecunoscute (fără comandă) le văd toți – le preia cine știe că a comandat.
+     */
+    public function scopeVisibleTo(\Illuminate\Database\Eloquent\Builder $query, \App\Models\User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        if ($user->can('view-all-sites')) {
+            return $query;
+        }
+
+        $orders = \App\Modules\Orders\Models\Order::query()->visibleTo($user)->select('id');
+
+        return $query->where(fn ($q) => $q->whereNull('order_id')->orWhereIn('order_id', $orders));
+    }
+
     public function isCreditNote(): bool
     {
         return $this->type === 'storno';

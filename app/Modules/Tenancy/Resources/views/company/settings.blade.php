@@ -20,6 +20,11 @@
         </x-card>
     </form>
 
+    <x-card title="Aprovizionare: cine ce vede" class="mt-5 max-w-3xl">
+        <x-toggle wire:model.live="procurementSeesAll" label="Toți cei de la aprovizionare văd toate șantierele"
+                  description="Oprit (recomandat când lucrează mai mulți pe congregații / șantiere diferite): fiecare vede doar șantierele unde e trecut responsabil de aprovizionare (Șantiere → Editează), plus pe cele ale colegului pe care îl înlocuiește. Administratorul vede mereu tot." />
+    </x-card>
+
     <x-card title="Reamintiri de confirmare" description="Comenzile trimise fără confirmare de la furnizor sunt semnalate la clopoțel (verificarea de dimineață)." class="mt-5 max-w-3xl">
         <form wire:submit="saveReminders" class="space-y-4">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -5,6 +5,27 @@
     {{-- Telefon: scurtăturile esențiale, mari, sus pe pagină --}}
     <x-quick-actions :limit="4" class="mb-5 sm:hidden" />
 
+    @foreach ($covering as $d)
+        <div class="mb-4 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+            <x-icon name="users" class="mt-0.5 size-5 shrink-0" />
+            <span>Îl înlocuiești pe <strong>{{ $d->owner->name }}</strong> până pe {{ $d->ends_on->format('d.m.Y') }}: vezi și lucrezi și pe șantierele lui.@if ($d->note) <em>„{{ $d->note }}”</em>@endif</span>
+        </div>
+    @endforeach
+
+    @if ($unassignedSites > 0)
+        <a href="{{ route('sites.index', ['resp' => 0]) }}" wire:navigate class="mb-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <x-icon name="warning" class="mt-0.5 size-5 shrink-0" />
+            <span><strong>{{ $unassignedSites }}</strong> {{ $unassignedSites === 1 ? 'șantier activ nu are' : 'șantiere active nu au' }} responsabil de aprovizionare – nu le vede nimeni de la aprovizionare. Apasă ca să le repartizezi.</span>
+        </a>
+    @endif
+
+    @if ($noOwnSites)
+        <x-card class="mb-5">
+            <p class="text-sm text-ink">Nu ești trecut încă responsabil pe niciun șantier.</p>
+            <p class="mt-1 text-sm text-ink-muted">Creează un șantier nou (devine automat al tău) sau roagă administratorul să te treacă la „Responsabili aprovizionare” pe șantierele tale.</p>
+        </x-card>
+    @endif
+
     @if ($isEmpty)
         {{-- Primii pași --}}
         <x-card title="Primii pași" description="Trei pași până la prima situație Comandat / Livrat / Rest.">

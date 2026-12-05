@@ -186,7 +186,13 @@ class ProcessInbox
     private function notify(IncomingMessage $message, array $items): void
     {
         $pending = collect($items)->where('status', 'nou')->count();
-        $users = User::query()->where('is_active', true)->whereIn('role', [Role::Admin->value, Role::Procurement->value])->get();
+        // recunoscut (comandă / șantier) → responsabilii șantierului + administratorii; altfel toată aprovizionarea
+        $siteId = collect($items)->pluck('site_id')->filter()->first()
+            ?? \App\Modules\Orders\Models\Order::query()->whereKey(collect($items)->pluck('order_id')->filter()->first())->value('site_id');
+        $admins = User::query()->where('is_active', true)->where('role', Role::Admin->value)->get();
+        $users = $siteId
+            ? \App\Modules\Sites\Models\Delegation::recipientsForSite((int) $siteId)->merge($admins)->unique('id')
+            : User::query()->where('is_active', true)->whereIn('role', [Role::Admin->value, Role::Procurement->value])->get();
 
         foreach ($users as $user) {
             $user->notify(new PlanningAlert([

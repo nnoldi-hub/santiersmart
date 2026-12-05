@@ -46,8 +46,6 @@ class ConfirmationReminders
                     ->whereDoesntHave('lines', fn ($q) => $q->where('confirmation_status', '!=', ConfirmationStatus::Pending->value))
                     ->get();
 
-                $buyers = User::query()->where('is_active', true)->whereIn('role', [Role::Admin->value, Role::Procurement->value])->get();
-
                 foreach ($orders as $order) {
                     $stats['orders']++;
                     $mailed = false;
@@ -75,7 +73,8 @@ class ConfirmationReminders
                         'confirmation_reminders' => $order->confirmation_reminders + 1,
                     ])->save();
 
-                    foreach ($buyers as $buyer) {
+                    // responsabilii de aprovizionare ai șantierului (și înlocuitorii lor); fără responsabil → administratorii
+                    foreach (\App\Modules\Sites\Models\Delegation::recipientsForSite($order->site_id) as $buyer) {
                         $buyer->notify(new PlanningAlert([
                             'key' => 'confirmare|'.$order->id.'|'.$order->confirmation_reminders,
                             'type' => 'confirmare',

@@ -137,7 +137,7 @@ class Show extends Component
             : null;
 
         $orders = $this->tab === 'comenzi'
-            ? Order::query()->where('supplier_id', $supplier->id)
+            ? Order::query()->visibleTo(auth()->user())->where('supplier_id', $supplier->id)
                 ->with(['site:id,name', 'supplier:id,name', 'lines' => fn ($q) => $q->withDelivered()])
                 ->latest('order_date')->latest('id')->limit(100)->get()
             : collect();
@@ -149,7 +149,7 @@ class Show extends Component
             'products' => Product::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name', 'unit']),
             'units' => Unit::options(),
             'stats' => [
-                'open_orders' => Order::query()->where('supplier_id', $supplier->id)->whereIn('status', OrderStatus::open())->count(),
+                'open_orders' => Order::query()->visibleTo(auth()->user())->where('supplier_id', $supplier->id)->whereIn('status', OrderStatus::open())->count(),
                 'catalog_size' => SupplierProduct::query()->where('supplier_id', $supplier->id)->count(),
             ],
         ])->title($supplier->name);

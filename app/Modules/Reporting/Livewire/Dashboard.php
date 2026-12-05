@@ -71,7 +71,11 @@ class Dashboard extends Component
             'sites' => Site::query()->visibleTo($user)->active()
                 ->withCount(['orders as open_orders_count' => fn ($q) => $q->whereIn('status', OrderStatus::open())])
                 ->orderByDesc('open_orders_count')->orderBy('name')->limit(6)->get(['id', 'name', 'client', 'status']),
-            'isEmpty' => $visibleSiteIds->isEmpty(),
+            'isEmpty' => $visibleSiteIds->isEmpty() && ! Site::query()->exists(),
+            'noOwnSites' => $visibleSiteIds->isEmpty() && Site::query()->exists(),
+            'covering' => \App\Modules\Sites\Models\Delegation::query()->active()->where('delegate_id', $user->id)->with('owner:id,name')->get(),
+            'unassignedSites' => $user->isAdmin() && ! app(\App\Shared\Tenancy\CurrentTenant::class)->get()?->setting('procurement.see_all', false)
+                ? Site::query()->active()->whereDoesntHave('procurers')->count() : 0,
             'upcoming' => collect(app(\App\Modules\Planning\Actions\PlanningService::class)->agenda($user))
                 ->only(['Întârziate', 'Azi', 'Mâine', 'Săptămâna aceasta'])->flatten(1)->take(7),
         ]);

@@ -32,6 +32,17 @@ class Site extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // șantierul creat de cineva de la aprovizionare devine automat al lui
+        static::created(function (Site $site) {
+            $user = \Illuminate\Support\Facades\Auth::user();
+            if ($user instanceof User && $user->role === \App\Modules\Tenancy\Enums\Role::Procurement) {
+                $site->procurers()->syncWithoutDetaching([$user->id]);
+            }
+        });
+    }
+
     public function manager(): BelongsTo
     {
         return $this->belongsTo(User::class, 'manager_id');
@@ -41,6 +52,12 @@ class Site extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'site_user')->withTimestamps();
+    }
+
+    /** Responsabilii de aprovizionare ai șantierului (1–2 persoane). */
+    public function procurers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'site_procurement')->withTimestamps();
     }
 
     public function orders(): HasMany
@@ -63,9 +80,13 @@ class Site extends Model
             return $query;
         }
 
-        return $query->where(function (Builder $q) use ($user) {
+        // ale lui + ale celor pe care îi înlocuiește acum (concediu, boală)
+        $owners = Delegation::ownersFor($user);
+
+        return $query->where(function (Builder $q) use ($user, $owners) {
             $q->where('manager_id', $user->id)
-                ->orWhereHas('members', fn (Builder $m) => $m->where('users.id', $user->id));
+                ->orWhereHas('members', fn (Builder $m) => $m->where('users.id', $user->id))
+                ->orWhereIn('id', \Illuminate\Support\Facades\DB::table('site_procurement')->whereIn('user_id', $owners)->select('site_id'));
         });
     }
 

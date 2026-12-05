@@ -27,7 +27,7 @@ class Show extends Component
 
     public function mount(int $invoice, ReconcileInvoice $reconcile): void
     {
-        $model = Invoice::findOrFail($invoice);
+        $model = Invoice::query()->visibleTo(auth()->user())->findOrFail($invoice);
         $this->invoiceId = $model->id;
 
         // recepțiile se pot schimba între timp → reverificăm la fiecare deschidere
@@ -38,14 +38,14 @@ class Show extends Component
     {
         $this->authorize('manage-invoices');
 
-        $invoice = Invoice::with('supplier')->findOrFail($this->invoiceId);
+        $invoice = Invoice::query()->visibleTo(auth()->user())->with('supplier')->findOrFail($this->invoiceId);
         /** @var InvoiceLine $line */
         $line = $invoice->lines()->findOrFail((int) $lineId);
 
         if ($value === '') {
             $line->update(['order_line_id' => null, 'matched_quantity' => null, 'match_method' => null]);
         } else {
-            $candidates = $invoice->supplier ? app(ImportInvoice::class)->candidateLines($invoice->supplier) : collect();
+            $candidates = $this->visibleCandidates($invoice);
             /** @var OrderLine|null $orderLine */
             $orderLine = $candidates->firstWhere('id', (int) $value);
             abort_unless($orderLine, 404);
@@ -69,10 +69,26 @@ class Show extends Component
         $this->dispatch('toast', type: 'success', message: $value === '' ? 'Linia a fost dezasociată.' : 'Linia a fost asociată. Data viitoare se potrivește automat.');
     }
 
+    /** Liniile de comandă la care se poate asocia: doar de pe șantierele utilizatorului. */
+    private function visibleCandidates(Invoice $invoice): \Illuminate\Support\Collection
+    {
+        if (! $invoice->supplier) {
+            return collect();
+        }
+        $lines = app(ImportInvoice::class)->candidateLines($invoice->supplier);
+        $user = auth()->user();
+        if ($user->can('view-all-sites')) {
+            return $lines;
+        }
+        $sites = \App\Modules\Sites\Models\Site::query()->visibleTo($user)->pluck('id')->all();
+
+        return $lines->filter(fn ($l) => in_array((int) $l->order?->site_id, $sites, true))->values();
+    }
+
     public function delete(): void
     {
         $this->authorize('manage-invoices');
-        $invoice = Invoice::findOrFail($this->invoiceId);
+        $invoice = Invoice::query()->visibleTo(auth()->user())->findOrFail($this->invoiceId);
         $number = $invoice->number;
         $invoice->delete();
 
@@ -85,13 +101,12 @@ class Show extends Component
         $invoice = Invoice::query()
             ->with(['supplier', 'order:id,number,site_id', 'uploader:id,name',
                 'lines.orderLine' => fn ($q) => $q->withDelivered()->with(['product:id,code,name', 'order:id,number,site_id', 'order.site:id,name'])])
+            ->visibleTo(auth()->user())
             ->findOrFail($this->invoiceId);
 
         $invoiced = ReconcileInvoice::invoicedTotals($invoice->lines->pluck('order_line_id')->filter()->unique());
 
-        $candidates = $invoice->supplier
-            ? app(ImportInvoice::class)->candidateLines($invoice->supplier)->sortBy(fn ($l) => $l->order?->number.' '.$l->product?->name)
-            : collect();
+        $candidates = $this->visibleCandidates($invoice)->sortBy(fn ($l) => $l->order?->number.' '.$l->product?->name);
 
         return view('invoices::show', [
             'invoice' => $invoice,

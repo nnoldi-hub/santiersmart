@@ -41,7 +41,7 @@ class Index extends Component
     public function createDraft(int $id): void
     {
         $this->authorize('manage-orders');
-        $item = InboxItem::findOrFail($id);
+        $item = InboxItem::query()->visibleTo(Auth::user())->findOrFail($id);
         /** @var User $user */
         $user = Auth::user();
         $siteId = (int) ($this->choice[$id] ?? 0);
@@ -59,10 +59,10 @@ class Index extends Component
     public function importConfirmation(int $id): void
     {
         $this->authorize('manage-orders');
-        $item = InboxItem::findOrFail($id);
+        $item = InboxItem::query()->visibleTo(Auth::user())->findOrFail($id);
         $orderId = (int) ($this->choice[$id] ?? $item->order_id ?? 0);
 
-        if (! Order::query()->whereKey($orderId)->exists()) {
+        if (! Order::query()->visibleTo(Auth::user())->whereKey($orderId)->exists()) {
             $this->addError("choice.$id", 'Alege comanda.');
 
             return;
@@ -81,7 +81,7 @@ class Index extends Component
     {
         $this->authorize('manage-orders');
         abort_unless(in_array($status, ['nou', 'ignorat', 'procesat'], true), 400);
-        InboxItem::findOrFail($id)->update(['status' => $status]);
+        InboxItem::query()->visibleTo(Auth::user())->findOrFail($id)->update(['status' => $status]);
     }
 
     public function render()
@@ -90,12 +90,12 @@ class Index extends Component
         $user = Auth::user();
 
         return view('inbox::index', [
-            'items' => InboxItem::query()->with('supplier:id,name', 'order:id,number', 'site:id,name')
+            'items' => InboxItem::query()->visibleTo($user)->with('supplier:id,name', 'order:id,number', 'site:id,name')
                 ->when($this->status !== 'toate', fn ($q) => $q->where('status', $this->status))
                 ->latest('received_at')->latest('id')->paginate(30),
-            'counts' => InboxItem::query()->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status'),
+            'counts' => InboxItem::query()->visibleTo($user)->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status'),
             'sites' => Site::query()->visibleTo($user)->active()->orderBy('name')->pluck('name', 'id'),
-            'orders' => Order::query()->whereIn('status', [OrderStatus::Sent->value, OrderStatus::Partial->value, OrderStatus::Draft->value])
+            'orders' => Order::query()->visibleTo($user)->whereIn('status', [OrderStatus::Sent->value, OrderStatus::Partial->value, OrderStatus::Draft->value])
                 ->latest('id')->limit(200)->get(['id', 'number', 'supplier_id'])->load('supplier:id,name'),
             'enabled' => (bool) config('sitesupply.inbox.enabled'),
             'address' => config('sitesupply.inbox.address') ?: config('sitesupply.inbox.username'),

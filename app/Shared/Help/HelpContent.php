@@ -66,7 +66,8 @@ final class HelpContent
                         'title' => 'Creez un șantier și aloc șefii de șantier',
                         'steps' => [
                             'Șantiere → „Șantier nou”: denumire, beneficiar, adresă de livrare.',
-                            'Alege „Responsabil” și bifează „Șefi de șantier cu acces”: ei văd doar șantierele lor și pot face recepții.',
+                            'Alege „Responsabil șantier (șef de lucrări)” și bifează „Șefi de șantier cu acces”: ei văd doar șantierele lor și pot face recepții.',
+                            'Bifează „Responsabili aprovizionare” (cel mult 2): doar ei (și administratorul) văd comenzile, recepțiile și facturile acestui șantier. Dacă îl creezi tu de la aprovizionare, devine automat al tău.',
                             'Salvează. Șantierul apare la comenzi, recepții și rapoarte.',
                         ],
                         'tips' => ['Un șantier nu se șterge; îl treci pe „Suspendat” sau „Finalizat”, iar istoricul rămâne.'],
@@ -460,6 +461,31 @@ final class HelpContent
                 'title' => 'Utilizatori și roluri',
                 'icon' => 'users',
                 'articles' => [
+                    [
+                        'title' => 'Fiecare om de la aprovizionare cu șantierele lui',
+                        'steps' => [
+                            'Fiecare șantier (congregație, adresă) are 1–2 „Responsabili aprovizionare” – Șantiere → Editează.',
+                            'Cel de la aprovizionare vede doar șantierele lui: comenzile, recepțiile, facturile, necesarul, rapoartele, calendarul și atenționările lor. Nu vede și nu poate modifica ce face colegul.',
+                            'Furnizorii și lista de materiale sunt comune (prețurile și codurile învățate folosesc tuturor).',
+                            'Documentele nerecunoscute (factură sau email fără număr de comandă) le văd toți de la aprovizionare – le preia cine știe că a comandat.',
+                            'Administratorul vede tot; la Comenzi și Șantiere are filtrul „Responsabil”. Pe Dashboard e semnalat dacă un șantier nu are responsabil.',
+                        ],
+                        'tips' => ['Dacă vreți totuși ca toată aprovizionarea să vadă tot: Setări firmă → „Aprovizionare: cine ce vede”.'],
+                        'route' => 'sites.index',
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
+                    [
+                        'title' => 'Las pe cineva în locul meu (concediu, boală)',
+                        'steps' => [
+                            'Profil → „Înlocuitor când sunt plecat” → „Las pe cineva în locul meu”.',
+                            'Alegi colegul și perioada (de la – până la) și, opțional, un mesaj („urmează BCA pe 12”).',
+                            'Colegul primește atenționare; în perioada aleasă vede și lucrează și pe șantierele tale (are filtrul „Responsabil” la Comenzi). Tu le vezi în continuare.',
+                            'La final accesul se oprește singur; „Oprește” îl încheie mai devreme.',
+                        ],
+                        'tips' => ['Administratorul poate pune un înlocuitor pentru oricine, din Utilizatori → „Înlocuiri” (de ex. la o îmbolnăvire bruscă).'],
+                        'route' => 'profile',
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
                     [
                         'title' => 'Invit un coleg',
                         'steps' => [

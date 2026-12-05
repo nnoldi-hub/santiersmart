@@ -41,6 +41,7 @@ class ResetDataCommand extends Command
         'import_batches' => 'importuri Excel',
         'site_requirements' => 'necesar pe șantiere',
         'reminders' => 'mementouri',
+        'procurement_delegations' => 'înlocuiri (concedii)',
         'audit_logs' => 'jurnal modificări',
     ];
 
@@ -90,8 +91,12 @@ class ResetDataCommand extends Command
         $files = $this->collectFiles($tenant->id);
 
         DB::transaction(function () use ($tenant, $tables, $userIds, $all) {
-            if ($all && Schema::hasTable('site_user')) {
-                DB::table('site_user')->whereIn('site_id', DB::table('sites')->where('tenant_id', $tenant->id)->select('id'))->delete();
+            if ($all) {
+                foreach (['site_user', 'site_procurement'] as $pivot) {
+                    if (Schema::hasTable($pivot)) {
+                        DB::table($pivot)->whereIn('site_id', DB::table('sites')->where('tenant_id', $tenant->id)->select('id'))->delete();
+                    }
+                }
             }
 
             foreach (array_keys($tables) as $table) {

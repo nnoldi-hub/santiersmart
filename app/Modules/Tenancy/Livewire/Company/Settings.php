@@ -38,6 +38,8 @@ class Settings extends Component
 
     public bool $remindEmail = false;
 
+    public bool $procurementSeesAll = false;
+
     public function mount(CurrentTenant $current): void
     {
         $tenant = $current->get();
@@ -46,6 +48,7 @@ class Settings extends Component
         $this->remindDays = (string) $tenant->setting('reminders.after_days', 2);
         $this->remindMax = (string) $tenant->setting('reminders.max', 2);
         $this->remindEmail = (bool) $tenant->setting('reminders.email_supplier', false);
+        $this->procurementSeesAll = (bool) $tenant->setting('procurement.see_all', false);
 
         $this->fill([
             'name' => $tenant->name,
@@ -57,6 +60,15 @@ class Settings extends Component
             'email' => (string) $tenant->email,
             'phone' => (string) $tenant->phone,
         ]);
+    }
+
+    public function updatedProcurementSeesAll(): void
+    {
+        $this->authorize('manage-company');
+        app(CurrentTenant::class)->get()->putSetting('procurement.see_all', $this->procurementSeesAll);
+        $this->dispatch('toast', type: 'success', message: $this->procurementSeesAll
+            ? 'Aprovizionarea vede acum toate șantierele.'
+            : 'Fiecare om de la aprovizionare vede doar șantierele lui.');
     }
 
     public function saveReminders(): void
