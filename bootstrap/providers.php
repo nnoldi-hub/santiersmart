@@ -17,4 +17,5 @@ return [
     App\Modules\Reporting\Providers\ReportingServiceProvider::class,
     App\Modules\Planning\Providers\PlanningServiceProvider::class,
     App\Modules\Inventory\Providers\InventoryServiceProvider::class,
+    App\Modules\Inbox\Providers\InboxServiceProvider::class,
 ];

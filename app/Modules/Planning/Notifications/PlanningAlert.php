@@ -17,7 +17,13 @@ class PlanningAlert extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', ...\App\Shared\Push\WebPushChannel::for($notifiable)];
+    }
+
+    /** @return array<string, string> */
+    public function toWebPush(object $notifiable): array
+    {
+        return ['title' => $this->alert['title'], 'body' => $this->alert['body'] ?? '', 'url' => $this->alert['url'] ?? '/', 'tag' => $this->alert['key'] ?? ''];
     }
 
     /** @return array<string, string> */

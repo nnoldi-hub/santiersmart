@@ -9,7 +9,7 @@
     </div>
 
     @isset($actions)
-        {{-- Pe telefon acțiunea principală e și în butonul fix de jos (x-fab) --}}
-        <div class="hidden shrink-0 items-center gap-2 sm:flex">{{ $actions }}</div>
+        {{-- Pe telefon: butoane mari, pe toată lățimea, ca să se vadă (nu ascunse) --}}
+        <div class="flex shrink-0 flex-wrap items-center gap-2 [&>*]:grow [&>*]:basis-40 sm:[&>*]:grow-0 sm:[&>*]:basis-auto">{{ $actions }}</div>
     @endisset
 </div>

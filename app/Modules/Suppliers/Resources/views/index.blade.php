@@ -59,7 +59,6 @@
         </x-slot:cards>
     </x-data-table>
 
-    <x-fab label="Furnizor nou" wire:click="create" />
 
     <x-modal wire:model="showForm" :title="$editingId ? 'Editează furnizorul' : 'Furnizor nou'" max-width="xl">
         <form id="supplier-form" wire:submit="save" class="grid grid-cols-1 gap-4 sm:grid-cols-2">

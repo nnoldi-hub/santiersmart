@@ -17,6 +17,10 @@ class SendAlertsCommand extends Command
 
         $this->info("Verificați: {$stats['users']} utilizatori · atenționări noi: {$stats['notifications']} · emailuri: {$stats['emails']}");
 
+        // comenzi trimise și neconfirmate de furnizor după N zile
+        $reminders = app(\App\Modules\Orders\Actions\ConfirmationReminders::class)->handle();
+        $this->info("Comenzi neconfirmate semnalate: {$reminders['orders']} · reamintiri trimise furnizorilor: {$reminders['emails']}");
+
         return self::SUCCESS;
     }
 }

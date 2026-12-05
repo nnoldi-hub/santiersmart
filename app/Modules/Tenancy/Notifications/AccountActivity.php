@@ -19,7 +19,15 @@ class AccountActivity extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return $this->withMail && ($notifiable->notify_email ?? true) ? ['database', 'mail'] : ['database'];
+        $channels = $this->withMail && ($notifiable->notify_email ?? true) ? ['database', 'mail'] : ['database'];
+
+        return [...$channels, ...\App\Shared\Push\WebPushChannel::for($notifiable)];
+    }
+
+    /** @return array<string, string> */
+    public function toWebPush(object $notifiable): array
+    {
+        return ['title' => $this->data['title'], 'body' => $this->data['body'] ?? '', 'url' => $this->data['url'] ?? '/'];
     }
 
     /** @return array<string, string> */

@@ -28,6 +28,8 @@ class Order extends Model
             'status' => OrderStatus::class,
             'order_date' => 'date',
             'sent_at' => 'datetime',
+            'emailed_at' => 'datetime',
+            'confirmation_reminded_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
     }

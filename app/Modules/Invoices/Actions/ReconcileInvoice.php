@@ -47,7 +47,15 @@ class ReconcileInvoice
                     $issues[] = InvoiceLine::ISSUE_OVER_ORDERED;
                 }
 
-                if ($orderLine->unit_price !== null && (float) $orderLine->unit_price > 0 && $line->unit_price !== null) {
+                // comanda fără preț: îl luăm de pe factură (rapoartele de valoare devin corecte)
+                if (($orderLine->unit_price === null || (float) $orderLine->unit_price <= 0) && $line->unit_price !== null && (float) $line->unit_price > 0) {
+                    $fill = (float) $line->unit_price;
+                    if ($line->matched_quantity !== null && (float) $line->matched_quantity > 0
+                        && abs((float) $line->matched_quantity - (float) $line->quantity) > self::QTY_TOLERANCE) {
+                        $fill = (float) $line->net_amount / (float) $line->matched_quantity;
+                    }
+                    $orderLine->forceFill(['unit_price' => round($fill, 4)])->save();
+                } elseif ($orderLine->unit_price !== null && (float) $orderLine->unit_price > 0 && $line->unit_price !== null) {
                     // prețul de pe factură raportat la UM comenzii (dacă s-a făcut conversie)
                     $price = (float) $line->unit_price;
                     if ($line->matched_quantity !== null && (float) $line->matched_quantity > 0

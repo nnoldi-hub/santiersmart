@@ -78,8 +78,10 @@ class ReportBuilder
         $ordered = $this->orderLines($site, $phase, $supplier)
             ->whereBetween('orders.order_date', [$from->toDateString(), $to->toDateTimeString()])
             ->selectRaw("orders.id as order_id, orders.order_date as day, orders.supplier_id, orders.site_id, $phaseExpr as phase_id, products.category,
-                         order_lines.quantity * COALESCE(order_lines.unit_price, 0) as value")
+                         order_lines.quantity * COALESCE(order_lines.unit_price, 0) as value,
+                         CASE WHEN order_lines.unit_price IS NULL OR order_lines.unit_price = 0 THEN 1 ELSE 0 END as no_price")
             ->get();
+        $noPrice = (int) $ordered->sum('no_price');
 
         $delivered = $this->orderLines($site, $phase, $supplier)
             ->join('delivery_lines', 'delivery_lines.order_line_id', '=', 'order_lines.id')
@@ -167,7 +169,8 @@ class ReportBuilder
                 $months->count() > 1 ? ['title' => 'Pe luni', 'headers' => ['Luna', 'Comandat', 'Livrat'], 'rows' => $months->all(), 'money' => [1, 2]] : null,
                 ['title' => 'Pe categorii de materiale', 'headers' => ['Categorie', 'Comandat'], 'rows' => $group($ordered, 'category', [], 'Fără categorie'), 'money' => [1]],
             ])),
-            'note' => 'Valorile sunt calculate din prețurile de pe comenzi (fără TVA); liniile fără preț intră cu 0. Ciornele și comenzile anulate nu se numără.',
+            'note' => ($noPrice > 0 ? "Atenție: {$noPrice} din {$ordered->count()} linii de comandă nu au preț și intră cu 0 – valorile reale sunt mai mari. Prețurile se completează automat de pe facturi sau le treci pe comandă. " : '')
+                .'Valorile sunt calculate din prețurile de pe comenzi (fără TVA). Ciornele și comenzile anulate nu se numără.',
         ];
     }
 

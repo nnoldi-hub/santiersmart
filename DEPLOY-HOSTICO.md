@@ -87,8 +87,58 @@ cd /home/rlwrgzez/santiersmart && php artisan sitesupply:alerts >> /dev/null 2>&
 cd /home/rlwrgzez/santiersmart && php artisan sitesupply:raport-lunar >> /dev/null 2>&1
 ```
 
+**Inbox automat** (la 10 minute) – Minute `*/10`, restul `*`:
+
+```
+cd /home/rlwrgzez/santiersmart && php artisan sitesupply:inbox >> /dev/null 2>&1
+```
+
+**Backup zilnic al bazei de date** (la 2 noaptea; copiile se păstrează 30 de zile) – Minute `0`, Hour `2`, restul `*`:
+
+```
+cd /home/rlwrgzez/santiersmart && php artisan sitesupply:backup >> /dev/null 2>&1
+```
+
 Pe Hostico comenzile se rulează direct (nu prin `schedule:run`): funcțiile PHP de pornire a proceselor sunt dezactivate.
 Serverul e pe ora României (`date` → EET). Test imediat: `php artisan sitesupply:alerts`.
+
+## 5b. Inbox automat (documente pe email)
+
+1. Contul de email (ex. `aprovizionare@santiersmart.ro`) există deja pentru trimitere (MAIL_*). Același cont e citit prin IMAP.
+2. În `.env` pe server:
+   ```
+   SITESUPPLY_INBOX=true
+   SITESUPPLY_INBOX_ADDRESS=aprovizionare@santiersmart.ro
+   ```
+   (dacă vrei alt cont pentru primire: `SITESUPPLY_INBOX_HOST`, `SITESUPPLY_INBOX_USERNAME`, `SITESUPPLY_INBOX_PASSWORD`)
+3. `php artisan optimize`, apoi test: `php artisan sitesupply:inbox` → „Emailuri noi: … · fișiere: …”.
+4. Adaugă cronul de la 10 minute (secțiunea 5).
+
+Emailurile cu comenzi trimise din aplicație au „Reply-To” această adresă, deci răspunsurile furnizorilor ajung în inbox.
+Emailurile citite se marchează „citit” în căsuță (rămân acolo, nu se șterg).
+
+## 5c. Notificări push pe telefon
+
+O singură dată, pe server:
+```bash
+cd ~/santiersmart && php artisan sitesupply:push-chei
+```
+Copiază cele două rânduri `VAPID_PUBLIC_KEY=…` și `VAPID_PRIVATE_KEY=…` în `.env`, apoi `php artisan optimize`.
+Fiecare utilizator activează notificările din Profil → „Notificări pe acest telefon”.
+Nu schimba cheile după aceea (toți ar trebui să reactiveze).
+
+## 5d. Backup și restaurare
+
+- Copiile sunt în `~/santiersmart/storage/app/backups/` (`baza-AAAA-LL-ZZ_HHMMSS.sql.gz`), nu sunt accesibile din web.
+- Lista: `php artisan sitesupply:backup --lista` · backup imediat: `php artisan sitesupply:backup`
+- Descarcă din când în când o copie pe calculator (cPanel → File Manager → click dreapta → Download).
+- **Restaurare** (înlocuiește TOATE datele cu cele din copie):
+  ```bash
+  cd ~/santiersmart && php artisan down
+  gunzip < storage/app/backups/baza-2026-12-20_020000.sql.gz | mysql -u UTILIZATOR_DB -p NUME_BAZA
+  php artisan up
+  ```
+  (sau cPanel → phpMyAdmin → baza → Import → fișierul `.sql.gz`)
 
 ## 6. Actualizări (după fiecare etapă)
 

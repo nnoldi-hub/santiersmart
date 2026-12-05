@@ -97,6 +97,17 @@ class ExportOrder
 
     public function pdf(Order $order): Response
     {
+        return $this->pdfDocument($order)->download('comanda-'.$order->number.'.pdf');
+    }
+
+    /** Conținutul PDF-ului (pentru atașare la email). */
+    public function pdfContent(Order $order): string
+    {
+        return $this->pdfDocument($order)->output();
+    }
+
+    private function pdfDocument(Order $order): \Barryvdh\DomPDF\PDF
+    {
         $order->loadMissing(['site', 'supplier', 'creator', 'lines.product']);
 
         return Pdf::loadView('orders::pdf', [
@@ -104,6 +115,6 @@ class ExportOrder
             'tenant' => Tenant::find($order->tenant_id),
             'total' => $order->lines->sum(fn ($l) => $l->lineTotal() ?? 0),
             'hasPrices' => $order->lines->contains(fn ($l) => $l->unit_price !== null),
-        ])->setPaper('a4')->download('comanda-'.$order->number.'.pdf');
+        ])->setPaper('a4');
     }
 }

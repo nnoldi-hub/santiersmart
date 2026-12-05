@@ -33,10 +33,4 @@
         <div class="mt-4">{{ $orders->links() }}</div>
     @endif
 
-    @can('manage-orders')
-        <a href="{{ route('orders.create') }}" wire:navigate
-           class="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-lg shadow-brand-600/30 sm:hidden">
-            <x-icon name="plus" class="size-5" /> Comandă
-        </a>
-    @endcan
 </div>

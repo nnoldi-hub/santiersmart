@@ -109,6 +109,7 @@ final class HelpContent
                             'Mai mult → Materiale: caută după denumire, cod sau categorie; click pe capul de coloană pentru sortare.',
                             '„Material nou”: cod, denumire, UM, categorie, preț de referință, „Timp de livrare (zile)”.',
                             '„Duplică” creează rapid un material asemănător.',
+                            '„Conversii de unități” în fișa materialului: ex. 1 palet = 40 saci, 1 sac = 40 kg. La recepție, dacă avizul vine în paleți și comanda e în saci, cantitatea se convertește singură. Tona ↔ kg și mc ↔ litri se știu deja.',
                             '„Export Excel” descarcă lista (cu filtrele aplicate); o poți modifica și reîncărca cu „Import materiale”.',
                         ],
                         'tips' => [
@@ -139,10 +140,11 @@ final class HelpContent
                         'title' => 'Fac o comandă nouă',
                         'steps' => [
                             'Comenzi → „Comandă nouă”: șantier, furnizor, data și „Etapă / lucrare” (opțional).',
-                            'Pe fiecare linie caută materialul (scrii câteva litere); UM și prețul de referință se completează singure.',
+                            'Pe fiecare linie caută materialul (scrii câteva litere); UM și prețul se completează singure: ultimul preț plătit la acest furnizor, apoi la oricare furnizor, altfel prețul de referință.',
                             'Completează cantitatea și, dacă e cazul, data necesară pe linie.',
                             '„Salvează ca ciornă” sau „Salvează și marchează trimisă”. Doar comenzile trimise apar la recepție.',
                         ],
+                        'tips' => ['Liniile fără preț sunt semnalate sub listă: fără preț, rapoartele de valoare nu sunt complete. Dacă rămân fără preț, se completează automat când vine factura XML.'],
                         'route' => 'orders.create',
                         'roles' => ['admin', 'aprovizionare'],
                     ],
@@ -157,6 +159,32 @@ final class HelpContent
                         'tips' => ['Maparea coloanelor se ține minte pentru următorul import de la același furnizor; prețurile din fișier devin prețuri de referință.'],
                         'route' => 'orders.import',
                         'roles' => ['admin', 'aprovizionare'],
+                    ],
+                    [
+                        'title' => 'Trimit comanda furnizorului pe email',
+                        'steps' => [
+                            'Deschide comanda → „Trimite furnizorului”.',
+                            'Adresa furnizorului e precompletată (dacă o are în fișă); poți adăuga CC, schimba subiectul și mesajul.',
+                            '„Trimite” – pleacă emailul cu comanda PDF atașată; o ciornă devine automat „Trimisă”.',
+                            'Sub antetul comenzii apare când și cui a fost trimisă; „Retrimite furnizorului” o trimite din nou.',
+                        ],
+                        'tips' => [
+                            'Dacă furnizorul nu avea email în fișă, adresa folosită se salvează pentru data viitoare.',
+                            'Când inboxul automat e pornit, răspunsul furnizorului (confirmare Excel, aviz, factură) ajunge direct în aplicație, la „Inbox”.',
+                        ],
+                        'route' => 'orders.index',
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
+                    [
+                        'title' => 'Reamintiri pentru comenzile neconfirmate',
+                        'steps' => [
+                            'Setări firmă → „Reamintiri de confirmare”: după câte zile și de câte ori.',
+                            'În fiecare dimineață, comenzile trimise fără nicio confirmare apar la clopoțel: „Neconfirmată: comanda …”.',
+                            'Dacă bifezi „Trimite automat email de reamintire furnizorului”, furnizorul primește și un email cu comanda atașată din nou.',
+                        ],
+                        'tips' => ['Reamintirile se opresc singure după ce înregistrezi confirmarea furnizorului (măcar o linie confirmată).'],
+                        'route' => 'company.settings',
+                        'roles' => ['admin'],
                     ],
                     [
                         'title' => 'Export comandă PDF / Excel pentru furnizor',
@@ -262,6 +290,30 @@ final class HelpContent
                         ],
                         'route' => 'invoices.index',
                         'roles' => ['admin', 'aprovizionare', 'contabilitate'],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'inbox',
+                'title' => 'Inbox automat (documente pe email)',
+                'icon' => 'inbox',
+                'articles' => [
+                    [
+                        'title' => 'Cum funcționează inboxul',
+                        'steps' => [
+                            'Furnizorii trimit documentele la adresa de aprovizionare (ex. aprovizionare@santiersmart.ro) – sau răspund la emailul cu comanda.',
+                            'La câteva minute, aplicația citește emailurile noi și ia atașamentele.',
+                            'Facturile XML (e-Factura, inclusiv ZIP) intră direct la „Facturi” și se verifică față de livrări.',
+                            'Pozele / PDF-urile de aviz devin ciorne de recepție, dacă în subiect sau în text apare numărul comenzii (ex. CMD-2026-0012); altfel aștepți să alegi șantierul.',
+                            'Fișierele Excel așteaptă în „Inbox”: „Confirmare” (la comanda recunoscută sau aleasă) sau „Comandă nouă” (import).',
+                        ],
+                        'tips' => [
+                            'La fiecare email nou primești atenționare la clopoțel.',
+                            'Furnizorul se recunoaște după adresa de email (sau domeniul) din fișa lui.',
+                            '„Ignoră” ascunde fișierele care nu interesează (oferte, reclame); „Readu” le aduce înapoi.',
+                        ],
+                        'route' => 'inbox.index',
+                        'roles' => ['admin', 'aprovizionare'],
                     ],
                 ],
             ],
@@ -467,6 +519,30 @@ final class HelpContent
                             'Aplicația se deschide apoi ca o aplicație obișnuită, pe tot ecranul. Meniul complet e la „Mai mult”.',
                         ],
                         'tips' => ['După o actualizare a aplicației, închide-o complet și redeschide-o ca să se încarce noua versiune.'],
+                    ],
+                    [
+                        'title' => 'Scurtături: butonul „+” din bara de jos',
+                        'steps' => [
+                            'Pe telefon, în mijlocul barei de jos e butonul rotund „+”.',
+                            'Îl apeși și alegi ce vrei să faci: Recepție din poză, Import comandă Excel, Comandă nouă, Recepție manuală, Factură XML, Inbox, Planificare.',
+                            'Primele patru scurtături apar și sus pe Dashboard, ca plăci mari.',
+                            'Pe fiecare pagină, butoanele principale (ex. „Import Excel” și „Comandă nouă” la Comenzi) sunt sub titlu, pe toată lățimea ecranului.',
+                        ],
+                        'tips' => ['Vezi doar scurtăturile pentru ce ai voie să faci (de ex. șeful de șantier vede recepțiile, nu comenzile).'],
+                    ],
+                    [
+                        'title' => 'Notificări pe telefon',
+                        'steps' => [
+                            'Profil → „Atenționări” → „Notificări pe acest telefon” → „Activează” și permite notificările.',
+                            '„Test” trimite imediat o notificare de probă.',
+                            'Primești pe ecran aceleași atenționări ca la clopoțel: ce trebuie comandat, livrări întârziate, emailuri noi în inbox, comenzi neconfirmate.',
+                            'Atingi notificarea → se deschide pagina respectivă din aplicație.',
+                        ],
+                        'tips' => [
+                            'Se activează pe fiecare telefon / calculator separat.',
+                            'iPhone: întâi adaugă aplicația pe ecranul principal (Partajare → „Adaugă pe ecranul principal”) și deschide-o de acolo – Safari simplu nu primește notificări.',
+                        ],
+                        'route' => 'profile',
                     ],
                 ],
             ],

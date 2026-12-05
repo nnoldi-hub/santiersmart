@@ -64,11 +64,30 @@ class ConfirmationImport extends Component
     /** Alegerea utilizatorului pe fiecare rând: id linie comandă sau '' (ignoră). @var array<int, string> */
     public array $choices = [];
 
+    /** Fișier primit pe email (pagina Inbox): ?inbox=ID */
+    private function takeInboxFile(): void
+    {
+        $id = (int) request()->query('inbox', 0);
+        $item = $id ? \App\Modules\Inbox\Models\InboxItem::query()->where('kind', 'excel')->find($id) : null;
+
+        if ($item) {
+            $this->file = app(\App\Shared\Uploads\UploadStore::class)->putPath($item->path, $item->filename);
+            $this->inboxName = $item->filename;
+            if (property_exists($this, 'supplier_id') && $item->supplier_id && $this->supplier_id === '') {
+                $this->supplier_id = (string) $item->supplier_id;
+            }
+            $item->update(['status' => 'procesat', 'note' => 'Preluat în import']);
+        }
+    }
+
+    public ?string $inboxName = null;
+
     public function mount(int $order): void
     {
         $this->orderId = $this->findOrder($order)->id;
         $this->received_on = today()->toDateString();
         $this->mapping = array_fill_keys(array_keys(ColumnMapper::CONFIRMATION_FIELDS), '');
+        $this->takeInboxFile();
     }
 
     private function findOrder(int $id): Order

@@ -44,6 +44,19 @@ class UploadStore
         return self::PREFIX.$token;
     }
 
+    /** Un fișier deja pe server (ex. primit pe email) → jeton, ca și cum ar fi fost încărcat. */
+    public function putPath(string $diskPath, string $originalName): string
+    {
+        $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION) ?: 'bin');
+        $path = $this->directory().'/'.Str::uuid().'.'.$extension;
+        Storage::disk(self::DISK)->copy($diskPath, $path);
+        $token = Str::random(40);
+
+        session()->put(self::SESSION_KEY.'.'.$token, ['path' => $path, 'name' => $originalName, 'mime' => null]);
+
+        return self::PREFIX.$token;
+    }
+
     public static function isToken(mixed $value): bool
     {
         return is_string($value) && str_starts_with($value, self::PREFIX);

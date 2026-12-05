@@ -82,7 +82,6 @@
         </x-slot:cards>
     </x-data-table>
 
-    <x-fab label="Invită" wire:click="create" />
 
     <x-modal wire:model="showForm" :title="$editingId ? 'Editează utilizatorul' : 'Invită un utilizator'">
         <form id="user-form" wire:submit="save" class="space-y-4">

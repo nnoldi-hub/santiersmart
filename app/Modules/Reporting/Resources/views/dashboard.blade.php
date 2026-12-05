@@ -2,6 +2,9 @@
 <div>
     <x-page-header :title="'Bună, '.explode(' ', auth()->user()->name)[0].'!'" :subtitle="$tenant->name.' · '.$stats['active_sites'].' '.($stats['active_sites'] === 1 ? 'șantier activ' : 'șantiere active')" />
 
+    {{-- Telefon: scurtăturile esențiale, mari, sus pe pagină --}}
+    <x-quick-actions :limit="4" class="mb-5 sm:hidden" />
+
     @if ($isEmpty)
         {{-- Primii pași --}}
         <x-card title="Primii pași" description="Trei pași până la prima situație Comandat / Livrat / Rest.">

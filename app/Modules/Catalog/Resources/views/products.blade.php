@@ -88,7 +88,6 @@
         </x-slot:cards>
     </x-data-table>
 
-    <x-fab label="Material nou" wire:click="create" />
 
     <x-modal wire:model="showForm" :title="$editingId ? 'Editează materialul' : 'Material nou'">
         <form id="product-form" wire:submit="save" class="space-y-4">
@@ -104,6 +103,26 @@
                     <datalist id="categories-list">@foreach ($categories as $c)<option value="{{ $c }}">@endforeach</datalist>
                 </div>
                 <x-input label="Preț de referință (lei, fără TVA)" type="number" step="any" wire:model="form.reference_price" hint="Se completează automat în comenzi." />
+            </div>
+            <div class="space-y-2 rounded-lg border border-line p-3">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-sm font-medium text-ink">Conversii de unități</p>
+                    <x-button size="sm" variant="ghost" icon="plus" wire:click="addConversion">Adaugă</x-button>
+                </div>
+                <p class="text-xs text-ink-muted">Ex.: 1 palet = 40 saci. Se folosesc la recepție când avizul vine în altă unitate. Tona ↔ kg și mc ↔ litri se știu deja.</p>
+                @foreach ($conversions as $i => $c)
+                    <div wire:key="conv-{{ $i }}" class="flex items-center gap-2 text-sm">
+                        <span>1</span>
+                        <select wire:model="conversions.{{ $i }}.from" class="form-control w-28 py-1.5">
+                            @foreach ($units as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
+                        </select>
+                        <span>=</span>
+                        <input type="number" step="any" min="0" wire:model="conversions.{{ $i }}.factor" class="form-control w-24 py-1.5" placeholder="40">
+                        <span class="text-ink-muted">{{ $units[$form['unit'] ?? ''] ?? '' }}</span>
+                        <button type="button" wire:click="removeConversion({{ $i }})" class="ml-auto text-ink-muted hover:text-red-600" aria-label="Șterge">✕</button>
+                    </div>
+                    @error('conversions.'.$i.'.factor') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                @endforeach
             </div>
             <x-input label="Timp de livrare (zile)" type="number" min="0" wire:model="form.lead_time_days"
                      :hint="'De la comandă până pe șantier. Gol = '.config('sitesupply.planning.default_lead_time_days').' zile. Folosit la „comandă până la”.'" />

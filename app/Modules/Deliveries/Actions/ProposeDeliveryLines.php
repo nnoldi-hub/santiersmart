@@ -76,6 +76,13 @@ class ProposeDeliveryLines
                     if ($line && $row['quantity'] !== null && $sp && (float) $sp->conversion_factor !== 1.0 && ($unit === null || $unit !== $line->unit)) {
                         $row['quantity'] = $sp->toProductQuantity((float) $row['quantity']);
                         $row['note'] = 'Convertit din '.$row['original_quantity'].' '.($row['unit'] ?: 'UM furnizor').'.';
+                    } elseif ($line && $row['quantity'] !== null && $unit !== null && $unit !== $line->unit) {
+                        // conversii generale (t → kg) sau trecute pe material (palet → sac)
+                        $converted = app(\App\Modules\Catalog\Support\UnitConverter::class)->convert((float) $row['quantity'], $unit, $line->unit, (int) $line->product_id);
+                        if ($converted !== null) {
+                            $row['quantity'] = $converted;
+                            $row['note'] = 'Convertit din '.$row['original_quantity'].' '.$unit->label().'.';
+                        }
                     }
                 }
             }

@@ -70,12 +70,31 @@ class Import extends Component
     #[Locked]
     public array $preview = [];
 
+    /** Fișier primit pe email (pagina Inbox): ?inbox=ID */
+    private function takeInboxFile(): void
+    {
+        $id = (int) request()->query('inbox', 0);
+        $item = $id ? \App\Modules\Inbox\Models\InboxItem::query()->where('kind', 'excel')->find($id) : null;
+
+        if ($item) {
+            $this->file = app(\App\Shared\Uploads\UploadStore::class)->putPath($item->path, $item->filename);
+            $this->inboxName = $item->filename;
+            if (property_exists($this, 'supplier_id') && $item->supplier_id && $this->supplier_id === '') {
+                $this->supplier_id = (string) $item->supplier_id;
+            }
+            $item->update(['status' => 'procesat', 'note' => 'Preluat în import']);
+        }
+    }
+
+    public ?string $inboxName = null;
+
     public function mount(): void
     {
         $this->site_id = (string) request()->query('site', '');
         $this->supplier_id = (string) request()->query('supplier', '');
         $this->order_date = today()->toDateString();
         $this->mapping = array_fill_keys(array_keys(ColumnMapper::FIELDS), '');
+        $this->takeInboxFile();
     }
 
     /** Pasul 1 → 2: încarcă fișierul și ghicește coloanele. */

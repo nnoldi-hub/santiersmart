@@ -14,6 +14,7 @@
         ['label' => 'Șantiere', 'icon' => 'building', 'route' => 'sites.index', 'active' => 'sites.*', 'mobile' => true],
         ['label' => 'Comenzi', 'icon' => 'document', 'route' => 'orders.index', 'active' => 'orders.*', 'mobile' => true],
         ['label' => 'Recepții', 'icon' => 'truck', 'route' => 'deliveries.index', 'active' => 'deliveries.*', 'mobile' => true],
+        $user->can('manage-orders') ? ['label' => 'Inbox', 'icon' => 'inbox', 'route' => 'inbox.index', 'active' => 'inbox.*', 'mobile' => false] : null,
         $user->can('view-reports') ? ['label' => 'Rapoarte', 'icon' => 'chart', 'route' => 'reports.index', 'active' => 'reports.*', 'mobile' => false] : null,
         $user->can('manage-invoices') ? ['label' => 'Facturi', 'icon' => 'document', 'route' => 'invoices.index', 'active' => 'invoices.*', 'mobile' => false] : null,
         $user->can('manage-suppliers') ? ['label' => 'Furnizori', 'icon' => 'users', 'route' => 'suppliers.index', 'active' => 'suppliers.*', 'mobile' => false] : null,
@@ -33,7 +34,7 @@
 
     $mobileNav = array_slice(array_values(array_filter($nav, fn ($i) => $i['mobile'])), 0, 4);
 @endphp
-<body class="min-h-full" x-data="{ sidebar: false, more: false }">
+<body class="min-h-full" x-data="{ sidebar: false, more: false, quick: false }">
 
     {{-- ============ Meniu lateral: tabletă (restrâns) și desktop (complet) ============ --}}
     <aside class="fixed inset-y-0 left-0 z-40 hidden w-20 flex-col border-r border-line bg-surface sm:flex lg:w-64">
@@ -113,22 +114,50 @@
     </main>
 
     {{-- ============ Bara de jos pe telefon ============ --}}
+    @php
+        $hasQuick = \App\Shared\Support\QuickActions::for($user) !== [];
+        $half = intdiv(count($mobileNav), 2);
+    @endphp
     <nav class="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur sm:hidden">
-        <div class="grid h-16" style="grid-template-columns: repeat({{ count($mobileNav) + 1 }}, minmax(0, 1fr));">
-            @foreach ($mobileNav as $item)
+        <div class="grid h-16" style="grid-template-columns: repeat({{ count($mobileNav) + 1 + ($hasQuick ? 1 : 0) }}, minmax(0, 1fr));">
+            @foreach ($mobileNav as $i => $item)
+                @if ($hasQuick && $i === $half)
+                    {{-- butonul „+”: scurtături (recepție din poză, import Excel, comandă nouă …) --}}
+                    <div class="flex items-center justify-center">
+                        <button type="button" x-on:click="quick = true" aria-label="Acțiuni rapide"
+                                class="-mt-6 flex size-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/40 ring-4 ring-surface active:scale-95 transition">
+                            <x-icon name="plus" class="size-7" />
+                        </button>
+                    </div>
+                @endif
                 @php $active = request()->routeIs($item['active']); @endphp
                 <a href="{{ route($item['route']) }}" wire:navigate
-                   @class(['flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium', 'text-brand-600' => $active, 'text-ink-muted' => ! $active])>
+                   @class(['flex min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', 'text-brand-600' => $active, 'text-ink-muted' => ! $active])>
                     <x-icon :name="$item['icon']" class="size-6" />
-                    <span class="truncate">{{ $item['label'] }}</span>
+                    <span class="max-w-full truncate px-0.5">{{ $item['label'] }}</span>
                 </a>
             @endforeach
-            <button type="button" x-on:click="more = true" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-muted">
+            <button type="button" x-on:click="more = true" class="flex min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-muted">
                 <x-icon name="menu" class="size-6" />
-                <span>Mai mult</span>
+                <span class="truncate">Mai mult</span>
             </button>
         </div>
     </nav>
+
+    {{-- Panoul „Acțiuni rapide” pe telefon --}}
+    @if ($hasQuick)
+        <div x-show="quick" x-cloak class="fixed inset-0 z-50 sm:hidden" role="dialog" aria-modal="true" x-on:keydown.escape.window="quick = false">
+            <div x-show="quick" x-transition.opacity class="absolute inset-0 bg-gray-900/50" x-on:click="quick = false"></div>
+            <div x-show="quick"
+                 x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0"
+                 x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-full"
+                 class="pb-safe absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-4 shadow-xl">
+                <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-gray-300"></div>
+                <p class="mb-3 px-1 font-semibold">Ce vrei să faci?</p>
+                <x-quick-actions on-click="quick = false" />
+            </div>
+        </div>
+    @endif
 
     {{-- Panoul „Mai mult” pe telefon --}}
     <div x-show="more" x-cloak class="fixed inset-0 z-50 sm:hidden" role="dialog" aria-modal="true">

@@ -49,6 +49,9 @@ class Products extends Component
     /** @var array<string, mixed> */
     public array $form = [];
 
+    /** @var array<int, array{from: string, factor: string}> conversii „1 [from] = factor [UM material]” */
+    public array $conversions = [];
+
     public function mount(): void
     {
         $this->resetForm();
@@ -107,6 +110,9 @@ class Products extends Component
             'lead_time_days' => $p->lead_time_days !== null ? (string) $p->lead_time_days : '',
             'is_active' => $p->is_active,
         ];
+        $this->conversions = \App\Modules\Catalog\Models\UnitConversion::query()->where('product_id', $p->id)
+            ->where('to_unit', $p->unit->value)->get()
+            ->map(fn ($c) => ['from' => $c->from_unit, 'factor' => rtrim(rtrim(number_format($c->factor, 6, '.', ''), '0'), '.')])->all();
         $this->showForm = true;
     }
 
@@ -130,18 +136,48 @@ class Products extends Component
             'form.code' => 'cod', 'form.name' => 'denumire', 'form.unit' => 'unitate de măsură', 'form.reference_price' => 'preț de referință',
         ])['form'];
 
+        $this->validate([
+            'conversions.*.from' => ['required', Rule::enum(Unit::class)],
+            'conversions.*.factor' => ['required', 'numeric', 'gt:0'],
+        ], [], ['conversions.*.factor' => 'cantitate', 'conversions.*.from' => 'unitate']);
+
         $attributes = array_map(fn ($v) => $v === '' ? null : $v, $data);
 
         $product = $this->editingId ? Product::findOrFail($this->editingId) : new Product;
         $product->fill($attributes)->save();
+        $this->saveConversions($product);
 
         $this->dispatch('toast', type: 'success', message: 'Materialul a fost salvat.');
         $this->showForm = false;
         $this->resetForm();
     }
 
+    public function addConversion(): void
+    {
+        $this->conversions[] = ['from' => Unit::Pallet->value, 'factor' => ''];
+    }
+
+    public function removeConversion(int $index): void
+    {
+        unset($this->conversions[$index]);
+        $this->conversions = array_values($this->conversions);
+    }
+
+    private function saveConversions(Product $product): void
+    {
+        \App\Modules\Catalog\Models\UnitConversion::query()->where('product_id', $product->id)->delete();
+        foreach (collect($this->conversions)->unique('from') as $c) {
+            if ($c['from'] !== $product->unit->value) {
+                \App\Modules\Catalog\Models\UnitConversion::create([
+                    'product_id' => $product->id, 'from_unit' => $c['from'], 'to_unit' => $product->unit->value, 'factor' => (float) $c['factor'],
+                ]);
+            }
+        }
+    }
+
     private function resetForm(): void
     {
+        $this->conversions = [];
         $this->resetValidation();
         $this->editingId = null;
         $this->form = ['code' => '', 'name' => '', 'description' => '', 'category' => '', 'unit' => Unit::Piece->value, 'reference_price' => '', 'lead_time_days' => '', 'is_active' => true];

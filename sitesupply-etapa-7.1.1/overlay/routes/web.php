@@ -1,0 +1,31 @@
+<?php
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Rutele fiecărui modul sunt în app/Modules/<Modul>/Routes/web.php
+| și se încarcă automat prin ModuleServiceProvider.
+*/
+
+Route::get('/', fn () => redirect()->route(Auth::check() ? 'dashboard' : 'login'));
+
+// Galeria design system-ului (doar administratori)
+Route::view('/ui', 'ui.index')->middleware(['auth', 'can:manage-company'])->name('ui');
+
+// Ajutor: ghiduri pas cu pas
+Route::view('/ajutor', 'help')->middleware('auth')->name('help');
+
+// Pagina afișată de service worker când nu există conexiune
+Route::view('/offline', 'offline')->name('offline');
+
+// Încărcare fișiere (Excel, XML, poze avize) – vezi App\Shared\Uploads
+Route::post('/fisiere/incarca', \App\Shared\Uploads\UploadController::class)
+    ->middleware(['auth', 'throttle:60,1'])->name('uploads.store');
+
+// Notificări push pe telefon – vezi App\Shared\Push
+Route::middleware(['auth', 'throttle:30,1'])->group(function () {
+    Route::post('/push/abonare', [\App\Shared\Push\PushController::class, 'subscribe'])->name('push.subscribe');
+    Route::post('/push/dezabonare', [\App\Shared\Push\PushController::class, 'unsubscribe'])->name('push.unsubscribe');
+    Route::post('/push/test', [\App\Shared\Push\PushController::class, 'test'])->name('push.test');
+});

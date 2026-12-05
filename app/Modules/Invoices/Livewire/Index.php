@@ -48,6 +48,14 @@ class Index extends Component
         }
     }
 
+    public function mount(): void
+    {
+        // scurtătura „Factură XML” de pe telefon: /facturi?incarca=1
+        if (request()->boolean('incarca') && auth()->user()?->can('manage-invoices')) {
+            $this->openUpload();
+        }
+    }
+
     public function openUpload(): void
     {
         $this->reset(['files', 'results']);

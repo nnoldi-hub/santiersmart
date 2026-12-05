@@ -60,6 +60,13 @@ class SharedServiceProvider extends ServiceProvider
 
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                \App\Shared\Push\GenerateKeysCommand::class,
+                \App\Shared\Backup\BackupCommand::class,
+            ]);
+        }
+
         // Firma curentă se setează la fiecare request web (inclusiv cereri Livewire)
         $router->pushMiddlewareToGroup('web', SetCurrentTenant::class);
 

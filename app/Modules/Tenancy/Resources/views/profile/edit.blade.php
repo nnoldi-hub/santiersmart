@@ -31,6 +31,19 @@
         <x-card title="Atenționări" class="lg:col-span-2">
             <x-toggle wire:model.live="notify_email" label="Email zilnic de aprovizionare"
                       description="În fiecare dimineață: ce trebuie comandat, livrările de azi și mâine, livrările întârziate și mementourile. Atenționările din clopoțel rămân active oricum." />
+            <div class="mt-3 border-t border-line pt-3" x-data="ssPush(@js(config('sitesupply.push.public_key')))" wire:ignore>
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-ink">Notificări pe acest telefon</p>
+                        <p class="text-sm text-ink-muted" x-text="message">Aceleași atenționări ca la clopoțel, ca notificare pe ecran.</p>
+                    </div>
+                    <div class="flex shrink-0 gap-2">
+                        <x-button size="sm" x-show="state === 'off'" x-on:click="enable()">Activează</x-button>
+                        <x-button size="sm" variant="secondary" x-show="state === 'on'" x-on:click="test()">Test</x-button>
+                        <x-button size="sm" variant="ghost" x-show="state === 'on'" x-on:click="disable()">Oprește</x-button>
+                    </div>
+                </div>
+            </div>
             @if ($user->isAdmin())
                 <div class="mt-3 border-t border-line pt-3">
                     <x-toggle wire:model.live="notify_logins" label="Anunță-mă când un coleg se conectează"

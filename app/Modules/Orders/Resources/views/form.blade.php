@@ -5,7 +5,18 @@
         @if ($fromRequirements)
             <p class="mt-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900">Liniile sunt precompletate cu ce mai e de comandat din necesarul șantierului. Alege furnizorul, ajustează cantitățile și prețurile, apoi salvează.</p>
         @elseif (! $order)
-            <p class="mt-1 text-sm text-ink-muted">Ai comanda deja în Excel? <a href="{{ route('orders.import', array_filter(['site' => $site_id])) }}" wire:navigate class="font-medium text-brand-700 hover:underline">Import-o direct</a>.</p>
+            {{-- scurtătură evidentă spre import: card pe toată lățimea (pe telefon mai ales) --}}
+            <a href="{{ route('orders.import', array_filter(['site' => $site_id])) }}" wire:navigate
+               class="mt-3 flex items-center gap-3 rounded-xl border-2 border-dashed border-green-300 bg-green-50 p-3 text-left transition active:scale-[0.99] hover:border-green-400 hover:bg-green-100 sm:max-w-xl">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-green-600 text-white">
+                    <x-icon name="download" class="size-6" />
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-green-900">Ai comanda în Excel? Import-o</span>
+                    <span class="block text-sm text-green-800">Lista de la furnizor (ex. Dedeman) intră cu toate liniile, fără să le scrii de mână.</span>
+                </span>
+                <span class="shrink-0 text-xl text-green-700" aria-hidden="true">›</span>
+            </a>
         @endif
     </div>
 
@@ -100,6 +111,10 @@
             <div class="hidden border-t border-line px-5 py-2 text-xs text-ink-muted lg:grid lg:grid-cols-12 lg:gap-3">
                 <span class="lg:col-span-4">Produs</span><span class="lg:col-span-3">Cantitate · UM</span><span class="lg:col-span-4">Preț unitar · Necesar pe șantier</span>
             </div>
+
+            @if ($missingPrices > 0)
+                <p class="border-t border-line bg-amber-50/60 px-5 py-2 text-sm text-amber-900">{{ $missingPrices }} {{ $missingPrices === 1 ? 'linie nu are' : 'linii nu au' }} preț. Fără preț, rapoartele de valoare (cheltuieli pe șantier, pe etape) nu sunt complete – trece-l acum sau se va lua automat de pe factură.</p>
+            @endif
 
             <x-slot:footer>
                 <x-button variant="secondary" icon="plus" wire:click="addLine" class="w-full sm:mr-auto sm:w-auto">Adaugă linie</x-button>

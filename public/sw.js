@@ -8,7 +8,7 @@
  *
  * La o schimbare de strategie, crește VERSION ca să se golească cache-ul vechi.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `sitesupply-static-${VERSION}`;
 const OFFLINE_URL = '/offline';
 
@@ -53,4 +53,32 @@ self.addEventListener('fetch', (event) => {
             })
         );
     }
+});
+
+// Notificări push (atenționările de la clopoțel)
+self.addEventListener('push', (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: 'SiteSupply', body: event.data ? event.data.text() : '' }; }
+    event.waitUntil(self.registration.showNotification(data.title || 'SiteSupply', {
+        body: data.body || '',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/icon-192.png',
+        tag: data.tag || undefined,
+        data: { url: data.url || '/' },
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const url = event.notification.data?.url || '/';
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+            for (const client of list) {
+                if (new URL(client.url).origin === self.location.origin && 'navigate' in client) {
+                    return client.focus().then(() => client.navigate(url));
+                }
+            }
+            return self.clients.openWindow(url);
+        })
+    );
 });

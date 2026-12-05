@@ -32,11 +32,20 @@ class Settings extends Component
     /** Module opționale pornite pentru firmă. @var array<string, bool> */
     public array $modules = [];
 
+    public string $remindDays = '2';
+
+    public string $remindMax = '2';
+
+    public bool $remindEmail = false;
+
     public function mount(CurrentTenant $current): void
     {
         $tenant = $current->get();
         $this->modules = collect(\App\Shared\Support\Features::MODULES)
             ->mapWithKeys(fn ($m, $key) => [$key => (bool) $tenant->setting('modules.'.$key, false)])->all();
+        $this->remindDays = (string) $tenant->setting('reminders.after_days', 2);
+        $this->remindMax = (string) $tenant->setting('reminders.max', 2);
+        $this->remindEmail = (bool) $tenant->setting('reminders.email_supplier', false);
 
         $this->fill([
             'name' => $tenant->name,
@@ -48,6 +57,21 @@ class Settings extends Component
             'email' => (string) $tenant->email,
             'phone' => (string) $tenant->phone,
         ]);
+    }
+
+    public function saveReminders(): void
+    {
+        $this->authorize('manage-company');
+        $this->validate([
+            'remindDays' => ['required', 'integer', 'min:1', 'max:30'],
+            'remindMax' => ['required', 'integer', 'min:1', 'max:10'],
+        ], [], ['remindDays' => 'zile', 'remindMax' => 'număr de reamintiri']);
+
+        $tenant = app(CurrentTenant::class)->get();
+        $tenant->putSetting('reminders.after_days', (int) $this->remindDays);
+        $tenant->putSetting('reminders.max', (int) $this->remindMax);
+        $tenant->putSetting('reminders.email_supplier', $this->remindEmail);
+        $this->dispatch('toast', type: 'success', message: 'Reamintirile au fost salvate.');
     }
 
     public function updatedModules(mixed $value, string $key): void

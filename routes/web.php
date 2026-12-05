@@ -22,3 +22,10 @@ Route::view('/offline', 'offline')->name('offline');
 // Încărcare fișiere (Excel, XML, poze avize) – vezi App\Shared\Uploads
 Route::post('/fisiere/incarca', \App\Shared\Uploads\UploadController::class)
     ->middleware(['auth', 'throttle:60,1'])->name('uploads.store');
+
+// Notificări push pe telefon – vezi App\Shared\Push
+Route::middleware(['auth', 'throttle:30,1'])->group(function () {
+    Route::post('/push/abonare', [\App\Shared\Push\PushController::class, 'subscribe'])->name('push.subscribe');
+    Route::post('/push/dezabonare', [\App\Shared\Push\PushController::class, 'unsubscribe'])->name('push.unsubscribe');
+    Route::post('/push/test', [\App\Shared\Push\PushController::class, 'test'])->name('push.test');
+});

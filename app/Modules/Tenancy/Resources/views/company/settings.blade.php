@@ -20,6 +20,18 @@
         </x-card>
     </form>
 
+    <x-card title="Reamintiri de confirmare" description="Comenzile trimise fără confirmare de la furnizor sunt semnalate la clopoțel (verificarea de dimineață)." class="mt-5 max-w-3xl">
+        <form wire:submit="saveReminders" class="space-y-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <x-input label="După câte zile de la trimitere" type="number" min="1" max="30" wire:model="remindDays" />
+                <x-input label="De câte ori, cel mult" type="number" min="1" max="10" wire:model="remindMax" />
+            </div>
+            <x-toggle wire:model="remindEmail" label="Trimite automat email de reamintire furnizorului"
+                      description="Cu comanda atașată din nou, la adresa de email a furnizorului. Altfel, doar atenționare la clopoțel pentru aprovizionare." />
+            <div class="flex justify-end"><x-button type="submit">Salvează</x-button></div>
+        </form>
+    </x-card>
+
     <x-card title="Etape / tipuri de lucrări" description="Se aleg pe comenzi, necesar și bonuri de consum; rapoartele se fac pe ele. Secțiunile din Excel-urile furnizorilor (ELECTRICE, CANALIZARE …) se potrivesc automat." class="mt-5 max-w-3xl">
         <livewire:reporting.work-phases />
     </x-card>

@@ -37,6 +37,9 @@
                 </div>
 
                 <div class="mt-4">
+                    @if ($inboxName)
+                        <p class="mb-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">✓ Fișier primit pe email: <strong>{{ $inboxName }}</strong> – e deja încărcat, apasă „Continuă”.</p>
+                    @endif
                     <x-file-upload wire:model="file" label="Alege fișierul Excel" accept=".xlsx,.xls,.csv" hint="Excel (.xlsx, .xls) sau CSV · maxim 10 MB · prima foaie" />
                     <div wire:loading wire:target="file" class="mt-2 text-sm text-ink-muted">Se încarcă fișierul…</div>
                 </div>

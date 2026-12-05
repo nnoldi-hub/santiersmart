@@ -26,6 +26,7 @@ class ResetDataCommand extends Command
 
     /** Ordinea contează: întâi liniile, apoi documentele. */
     private const WORK_TABLES = [
+        'inbox_items' => 'documente primite pe email',
         'stock_movements' => 'mișcări de stoc (consum, mutări, retur, inventar)',
         'tool_assignments' => 'scule date în folosință',
         'invoice_lines' => 'linii facturi',
@@ -46,6 +47,7 @@ class ResetDataCommand extends Command
     private const MASTER_TABLES = [
         'site_phases' => 'planificarea etapelor pe șantiere',
         'tools' => 'scule și echipamente',
+        'unit_conversions' => 'conversii de unități pe materiale',
         'supplier_products' => 'coduri furnizori (echivalențe)',
         'products' => 'materiale',
         'sites' => 'șantiere',
@@ -105,7 +107,7 @@ class ResetDataCommand extends Command
         foreach ($files as $file) {
             $disk->delete($file);
         }
-        foreach (['imports/'.$tenant->id, 'uploads/tmp/'.$tenant->id] as $dir) {
+        foreach (['imports/'.$tenant->id, 'uploads/tmp/'.$tenant->id, 'inbox/'.$tenant->id] as $dir) {
             $disk->deleteDirectory($dir);
         }
 

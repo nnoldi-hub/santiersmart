@@ -13,6 +13,11 @@
                 @if ($order->supplier_reference) · Ref. {{ $order->supplier_reference }} @endif
                 @if ($order->creator) · creată de {{ $order->creator->name }} @endif
             </p>
+            @if ($order->emailed_at)
+                <p class="mt-1 text-xs text-ink-muted">Trimisă pe email la {{ $order->emailed_to }} · {{ $order->emailed_at->format('d.m.Y H:i') }}
+                    @if ($order->confirmation_reminders) · {{ $order->confirmation_reminders }} {{ $order->confirmation_reminders === 1 ? 'reamintire' : 'reamintiri' }} de confirmare @endif
+                </p>
+            @endif
         </div>
 
         <div class="flex flex-wrap gap-2">
@@ -30,8 +35,11 @@
                 @endcan
             @endif
             @can('manage-orders')
+                @if (in_array($order->status, [OrderStatus::Draft, OrderStatus::Sent, OrderStatus::Partial], true))
+                    <x-button icon="send" wire:click="openSend" class="flex-1 sm:flex-none">{{ $order->emailed_at ? 'Retrimite furnizorului' : 'Trimite furnizorului' }}</x-button>
+                @endif
                 @if ($order->status === OrderStatus::Draft)
-                    <x-button icon="check" wire:click="markSent" class="flex-1 sm:flex-none">Marchează trimisă</x-button>
+                    <x-button variant="secondary" icon="check" wire:click="markSent" class="flex-1 sm:flex-none">Marchează trimisă</x-button>
                 @endif
                 @if ($order->status->isEditable())
                     <div x-data="{ open: false }" class="relative flex-1 sm:flex-none">
@@ -240,6 +248,23 @@
     @endif
 
     @can('manage-orders')
+        <x-modal wire:model="showSend" title="Trimite comanda furnizorului" max-width="2xl">
+            <form id="send-form" wire:submit="sendToSupplier" class="space-y-4">
+                <x-input label="Către" wire:model="sendTo" placeholder="comenzi@furnizor.ro" hint="Mai multe adrese: separate prin virgulă." />
+                <x-input label="Copie (CC)" wire:model="sendCc" />
+                <x-input label="Subiect" wire:model="sendSubject" />
+                <div class="space-y-1.5">
+                    <label for="send-message" class="block text-sm font-medium text-ink">Mesaj</label>
+                    <textarea id="send-message" wire:model="sendMessage" rows="10" class="form-control text-sm"></textarea>
+                </div>
+                <p class="flex items-center gap-2 text-sm text-ink-muted"><x-icon name="document" class="size-4" /> Atașat: comanda-{{ $order->number }}.pdf</p>
+            </form>
+            <x-slot:footer>
+                <x-button variant="secondary" x-on:click="show = false">Renunță</x-button>
+                <x-button type="submit" form="send-form" icon="send" wire:loading.attr="disabled" wire:target="sendToSupplier">Trimite</x-button>
+            </x-slot:footer>
+        </x-modal>
+
         <x-modal wire:model="showConfirm" title="Confirmare furnizor" max-width="2xl">
             <form id="confirm-form" wire:submit="saveConfirmation" class="space-y-4">
                 <div class="flex flex-col gap-2 rounded-lg bg-gray-50 p-3 sm:flex-row sm:items-end">

@@ -157,9 +157,10 @@ class Form extends Component
             $product = Product::find((int) $value);
             if ($product) {
                 $this->lines[(int) $index]['unit'] = $product->unit->value;
-                // prețul de referință din baza de materiale, dacă linia nu are deja preț
-                if (($this->lines[(int) $index]['unit_price'] ?? '') === '' && $product->reference_price !== null) {
-                    $this->lines[(int) $index]['unit_price'] = rtrim(rtrim((string) $product->reference_price, '0'), '.');
+                // ultimul preț plătit (la acest furnizor, apoi la oricare), altfel prețul de referință
+                if (($this->lines[(int) $index]['unit_price'] ?? '') === '') {
+                    $price = app(\App\Modules\Catalog\Support\PriceHistory::class)->lastPrice($product->id, (int) $this->supplier_id ?: null);
+                    $this->lines[(int) $index]['unit_price'] = \App\Modules\Catalog\Support\PriceHistory::format($price);
                 }
             }
         }
@@ -293,6 +294,7 @@ class Form extends Component
                 ->orderBy('name')->get(['id', 'code', 'name', 'unit', 'category', 'reference_price']),
             'units' => Unit::options(),
             'isDraft' => ! $order || $order->status === OrderStatus::Draft,
+            'missingPrices' => collect($this->lines)->filter(fn ($l) => ($l['product_id'] ?? '') !== '' && ($l['unit_price'] ?? '') === '')->count(),
         ])->title($order ? 'Editează '.$order->number : 'Comandă nouă');
     }
 }

@@ -104,6 +104,69 @@ class Show extends Component
         $this->dispatch('toast', type: 'success', message: 'Confirmarea furnizorului a fost salvată.');
     }
 
+    // ---------------- Trimitere pe email ----------------
+
+    public bool $showSend = false;
+
+    public string $sendTo = '';
+
+    public string $sendCc = '';
+
+    public string $sendSubject = '';
+
+    public string $sendMessage = '';
+
+    public function openSend(): void
+    {
+        $this->authorize('manage-orders');
+        $order = $this->findOrder($this->orderId);
+        /** @var \App\Models\User $user */
+        $user = \Illuminate\Support\Facades\Auth::user();
+
+        $this->resetValidation();
+        $this->sendTo = (string) ($order->supplier?->email ?? '');
+        $this->sendCc = $user->email;
+        $this->sendSubject = 'Comanda '.$order->number.' – '.(\App\Modules\Tenancy\Models\Tenant::find($order->tenant_id)?->name ?? config('app.name'));
+        $this->sendMessage = app(\App\Modules\Orders\Actions\SendOrderToSupplier::class)->defaultMessage($order, $user);
+        $this->showSend = true;
+    }
+
+    public function sendToSupplier(): void
+    {
+        $this->authorize('manage-orders');
+        $split = fn (string $v) => array_values(array_filter(array_map('trim', preg_split('/[,;\s]+/', $v) ?: [])));
+
+        $this->validate([
+            'sendTo' => ['required', 'string', 'max:500'],
+            'sendSubject' => ['required', 'string', 'max:190'],
+            'sendMessage' => ['required', 'string', 'max:5000'],
+        ], [], ['sendTo' => 'către', 'sendSubject' => 'subiect', 'sendMessage' => 'mesaj']);
+
+        foreach (array_merge($split($this->sendTo), $split($this->sendCc)) as $email) {
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $this->addError('sendTo', "Adresă de email invalidă: {$email}");
+
+                return;
+            }
+        }
+
+        /** @var \App\Models\User $user */
+        $user = \Illuminate\Support\Facades\Auth::user();
+
+        try {
+            app(\App\Modules\Orders\Actions\SendOrderToSupplier::class)->handle(
+                $this->findOrder($this->orderId), $split($this->sendTo), $split($this->sendCc), $this->sendSubject, $this->sendMessage, $user
+            );
+        } catch (\RuntimeException $e) {
+            $this->addError('sendTo', $e->getMessage());
+
+            return;
+        }
+
+        $this->showSend = false;
+        $this->dispatch('toast', type: 'success', message: 'Comanda a fost trimisă furnizorului pe email.');
+    }
+
     public function markSent(): void
     {
         $this->authorize('manage-orders');

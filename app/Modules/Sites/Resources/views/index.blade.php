@@ -63,7 +63,6 @@
     @endif
 
     @can('manage-sites')
-        <x-fab label="Șantier nou" wire:click="create" />
 
         <x-modal wire:model="showForm" :title="$editingId ? 'Editează șantierul' : 'Șantier nou'" max-width="2xl">
             <form id="site-form" wire:submit="save" class="grid grid-cols-1 gap-4 sm:grid-cols-2">

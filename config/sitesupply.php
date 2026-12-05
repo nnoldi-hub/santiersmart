@@ -45,6 +45,31 @@ return [
     /*
     | Planificare și atenționări
     */
+    // Inbox automat: documentele primite pe email intră singure în aplicație (sitesupply:inbox, la 10 minute)
+    'inbox' => [
+        'enabled' => (bool) env('SITESUPPLY_INBOX', false),
+        'address' => env('SITESUPPLY_INBOX_ADDRESS', ''),     // ex. aprovizionare@santiersmart.ro (Reply-To la comenzi)
+        'host' => env('SITESUPPLY_INBOX_HOST', env('MAIL_HOST', '')),
+        'port' => (int) env('SITESUPPLY_INBOX_PORT', 993),
+        'encryption' => env('SITESUPPLY_INBOX_ENCRYPTION', 'ssl'),
+        'username' => env('SITESUPPLY_INBOX_USERNAME', env('MAIL_USERNAME', '')),
+        'password' => env('SITESUPPLY_INBOX_PASSWORD', env('MAIL_PASSWORD', '')),
+        'folder' => env('SITESUPPLY_INBOX_FOLDER', 'INBOX'),
+        'tenant_id' => env('SITESUPPLY_INBOX_TENANT'),          // firma care primește (implicit prima)
+    ],
+
+    // Notificări push pe telefon / browser (chei generate cu: php artisan sitesupply:push-chei)
+    'push' => [
+        'public_key' => env('VAPID_PUBLIC_KEY', ''),
+        'private_key' => env('VAPID_PRIVATE_KEY', ''),
+        'subject' => env('VAPID_SUBJECT', 'mailto:'.env('MAIL_FROM_ADDRESS', 'admin@example.com')),
+    ],
+
+    // Backup zilnic al bazei de date (sitesupply:backup)
+    'backup' => [
+        'keep_days' => (int) env('SITESUPPLY_BACKUP_DAYS', 30),
+    ],
+
     'planning' => [
         // zile de la comandă până la livrare, dacă materialul / furnizorul nu are setat altceva
         'default_lead_time_days' => (int) env('SITESUPPLY_LEAD_TIME', 3),

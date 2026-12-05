@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+    # Nivelul crește treptat pe măsură ce codul se stabilizează (maxim 9)
+    level: 5
+    ignoreErrors:
+        - identifier: missingType.iterableValue

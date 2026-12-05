@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Modules\Tenancy\Livewire\Company;
+
+use App\Modules\Deliveries\Models\DeliveryDraft;
+use App\Shared\Ocr\DocumentExtractor;
+use App\Shared\Tenancy\CurrentTenant;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+#[Layout('layouts.app')]
+#[Title('Setări firmă')]
+class Settings extends Component
+{
+    public string $name = '';
+
+    public string $cui = '';
+
+    public string $reg_com = '';
+
+    public string $address = '';
+
+    public string $city = '';
+
+    public string $county = '';
+
+    public string $email = '';
+
+    public string $phone = '';
+
+    /** Module opționale pornite pentru firmă. @var array<string, bool> */
+    public array $modules = [];
+
+    public string $remindDays = '2';
+
+    public string $remindMax = '2';
+
+    public bool $remindEmail = false;
+
+    public function mount(CurrentTenant $current): void
+    {
+        $tenant = $current->get();
+        $this->modules = collect(\App\Shared\Support\Features::MODULES)
+            ->mapWithKeys(fn ($m, $key) => [$key => (bool) $tenant->setting('modules.'.$key, false)])->all();
+        $this->remindDays = (string) $tenant->setting('reminders.after_days', 2);
+        $this->remindMax = (string) $tenant->setting('reminders.max', 2);
+        $this->remindEmail = (bool) $tenant->setting('reminders.email_supplier', false);
+
+        $this->fill([
+            'name' => $tenant->name,
+            'cui' => (string) $tenant->cui,
+            'reg_com' => (string) $tenant->reg_com,
+            'address' => (string) $tenant->address,
+            'city' => (string) $tenant->city,
+            'county' => (string) $tenant->county,
+            'email' => (string) $tenant->email,
+            'phone' => (string) $tenant->phone,
+        ]);
+    }
+
+    public function saveReminders(): void
+    {
+        $this->authorize('manage-company');
+        $this->validate([
+            'remindDays' => ['required', 'integer', 'min:1', 'max:30'],
+            'remindMax' => ['required', 'integer', 'min:1', 'max:10'],
+        ], [], ['remindDays' => 'zile', 'remindMax' => 'număr de reamintiri']);
+
+        $tenant = app(CurrentTenant::class)->get();
+        $tenant->putSetting('reminders.after_days', (int) $this->remindDays);
+        $tenant->putSetting('reminders.max', (int) $this->remindMax);
+        $tenant->putSetting('reminders.email_supplier', $this->remindEmail);
+        $this->dispatch('toast', type: 'success', message: 'Reamintirile au fost salvate.');
+    }
+
+    public function updatedModules(mixed $value, string $key): void
+    {
+        $this->authorize('manage-company');
+        abort_unless(array_key_exists($key, \App\Shared\Support\Features::MODULES), 404);
+
+        app(CurrentTenant::class)->get()->putSetting('modules.'.$key, (bool) $value);
+        $label = \App\Shared\Support\Features::MODULES[$key]['label'];
+        $this->dispatch('toast', type: 'success', message: $label.($value ? ' – pornit.' : ' – oprit. Datele rămân și reapar dacă îl pornești din nou.'));
+    }
+
+    public function save(CurrentTenant $current): void
+    {
+        $data = $this->validate([
+            'name' => ['required', 'string', 'max:190'],
+            'cui' => ['nullable', 'string', 'max:20', 'regex:/^(RO)?\s?\d{2,10}$/i'],
+            'reg_com' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:190'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'county' => ['nullable', 'string', 'max:100'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:30'],
+        ], [
+            'cui.regex' => 'Codul fiscal trebuie să conțină doar cifre, opțional cu prefixul RO.',
+        ]);
+
+        $current->get()->update(array_map(fn ($v) => $v === '' ? null : $v, $data));
+
+        $this->dispatch('toast', type: 'success', message: 'Datele firmei au fost salvate.');
+    }
+
+    public function render()
+    {
+        $extractor = app(DocumentExtractor::class);
+
+        return view('tenancy::company.settings', [
+            'ocrName' => $extractor->name(),
+            'ocrPagesMonth' => (int) DeliveryDraft::query()->where('created_at', '>=', now()->startOfMonth())
+                ->whereNotIn('ocr_driver', ['none', 'demo'])->sum('pages'),
+            'ocrDocsMonth' => DeliveryDraft::query()->where('created_at', '>=', now()->startOfMonth())->count(),
+        ]);
+    }
+}
