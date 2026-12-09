@@ -3,6 +3,9 @@
 return [
     'name' => env('APP_NAME', 'SiteSupply'),
 
+    // Versiunea aplicației (fișierul VERSION din rădăcină; tag Git v<versiune>)
+    'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',
+
     // Ora României pentru „azi”, termene, atenționări (Laravel 12 pornește implicit cu UTC)
     'timezone' => env('APP_TIMEZONE', 'Europe/Bucharest'),
 

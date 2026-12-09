@@ -63,7 +63,11 @@ class DatabaseBackup
     }
 
     /** @return array{0: string, 1: int} */
-    private function mysql(string $file): array
+    /**
+     * @param  null|callable(string, array<string, mixed>): ?array<string, mixed>  $transform  rând → rând modificat / null = sărit
+     * @param  null|callable(string): bool  $skipData  tabele copiate fără date
+     */
+    public function mysql(string $file, ?callable $transform = null, ?callable $skipData = null): array
     {
         $pdo = DB::connection()->getPdo();
         $tmp = $file.'.partial';
@@ -73,7 +77,7 @@ class DatabaseBackup
         }
 
         $write = fn (string $s) => gzwrite($gz, $s);
-        $write('-- SiteSupply backup '.now()->toDateTimeString().' · baza '.DB::connection()->getDatabaseName()."\n");
+        $write('-- SiteSupply '.($transform ? 'copie anonimizată' : 'backup').' '.now()->toDateTimeString().' · baza '.DB::connection()->getDatabaseName()."\n");
         $write("SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n");
 
         $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(\PDO::FETCH_NUM);
@@ -82,17 +86,24 @@ class DatabaseBackup
             $create = $pdo->query('SHOW CREATE TABLE `'.$table.'`')->fetch(\PDO::FETCH_NUM)[1];
             $write("DROP TABLE IF EXISTS `$table`;\n$create;\n\n");
 
-            $stmt = $pdo->query('SELECT * FROM `'.$table.'`', \PDO::FETCH_NUM);
+            if ($skipData && $skipData($table)) {
+                $write("\n");
+
+                continue;
+            }
+
+            $stmt = $pdo->query('SELECT * FROM `'.$table.'`', \PDO::FETCH_ASSOC);
             $batch = [];
             $columns = null;
-            while ($row = $stmt->fetch(\PDO::FETCH_NUM)) {
-                if ($columns === null) {
-                    $columns = [];
-                    for ($i = 0; $i < $stmt->columnCount(); $i++) {
-                        $columns[] = '`'.$stmt->getColumnMeta($i)['name'].'`';
+            while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+                if ($transform) {
+                    $row = $transform($table, $row);
+                    if ($row === null) {
+                        continue;
                     }
                 }
-                $batch[] = '('.implode(',', array_map(fn ($v) => $v === null ? 'NULL' : $pdo->quote((string) $v), $row)).')';
+                $columns ??= array_map(fn ($c) => '`'.$c.'`', array_keys($row));
+                $batch[] = '('.implode(',', array_map(fn ($v) => $v === null ? 'NULL' : $pdo->quote((string) $v), array_values($row))).')';
                 if (count($batch) >= 200) {
                     $write("INSERT INTO `$table` (".implode(',', $columns).') VALUES '.implode(",\n", $batch).";\n");
                     $batch = [];

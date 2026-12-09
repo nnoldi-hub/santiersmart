@@ -140,6 +140,39 @@ Nu schimba cheile după aceea (toți ar trebui să reactiveze).
   ```
   (sau cPanel → phpMyAdmin → baza → Import → fișierul `.sql.gz`)
 
+## 5e. Versiuni (de la v1.0.0)
+
+- Versiunea e în fișierul `VERSION` și apare în aplicație (jos în meniu și în Profil).
+- `deploy\publica-github.ps1` marchează automat fiecare versiune nouă pe GitHub (tag `v1.0.0`, `v1.1.0` …).
+- Pe server:
+  ```bash
+  cd ~/santiersmart && bash deploy/server-deploy.sh            # ultima versiune
+  cd ~/santiersmart && bash deploy/server-deploy.sh v1.0.0     # o versiune anume / înapoi la una mai veche
+  ```
+  Înainte de fiecare actualizare se face automat un backup al bazei de date.
+- Revenirea la o versiune mai veche e sigură pentru că versiunile noi doar ADAUGĂ în baza de date
+  (tabele și coloane opționale) – regulă verificată de teste (`V1BaselineTest`).
+
+## 5f. Testare pe copia datelor (înainte de fiecare versiune nouă)
+
+1. Pe server: `cd ~/santiersmart && php artisan sitesupply:copie-anonima` → fișierul
+   `storage/app/backups/copie-anonima-….sql.gz` (numele, emailurile, telefoanele, adresele, CUI-urile și notele sunt înlocuite;
+   cantitățile, prețurile și datele rămân). Descarcă-l din cPanel → File Manager.
+2. Pe laptop, în HeidiSQL (Laragon): creează baza `sitesupply_copie`.
+3. În proiect: copiază `.env` ca `.env.copie` și schimbă `DB_CONNECTION=mysql`, `DB_DATABASE=sitesupply_copie`,
+   `DB_USERNAME=root`, `DB_PASSWORD=` (cum e la Laragon), `APP_ENV=local`.
+4. Încarcă copia cu versiunea pe care o are serverul acum, salvează amprenta, apoi actualizează:
+   ```powershell
+   php artisan sitesupply:importa-copie C:\cale\copie-anonima-....sql.gz --env=copie
+   php artisan sitesupply:verifica-date --salveaza=inainte.json --env=copie
+   php artisan migrate --env=copie
+   php artisan sitesupply:verifica-date --compara=inainte.json --env=copie
+   ```
+   Ultima comandă trebuie să spună „Identic”. Comanda de import refuză orice bază al cărei nume nu conține „copie”.
+5. Opțional: `php artisan serve --env=copie` și te uiți prin aplicație (parola oricărui utilizator din copie: `copie1234`,
+   emailurile devin `user<ID>@exemplu.test`).
+6. Șterge copia de pe server după ce ai descărcat-o (conține în continuare cantități și prețuri reale).
+
 ## 6. Actualizări (după fiecare etapă)
 
 Laptop:

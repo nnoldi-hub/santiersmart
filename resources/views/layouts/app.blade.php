@@ -7,30 +7,9 @@
     $user = auth()->user();
     $tenant = app(\App\Shared\Tenancy\CurrentTenant::class)->get();
 
-    // Meniul principal. Fiecare modul nou își adaugă aici intrarea (cu permisiunea necesară).
-    $nav = array_values(array_filter([
-        ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'mobile' => true],
-        ['label' => 'Planificare', 'icon' => 'calendar', 'route' => 'planning.index', 'active' => 'planning.*', 'mobile' => false],
-        ['label' => 'Șantiere', 'icon' => 'building', 'route' => 'sites.index', 'active' => 'sites.*', 'mobile' => true],
-        ['label' => 'Comenzi', 'icon' => 'document', 'route' => 'orders.index', 'active' => 'orders.*', 'mobile' => true],
-        ['label' => 'Recepții', 'icon' => 'truck', 'route' => 'deliveries.index', 'active' => 'deliveries.*', 'mobile' => true],
-        $user->can('manage-orders') ? ['label' => 'Inbox', 'icon' => 'inbox', 'route' => 'inbox.index', 'active' => 'inbox.*', 'mobile' => false] : null,
-        $user->can('view-reports') ? ['label' => 'Rapoarte', 'icon' => 'chart', 'route' => 'reports.index', 'active' => 'reports.*', 'mobile' => false] : null,
-        $user->can('manage-invoices') ? ['label' => 'Facturi', 'icon' => 'document', 'route' => 'invoices.index', 'active' => 'invoices.*', 'mobile' => false] : null,
-        $user->can('manage-suppliers') ? ['label' => 'Furnizori', 'icon' => 'users', 'route' => 'suppliers.index', 'active' => 'suppliers.*', 'mobile' => false] : null,
-        $user->can('manage-orders') ? ['label' => 'Materiale', 'icon' => 'cube', 'route' => 'products.index', 'active' => 'products.*', 'mobile' => false] : null,
-        \App\Shared\Support\Features::enabled('stoc') ? ['label' => 'Stoc și consum', 'icon' => 'inbox', 'route' => 'stock.index', 'active' => 'stock.*', 'mobile' => false] : null,
-        \App\Shared\Support\Features::enabled('scule') ? ['label' => 'Scule', 'icon' => 'settings', 'route' => 'tools.index', 'active' => 'tools.*', 'mobile' => false] : null,
-    ]));
-
-    $secondary = array_values(array_filter([
-        $user->can('manage-users') ? ['label' => 'Utilizatori', 'icon' => 'user-circle', 'route' => 'users.index', 'active' => 'users.*'] : null,
-        $user->can('manage-company') ? ['label' => 'Setări firmă', 'icon' => 'settings', 'route' => 'company.settings', 'active' => 'company.*'] : null,
-        $user->can('view-audit') ? ['label' => 'Jurnal', 'icon' => 'clipboard', 'route' => 'audit.index', 'active' => 'audit.*'] : null,
-        $user->can('manage-company') ? ['label' => 'Design system', 'icon' => 'swatch', 'route' => 'ui', 'active' => 'ui'] : null,
-        ['label' => 'Ajutor', 'icon' => 'help', 'route' => 'help', 'active' => 'help'],
-        ['label' => 'Profilul meu', 'icon' => 'user-circle', 'route' => 'profile', 'active' => 'profile'],
-    ]));
+    // Meniul: App\Shared\Support\Navigation (modulele noi apar doar dacă sunt pornite pe firmă)
+    $nav = \App\Shared\Support\Navigation::main($user);
+    $secondary = \App\Shared\Support\Navigation::secondary($user);
 
     $mobileNav = array_slice(array_values(array_filter($nav, fn ($i) => $i['mobile'])), 0, 4);
 @endphp
@@ -80,7 +59,7 @@
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">{{ $user->initials() }}</span>
                 <div class="hidden min-w-0 flex-1 lg:block">
                     <p class="truncate text-sm font-medium text-ink">{{ $user->name }}</p>
-                    <p class="truncate text-xs text-ink-muted">{{ $tenant?->name }}</p>
+                    <p class="truncate text-xs text-ink-muted">{{ $tenant?->name }} · <span title="Versiunea aplicației">v{{ config('sitesupply.version') }}</span></p>
                 </div>
                 <form method="POST" action="{{ route('logout') }}" class="hidden lg:block">
                     @csrf

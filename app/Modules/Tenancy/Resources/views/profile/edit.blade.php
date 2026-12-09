@@ -59,6 +59,8 @@
         </div>
     @endif
 
+    <p class="mt-6 text-center text-xs text-ink-muted">{{ config('app.name') }} v{{ config('sitesupply.version') }}</p>
+
     <form method="POST" action="{{ route('logout') }}" class="mt-6 sm:hidden">
         @csrf
         <x-button type="submit" variant="secondary" icon="logout" class="w-full">Deconectare</x-button>

@@ -3,6 +3,8 @@
 #   powershell -ExecutionPolicy Bypass -File deploy\publica-github.ps1
 #   powershell -ExecutionPolicy Bypass -File deploy\publica-github.ps1 -Mesaj "Etapa 7"
 #
+# Marchează automat versiunea din fișierul VERSION ca tag Git (ex. v1.0.0), o singură dată.
+#
 # Rulează din folderul proiectului (cel cu fișierul artisan).
 
 param(
@@ -56,4 +58,17 @@ if (-not (git diff --cached --name-only)) {
 Step "Urc pe GitHub"
 Run git @("push", "-u", "origin", "main")
 
-Write-Host "`nGata. Pe server rulează:  bash deploy/server-deploy.sh" -ForegroundColor Green
+# Versiunea (fișierul VERSION): fiecare versiune nouă primește un tag v<versiune>, la care se poate reveni oricând
+$ver = if (Test-Path "VERSION") { (Get-Content "VERSION" -Raw).Trim() } else { "" }
+if ($ver) {
+    $tag = "v$ver"
+    if (-not (git tag -l $tag)) {
+        Step "Marchez versiunea $tag"
+        Run git @("tag", "-a", $tag, "-m", "SiteSupply $tag")
+        Run git @("push", "origin", $tag)
+    } else {
+        Write-Host "Versiunea $tag e deja marcată (pentru o versiune nouă se schimbă fișierul VERSION)." -ForegroundColor DarkGray
+    }
+}
+
+Write-Host "`nGata. Pe server rulează:  bash deploy/server-deploy.sh   (sau o versiune anume: bash deploy/server-deploy.sh $tag)" -ForegroundColor Green

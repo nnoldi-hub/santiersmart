@@ -54,6 +54,7 @@ class ProcurementOwnershipTest extends TestCase
         $this->maria = $this->createTenantUser(Role::Procurement, $tenant, ['name' => 'Maria']);
         $this->ion = $this->createTenantUser(Role::Procurement, $tenant, ['name' => 'Ion']);
 
+        $this->actingAsTenantUser($this->admin);   // furnizorii și materialele sunt comune
         $supplier = $this->makeSupplier();
         $product = $this->makeProduct('1', 'Ciment', 'sac');
 
@@ -100,8 +101,9 @@ class ProcurementOwnershipTest extends TestCase
 
     public function test_company_can_let_procurement_see_all_sites(): void
     {
-        $this->admin->tenant->putSetting('procurement.see_all', true);
         $this->actingAsTenantUser($this->ion);
+        // aceeași instanță a firmei pe care o folosește aplicația (altfel setarea ar fi citită dintr-o copie veche)
+        app(\App\Shared\Tenancy\CurrentTenant::class)->get()->putSetting('procurement.see_all', true);
 
         $this->assertCount(2, Order::query()->visibleTo($this->ion)->get());
     }

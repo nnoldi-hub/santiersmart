@@ -64,6 +64,9 @@ class SharedServiceProvider extends ServiceProvider
             $this->commands([
                 \App\Shared\Push\GenerateKeysCommand::class,
                 \App\Shared\Backup\BackupCommand::class,
+                \App\Shared\Backup\AnonymousCopyCommand::class,
+                \App\Shared\Backup\ImportCopyCommand::class,
+                \App\Shared\Backup\VerifyDataCommand::class,
             ]);
         }
 
