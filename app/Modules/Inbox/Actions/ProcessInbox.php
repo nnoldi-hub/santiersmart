@@ -44,7 +44,10 @@ class ProcessInbox
         foreach ($this->reader->unread() as $message) {
             $stats['messages']++;
             // firma se recunoaște după numărul comenzii / cererii din subiect și expeditor (mai multe firme, o căsuță)
-            $tenant = $this->tenantFor($message) ?? $default;
+            $tenant = $this->sheetTenant($message) ?? $this->tenantFor($message);
+            // numărul documentului există la mai multe firme și nu s-a putut lămuri a cui e → nu-l legăm de nicio comandă
+            $this->ambiguous = $tenant === null && $this->numberIn($message) !== null;
+            $tenant ??= $default;
 
             $this->current->runAs($tenant, function () use ($message, &$stats) {
                 $owner = User::query()->where('role', Role::Admin->value)->where('is_active', true)->orderBy('id')->first()
@@ -75,7 +78,34 @@ class ProcessInbox
         return $stats;
     }
 
-    /** Firma căreia îi aparține emailul: după numărul CMD-… / CO-… și adresa expeditorului. */
+    /** Numărul documentului din email e la mai multe firme și n-am putut afla a cui e. */
+    private bool $ambiguous = false;
+
+    private function numberIn(IncomingMessage $message): ?string
+    {
+        return preg_match('/(CMD|CO)-\d{4}-\d{3,}/i', $message->subject.' '.$message->text, $m) ? strtoupper($m[0]) : null;
+    }
+
+    /** Fișa noastră Excel atașată spune sigur firma (foaia ascunsă). */
+    private function sheetTenant(IncomingMessage $message): ?Tenant
+    {
+        foreach ($message->attachments as $attachment) {
+            if (! str_ends_with(strtolower((string) $attachment['name']), '.xlsx')) {
+                continue;
+            }
+            $tmp = tempnam(sys_get_temp_dir(), 'inbox').'.xlsx';
+            file_put_contents($tmp, $attachment['content']);
+            $sheet = app(\App\Shared\SupplierSheet\SupplierSheet::class)->read($tmp);
+            @unlink($tmp);
+            if ($sheet && $sheet['tenant'] > 0) {
+                return Tenant::query()->where('is_active', true)->find($sheet['tenant']);
+            }
+        }
+
+        return null;
+    }
+
+    /** Firma căreia îi aparține emailul: după numărul CMD-… / CO-…, adresa expeditorului și numele firmei din subiect. */
     private function tenantFor(IncomingMessage $message): ?Tenant
     {
         $text = $message->subject.' '.$message->text;
@@ -96,7 +126,16 @@ class ProcessInbox
             return null;
         }
         $match = $candidates->first(fn ($c) => $from !== '' && (mb_strtolower((string) $c->supplier_email) === $from || str_contains(mb_strtolower((string) ($c->emailed_to ?? '')), $from)));
-        $tenantId = $match->tenant_id ?? ($candidates->pluck('tenant_id')->unique()->count() === 1 ? $candidates->first()->tenant_id : null);
+        $tenantIds = $candidates->pluck('tenant_id')->unique()->values();
+        $tenantId = $match->tenant_id ?? ($tenantIds->count() === 1 ? $tenantIds->first() : null);
+
+        // subiectul nostru se termină cu numele firmei („Comanda CMD-2026-0001 – Demo”)
+        if (! $tenantId) {
+            $subject = mb_strtolower((string) $message->subject);
+            $named = Tenant::query()->whereIn('id', $tenantIds)->get(['id', 'name'])
+                ->filter(fn ($t) => $t->name !== '' && preg_match('/[–-]\s*'.preg_quote(mb_strtolower($t->name), '/').'\s*$/u', $subject));
+            $tenantId = $named->count() === 1 ? $named->first()->id : null;
+        }
 
         return $tenantId ? Tenant::query()->where('is_active', true)->find($tenantId) : null;
     }
@@ -121,7 +160,7 @@ class ProcessInbox
             if (($supplier && $supplier->id === $order->supplier_id) || ($from !== '' && str_contains(mb_strtolower((string) $order->emailed_to), $from))) {
                 $data = ['kind' => 'comanda', 'order_id' => $order->id, 'supplier_id' => $order->supplier_id];
             }
-        } elseif (preg_match('/CO-\d{4}-\d{3,}/i', $text, $m) && \App\Shared\Support\Features::enabled('oferte')) {
+        } elseif (! $this->ambiguous && preg_match('/CO-\d{4}-\d{3,}/i', $text, $m) && \App\Shared\Support\Features::enabled('oferte')) {
             $request = \App\Modules\Quotes\Models\QuoteRequest::query()->where('number', strtoupper($m[0]))->first();
             $invitation = $request?->invitations()->get()->first(fn ($i) => ($supplier && $i->supplier_id === $supplier->id) || mb_strtolower((string) $i->email) === $from);
             if ($invitation && $request->isOpen()) {
@@ -320,6 +359,9 @@ class ProcessInbox
 
     private function orderFor(string $text): ?Order
     {
+        if ($this->ambiguous) {
+            return null;
+        }
         if (preg_match('/CMD-\d{4}-\d{3,}/i', $text, $m)) {
             return Order::query()->where('number', strtoupper($m[0]))->first();
         }

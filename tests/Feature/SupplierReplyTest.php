@@ -164,6 +164,36 @@ class SupplierReplyTest extends TestCase
         $this->assertSame($order->id, $reply->order_id);
     }
 
+    public function test_same_order_number_in_two_companies_uses_company_name_from_subject_or_links_nothing(): void
+    {
+        Notification::fake();
+        $first = $this->buyer->tenant;
+        $firstOrder = $this->makeOrder($this->makeSite(), $this->makeSupplier(['email' => 'a@furnizor.test']), [[$this->makeProduct('1', 'BCA', 'buc'), 5]], $this->buyer);
+
+        $demo = Tenant::factory()->create(['name' => 'Demo']);
+        $demoBuyer = $this->createTenantUser(Role::Procurement, $demo);
+        $this->actingAsTenantUser($demoBuyer);
+        $demoOrder = $this->makeOrder($this->makeSite(), $this->makeSupplier(['email' => 'b@furnizor.test']), [[$this->makeProduct('1', 'Ciment', 'sac'), 10]], $demoBuyer);
+        $this->assertSame($firstOrder->number, $demoOrder->number);
+        app(CurrentTenant::class)->set($first);
+
+        // răspuns de la o adresă necunoscută, dar subiectul are numele firmei → Demo
+        $this->mailbox([new IncomingMessage('n1@x', 'birou@altadresa.test', null, 'Re: Comanda '.$demoOrder->number.' – Demo', '', now(),
+            [['name' => 'oferta.xlsx', 'content' => 'x', 'mime' => null]])]);
+        app(ProcessInbox::class)->handle();
+        $item = \App\Modules\Inbox\Models\InboxItem::query()->withoutGlobalScopes()->sole();
+        $this->assertSame($demo->id, $item->tenant_id);
+        $this->assertSame($demoOrder->id, $item->order_id);
+
+        // fără nume de firmă: rămâne la firma implicită, dar fără să fie legat de comanda cu același număr
+        $this->mailbox([new IncomingMessage('n2@x', 'birou@altadresa.test', null, 'Re: Comanda '.$demoOrder->number, '', now(),
+            [['name' => 'alta.xlsx', 'content' => 'x', 'mime' => null]])]);
+        app(ProcessInbox::class)->handle();
+        $second = \App\Modules\Inbox\Models\InboxItem::query()->withoutGlobalScopes()->where('message_id', 'n2@x')->sole();
+        $this->assertSame($first->id, $second->tenant_id);
+        $this->assertNull($second->order_id);
+    }
+
     public function test_reply_to_a_quote_request_fills_the_offer_after_review(): void
     {
         app(CurrentTenant::class)->get()->putSetting('modules.oferte', true);
