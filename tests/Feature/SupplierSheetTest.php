@@ -99,6 +99,16 @@ class SupplierSheetTest extends TestCase
         app(ImportOrderSheet::class)->handle($other, $sheet, $this->buyer);
     }
 
+    public function test_untouched_sheet_sent_back_confirms_nothing(): void
+    {
+        $order = $this->makeOrder($this->makeSite(), $this->makeSupplier(), [[$this->makeProduct('1', 'Ciment', 'sac'), 10, 30]], $this->buyer);
+        $path = tempnam(sys_get_temp_dir(), 'f').'.xlsx';
+        file_put_contents($path, app(SupplierSheet::class)->forOrder($order));
+
+        $this->expectException(ValidationException::class);
+        app(ImportOrderSheet::class)->handle($order, app(SupplierSheet::class)->read($path), $this->buyer);
+    }
+
     public function test_ordinary_excel_is_not_mistaken_for_a_sheet(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'x').'.xlsx';

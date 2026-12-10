@@ -34,6 +34,11 @@ class ImportOrderSheet
             if (! $line || ($row['quantity'] === null && $row['delivery_date'] === null)) {
                 continue;
             }
+            // rând necompletat de furnizor (cantitatea precompletată, fără termen și fără preț nou) – nu confirmă nimic
+            $samePrice = $row['unit_price'] === null || ($line->unit_price !== null && round((float) $line->unit_price, 4) === round((float) $row['unit_price'], 4));
+            if ($row['delivery_date'] === null && $samePrice && ($row['quantity'] === null || abs((float) $row['quantity'] - (float) $line->quantity) < 0.0005)) {
+                continue;
+            }
             $rows[] = [
                 'order_line_id' => $line->id,
                 'quantity' => $row['quantity'],
