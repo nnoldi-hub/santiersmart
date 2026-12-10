@@ -24,9 +24,12 @@ class DatabaseBackup
         if (! is_dir($dir) && ! mkdir($dir, 0750, true) && ! is_dir($dir)) {
             throw new RuntimeException("Nu pot crea folderul $dir");
         }
-        // folderul nu trebuie să fie public
+        // în plus (storage e oricum în afara folderului public): blocare acces web, dacă se poate scrie
         if (! file_exists($dir.'/.htaccess')) {
-            file_put_contents($dir.'/.htaccess', "Require all denied\n");
+            @file_put_contents($dir.'/.htaccess', "Require all denied\n");
+        }
+        if (! is_writable($dir)) {
+            throw new RuntimeException("Nu pot scrie în $dir (permisiuni). Rulează: chmod 750 ".$dir);
         }
 
         $driver = DB::connection()->getDriverName();
