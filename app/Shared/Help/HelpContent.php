@@ -508,6 +508,16 @@ final class HelpContent
                 'icon' => 'users',
                 'articles' => [
                     [
+                        'title' => 'Abonament (firmele înscrise singure)',
+                        'steps' => [
+                            'O firmă nouă se înscrie din pagina de prezentare („Încearcă gratuit”) și primește o perioadă de probă cu toate funcțiile.',
+                            'În meniu, „Abonament” arată câte zile mai are proba; administratorul firmei cere abonamentul (plan, lunar / anual, date de facturare).',
+                            'Plata se face pe factură, prin transfer bancar; după plată abonamentul se activează și nu se pierde nimic.',
+                            'Dacă proba sau abonamentul expiră, se vede doar pagina „Abonament”; datele rămân păstrate.',
+                        ],
+                        'roles' => ['admin'],
+                    ],
+                    [
                         'title' => 'Fiecare om de la aprovizionare cu șantierele lui',
                         'steps' => [
                             'Fiecare șantier (congregație, adresă) are 1–2 „Responsabili aprovizionare” – Șantiere → Editează.',

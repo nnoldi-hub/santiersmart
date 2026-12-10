@@ -3,6 +3,19 @@
 return [
     'name' => env('APP_NAME', 'SiteSupply'),
 
+    // Produsul cu abonament (Etapa 4): înscriere firmă nouă + probă. Oprit implicit – la instalarea prietenului rămâne oprit.
+    'saas' => [
+        'signup' => (bool) env('SITESUPPLY_SIGNUP', false),
+        'trial_days' => (int) env('SITESUPPLY_TRIAL_DAYS', 30),
+        // planurile afișate pe pagina de prezentare; prețul gol = „la cerere”
+        'plans' => [
+            ['name' => 'Start', 'price' => env('SITESUPPLY_PRICE_START'), 'for' => 'o echipă mică: până la 3 utilizatori, șantiere nelimitate'],
+            ['name' => 'Firmă', 'price' => env('SITESUPPLY_PRICE_FIRMA'), 'for' => 'utilizatori nelimitați, inbox automat, citire avize și răspunsuri cu AI'],
+        ],
+        'contact_email' => env('SITESUPPLY_CONTACT_EMAIL', env('MAIL_FROM_ADDRESS')),
+        'contact_phone' => env('SITESUPPLY_CONTACT_PHONE'),
+    ],
+
     // Administratorii aplicației (pagina „Platformă”, peste toate firmele): emailuri separate prin virgulă.
     // Gol = pagina nu există. Pe instalările clienților rămâne gol.
     'platform' => [

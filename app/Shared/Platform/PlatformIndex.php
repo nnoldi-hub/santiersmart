@@ -56,6 +56,33 @@ class PlatformIndex extends Component
         $this->dispatch('toast', type: 'success', message: 'Firma „'.$tenant->name.'” a fost creată. Apasă „Intră” ca să lucrezi în ea.');
     }
 
+    /** Prelungește proba unei firme înscrise singure. */
+    public function extendTrial(int $id, int $days = 14): void
+    {
+        abort_unless(Platform::allowed(), 404);
+        $tenant = Tenant::query()->findOrFail($id);
+        $from = $tenant->trial_ends_at && $tenant->trial_ends_at->isFuture() ? $tenant->trial_ends_at : now();
+        $tenant->forceFill(['trial_ends_at' => $from->copy()->addDays($days)->endOfDay()])->save();
+        $this->dispatch('toast', type: 'success', message: 'Proba e prelungită până pe '.$tenant->trial_ends_at->format('d.m.Y').'.');
+    }
+
+    /** Plata a intrat: abonament activ încă N luni (de la sfârșitul celui curent, dacă mai e valabil). */
+    public function activate(int $id, int $months): void
+    {
+        abort_unless(Platform::allowed(), 404);
+        abort_unless(in_array($months, [1, 12], true), 400);
+        $tenant = Tenant::query()->findOrFail($id);
+        $paid = \App\Modules\Billing\Support\Billing::paidUntil($tenant);
+        $from = $paid && $paid->isFuture() ? $paid : now();
+        $until = $from->copy()->addMonthsNoOverflow($months)->toDateString();
+
+        $tenant->forceFill(['plan' => 'activ'])->save();
+        $tenant->putSetting('billing.managed', true);
+        $tenant->putSetting('billing.paid_until', $until);
+        $tenant->putSetting('billing.requested_at', null);
+        $this->dispatch('toast', type: 'success', message: 'Abonament activ până pe '.\Illuminate\Support\Carbon::parse($until)->format('d.m.Y').'.');
+    }
+
     public function toggleActive(int $id): void
     {
         abort_unless(Platform::allowed(), 404);
@@ -81,6 +108,9 @@ class PlatformIndex extends Component
                 'sites' => (int) ($sites[$t->id] ?? 0),
                 'orders' => (int) ($orders[$t->id] ?? 0),
                 'last_login' => $lastLogin[$t->id] ?? null,
+                'billing' => \App\Modules\Billing\Support\Billing::status($t),
+                'days' => \App\Modules\Billing\Support\Billing::managed($t) ? \App\Modules\Billing\Support\Billing::daysLeft($t) : null,
+                'requested' => $t->setting('billing.requested_plan') && $t->setting('billing.requested_at') ? $t->setting('billing.requested_plan') : null,
             ]),
             'myTenantId' => Platform::actor()?->tenant_id,
         ]);

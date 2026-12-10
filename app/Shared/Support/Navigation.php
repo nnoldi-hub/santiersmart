@@ -40,6 +40,8 @@ final class Navigation
             $user->can('manage-company') ? ['label' => 'Design system', 'icon' => 'swatch', 'route' => 'ui', 'active' => 'ui'] : null,
             \App\Shared\Platform\Platform::isAdmin($user) && ! \App\Shared\Platform\Platform::impersonating()
                 ? ['label' => 'Platformă', 'icon' => 'building', 'route' => 'platform.index', 'active' => 'platform.*'] : null,
+            \App\Modules\Billing\Support\Billing::managed(app(\App\Shared\Tenancy\CurrentTenant::class)->get()) && $user->can('manage-company')
+                ? ['label' => 'Abonament', 'icon' => 'document', 'route' => 'subscription.index', 'active' => 'subscription.*'] : null,
             ['label' => 'Ajutor', 'icon' => 'help', 'route' => 'help', 'active' => 'help'],
             ['label' => 'Profilul meu', 'icon' => 'user-circle', 'route' => 'profile', 'active' => 'profile'],
         ]));

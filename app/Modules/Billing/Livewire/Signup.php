@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Modules\Billing\Livewire;
+
+use App\Models\User;
+use App\Modules\Billing\Mail\NewSignupNotice;
+use App\Modules\Billing\Mail\WelcomeMail;
+use App\Modules\Tenancy\Actions\CreateTenant;
+use App\Shared\Platform\Platform;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+/** Înscrierea unei firme noi, cu probă gratuită (doar când SITESUPPLY_SIGNUP=true). */
+#[Layout('layouts.guest')]
+#[Title('Încearcă gratuit')]
+class Signup extends Component
+{
+    public string $company = '';
+
+    public string $cui = '';
+
+    public string $name = '';
+
+    public string $email = '';
+
+    public string $phone = '';
+
+    public string $password = '';
+
+    public bool $terms = false;
+
+    /** capcană pentru roboți: câmp ascuns, rămâne gol la oameni */
+    public string $website = '';
+
+    public function mount(): void
+    {
+        abort_unless(config('sitesupply.saas.signup'), 404);
+        if (Auth::check()) {
+            $this->redirect(route('dashboard'));
+        }
+    }
+
+    public function register(CreateTenant $action): void
+    {
+        abort_unless(config('sitesupply.saas.signup'), 404);
+        $key = 'signup:'.request()->ip();
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $this->addError('email', 'Prea multe încercări. Încearcă din nou peste o oră.');
+
+            return;
+        }
+        RateLimiter::hit($key, 3600);
+
+        if ($this->website !== '') {
+            abort(422);
+        }
+
+        $data = $this->validate([
+            'company' => ['required', 'string', 'max:190'],
+            'cui' => ['nullable', 'string', 'max:30'],
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'password' => ['required', 'string', 'min:8'],
+            'terms' => ['accepted'],
+        ], [
+            'email.unique' => 'Există deja un cont cu acest email. Intră în cont sau folosește „Am uitat parola”.',
+            'terms.accepted' => 'Trebuie să accepți condițiile de folosire.',
+        ], ['company' => 'denumirea firmei', 'name' => 'numele tău', 'password' => 'parola', 'phone' => 'telefonul']);
+
+        [$tenant, $user] = $action->handle(
+            ['name' => $data['company'], 'cui' => $data['cui'] ?: null, 'email' => $data['email']],
+            ['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']],
+        );
+        $days = (int) config('sitesupply.saas.trial_days', 30);
+        $tenant->forceFill(['plan' => 'trial', 'trial_ends_at' => now()->addDays($days)->endOfDay()])->save();
+        $tenant->putSetting('billing.managed', true);
+        $tenant->putSetting('billing.signup_at', now()->toDateTimeString());
+        if ($data['phone']) {
+            $user->forceFill(['phone' => $data['phone']])->save();
+        }
+
+        try {
+            Mail::to($user->email)->send(new WelcomeMail($user->name, $tenant->name, $days));
+            if ($admins = Platform::admins()) {
+                Mail::to($admins)->send(new NewSignupNotice($tenant->name, $data['cui'] ?: null, $user->name, $user->email, $data['phone'] ?: null));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        Auth::login($user);
+        session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+        session()->flash('success', 'Bine ai venit! Ai '.$days.' de zile de probă gratuită. Începe cu un șantier și furnizorii tăi.');
+        $this->redirect(route('dashboard'));
+    }
+
+    public function render()
+    {
+        return view('billing::signup', ['days' => (int) config('sitesupply.saas.trial_days', 30)]);
+    }
+}

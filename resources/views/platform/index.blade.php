@@ -15,6 +15,12 @@
                             {{ $t->name }} <span class="font-normal text-ink-muted">#{{ $t->id }}</span>
                             @if ($t->id === $myTenantId)<x-status-badge color="blue" class="ml-1">firma ta</x-status-badge>@endif
                             @unless ($t->is_active)<x-status-badge color="red" class="ml-1">suspendată</x-status-badge>@endunless
+                            @switch ($row['billing'])
+                                @case('proba')<x-status-badge color="blue" class="ml-1">probă · {{ $row['days'] }} zile</x-status-badge>@break
+                                @case('activ')<x-status-badge color="green" class="ml-1">abonament · {{ $row['days'] }} zile</x-status-badge>@break
+                                @case('expirat')<x-status-badge color="amber" class="ml-1">expirat</x-status-badge>@break
+                            @endswitch
+                            @if ($row['requested'])<x-status-badge color="brand" class="ml-1">cere abonament: {{ $row['requested'] }}</x-status-badge>@endif
                         </p>
                         <p class="text-sm text-ink-muted">
                             {{ $row['users'] }} utilizatori · {{ $row['sites'] }} șantiere · {{ $row['orders'] }} comenzi
@@ -28,6 +34,16 @@
                                 @csrf
                                 <x-button type="submit" size="sm" icon="arrow-right">Intră</x-button>
                             </form>
+                        @endif
+                        @if ($row['billing'] !== 'negestionat')
+                            <div x-data="{ open: false }" class="relative">
+                                <x-button size="sm" variant="secondary" x-on:click="open = !open">Abonament</x-button>
+                                <div x-show="open" x-cloak x-on:click.outside="open = false" class="absolute right-0 z-30 mt-2 w-60 rounded-xl border border-line bg-white p-1 shadow-lg">
+                                    <button type="button" wire:click="activate({{ $t->id }}, 1)" x-on:click="open = false" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-50">Plată primită: +1 lună</button>
+                                    <button type="button" wire:click="activate({{ $t->id }}, 12)" x-on:click="open = false" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-50">Plată primită: +12 luni</button>
+                                    <button type="button" wire:click="extendTrial({{ $t->id }}, 14)" x-on:click="open = false" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-50">Prelungește proba cu 14 zile</button>
+                                </div>
+                            </div>
                         @endif
                         @if ($t->id !== $myTenantId)
                             <x-button size="sm" variant="ghost" wire:click="toggleActive({{ $t->id }})"

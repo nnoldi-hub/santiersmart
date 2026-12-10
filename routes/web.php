@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Route;
 | și se încarcă automat prin ModuleServiceProvider.
 */
 
-Route::get('/', fn () => redirect()->route(Auth::check() ? 'dashboard' : 'login'));
+// RedirectResponse direct: redirect() poate fi înlocuit de Livewire în aceeași cerere
+Route::get('/', fn () => new \Illuminate\Http\RedirectResponse(route(Auth::check() ? 'dashboard' : (config('sitesupply.saas.signup') ? 'landing' : 'login'))));
 
 // Galeria design system-ului (doar administratori)
 Route::view('/ui', 'ui.index')->middleware(['auth', 'can:manage-company'])->name('ui');

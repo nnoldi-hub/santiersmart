@@ -96,6 +96,14 @@
                     <x-button type="submit" size="sm" variant="secondary" class="shrink-0">Înapoi la platformă</x-button>
                 </form>
             @endif
+            @php $billingStatus = \App\Modules\Billing\Support\Billing::status($tenant); @endphp
+            @if ($billingStatus === 'proba' && ! request()->routeIs('subscription.*'))
+                @php $trialDays = \App\Modules\Billing\Support\Billing::daysLeft($tenant); @endphp
+                <div class="mb-4 flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 sm:flex-row sm:items-center sm:justify-between">
+                    <span>Perioadă de probă: mai ai <strong>{{ $trialDays }} {{ $trialDays === 1 ? 'zi' : 'zile' }}</strong>.</span>
+                    @can('manage-company')<a href="{{ route('subscription.index') }}" wire:navigate class="font-medium underline">Vezi abonamentul</a>@endcan
+                </div>
+            @endif
             {{ $slot }}
         </div>
     </main>
