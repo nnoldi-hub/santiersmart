@@ -7,6 +7,9 @@ return [
     'saas' => [
         'signup' => (bool) env('SITESUPPLY_SIGNUP', false),
         'trial_days' => (int) env('SITESUPPLY_TRIAL_DAYS', 30),
+        // Program de lansare: totul gratuit, fără prețuri, fără cerere de abonament și fără blocare la final.
+        // Se oprește (false) abia când se pot emite facturi; atunci revin prețurile și pagina de abonament.
+        'launch' => (bool) env('SITESUPPLY_LAUNCH', false),
         // planurile afișate pe pagina de prezentare; prețul gol = „la cerere”
         'plans' => [
             ['name' => 'Start', 'price' => env('SITESUPPLY_PRICE_START'), 'for' => 'o echipă mică: până la 3 utilizatori, șantiere nelimitate'],

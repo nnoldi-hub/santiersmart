@@ -1,6 +1,10 @@
 <div>
-    <h1 class="text-xl font-semibold text-ink">Încearcă gratuit {{ $days }} de zile</h1>
-    <p class="mt-1 text-sm text-ink-muted">Fără card. Toate funcțiile. Datele rămân ale tale.</p>
+    <h1 class="text-xl font-semibold text-ink">Încearcă gratuit {{ $period }}</h1>
+    @if ($launch)
+        <p class="mt-1 text-sm text-ink-muted">Program de lansare: toate funcțiile, fără card, fără factură, fără obligații. Datele rămân ale tale.</p>
+    @else
+        <p class="mt-1 text-sm text-ink-muted">Fără card. Toate funcțiile. Datele rămân ale tale.</p>
+    @endif
 
     <form wire:submit="register" class="mt-6 space-y-4">
         <x-input label="Denumirea firmei" wire:model="company" autocomplete="organization" required />

@@ -5,6 +5,7 @@ namespace App\Modules\Billing\Livewire;
 use App\Models\User;
 use App\Modules\Billing\Mail\NewSignupNotice;
 use App\Modules\Billing\Mail\WelcomeMail;
+use App\Modules\Billing\Support\Billing;
 use App\Modules\Tenancy\Actions\CreateTenant;
 use App\Shared\Platform\Platform;
 use Illuminate\Support\Facades\Auth;
@@ -86,7 +87,7 @@ class Signup extends Component
         }
 
         try {
-            Mail::to($user->email)->send(new WelcomeMail($user->name, $tenant->name, $days));
+            Mail::to($user->email)->send(new WelcomeMail($user->name, $tenant->name, $days, $tenant->trial_ends_at->format('d.m.Y'), Billing::launch()));
             if ($admins = Platform::admins()) {
                 Mail::to($admins)->send(new NewSignupNotice($tenant->name, $data['cui'] ?: null, $user->name, $user->email, $data['phone'] ?: null));
             }
@@ -97,12 +98,14 @@ class Signup extends Component
         Auth::login($user);
         session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
-        session()->flash('success', 'Bine ai venit! Ai '.$days.' de zile de probă gratuită. Începe cu un șantier și furnizorii tăi.');
+        session()->flash('success', Billing::launch()
+            ? 'Bine ai venit! Folosești gratuit toate funcțiile până pe '.$tenant->trial_ends_at->format('d.m.Y').'. Începe cu un șantier și furnizorii tăi.'
+            : 'Bine ai venit! Ai '.Billing::periodLabel($days).' de probă gratuită. Începe cu un șantier și furnizorii tăi.');
         $this->redirect(route('dashboard'));
     }
 
     public function render()
     {
-        return view('billing::signup', ['days' => (int) config('sitesupply.saas.trial_days', 30)]);
+        return view('billing::signup', ['period' => Billing::periodLabel(), 'launch' => Billing::launch()]);
     }
 }

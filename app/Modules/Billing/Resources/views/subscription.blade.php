@@ -1,6 +1,28 @@
 <div>
     <x-page-header title="Abonament" :subtitle="$tenant->name" />
 
+    @if ($launch)
+        <x-card class="mb-5 border-blue-200 bg-blue-50/50">
+            @if ($status === 'activ')
+                <p class="text-sm text-blue-900">Abonament activ până pe <strong>{{ $paidUntil->format('d.m.Y') }}</strong>.</p>
+            @elseif ($status === 'proba')
+                <p class="text-sm text-blue-900">Ești în <strong>programul de lansare</strong>: folosești gratuit toate funcțiile până pe <strong>{{ $tenant->trial_ends_at->format('d.m.Y') }}</strong> (încă {{ $days }} {{ $days === 1 ? 'zi' : 'zile' }}).</p>
+            @else
+                <p class="text-sm text-blue-900">Perioada gratuită din <strong>programul de lansare</strong> s-a încheiat pe {{ $tenant->trial_ends_at?->format('d.m.Y') }}, dar contul rămâne deschis cu toate funcțiile până te contactăm.</p>
+            @endif
+        </x-card>
+        <x-card title="Ce înseamnă programul de lansare">
+            <ul class="list-disc space-y-2 pl-5 text-sm text-ink-muted">
+                <li><strong class="text-ink">Nu ai nimic de plătit.</strong> Nu cerem card, nu emitem facturi și nu se plătește nimic automat.</li>
+                <li>Ai acces la toate funcțiile, fără limită de utilizatori sau șantiere.</li>
+                <li>Înainte de finalul perioadei gratuite te anunțăm pe email ce urmează. Decizi atunci dacă rămâi; dacă nu, contul nu se transformă singur în abonament plătit.</li>
+                <li>Datele firmei rămân ale tale.</li>
+            </ul>
+            @if ($contact)
+                <p class="mt-4 text-sm text-ink-muted">Întrebări sau păreri: <a href="mailto:{{ $contact }}" class="font-medium text-brand-700 hover:underline">{{ $contact }}</a></p>
+            @endif
+        </x-card>
+    @else
     @if ($status === 'proba')
         <x-card class="mb-5 border-blue-200 bg-blue-50/50">
             <p class="text-sm text-blue-900">Ești în perioada de probă gratuită: mai ai <strong>{{ $days }} {{ $days === 1 ? 'zi' : 'zile' }}</strong> (până pe {{ $tenant->trial_ends_at->format('d.m.Y') }}).</p>
@@ -46,4 +68,5 @@
             </x-card>
         @endcan
     </div>
+    @endif
 </div>

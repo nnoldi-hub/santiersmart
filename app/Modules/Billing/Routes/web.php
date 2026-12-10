@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/prezentare', function () {
     abort_unless(config('sitesupply.saas.signup'), 404);
 
-    return view('billing::landing');
+    return view('billing::landing', ['period' => \App\Modules\Billing\Support\Billing::periodLabel(), 'launch' => \App\Modules\Billing\Support\Billing::launch()]);
 })->name('landing');
 
 Route::middleware('guest')->get('/inregistrare', Livewire\Signup::class)->name('signup');

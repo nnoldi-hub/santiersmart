@@ -34,6 +34,7 @@ class Subscription extends Component
     public function request(): void
     {
         $this->authorize('manage-company');
+        abort_if(Billing::launch(), 404);   // în lansare nu se cere abonament
         $this->validate([
             'plan' => ['required', 'string', 'max:60'],
             'period' => ['required', 'in:lunar,anual'],
@@ -67,6 +68,7 @@ class Subscription extends Component
             'plans' => config('sitesupply.saas.plans', []),
             'requestedAt' => $tenant->setting('billing.requested_at'),
             'contact' => config('sitesupply.saas.contact_email'),
+            'launch' => Billing::launch(),
         ]);
     }
 }

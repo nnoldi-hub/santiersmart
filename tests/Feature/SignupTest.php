@@ -120,4 +120,40 @@ class SignupTest extends TestCase
         $this->get(route('orders.index'))->assertOk();
         $this->get(route('subscription.index'))->assertNotFound();
     }
+
+    public function test_launch_program_is_free_without_prices_or_blocking(): void
+    {
+        config(['sitesupply.saas.signup' => true, 'sitesupply.saas.launch' => true, 'sitesupply.saas.trial_days' => 180,
+            'sitesupply.saas.plans.0.price' => 99]);
+
+        $this->get(route('landing'))->assertOk()
+            ->assertSee('Încearcă gratuit 6 luni')->assertSee('Gratuit 6 luni')->assertSee('fără factură')
+            ->assertDontSee('Prețuri simple')->assertDontSee('/ lună');
+        $this->get(route('signup'))->assertOk()->assertSee('Încearcă gratuit 6 luni')->assertSee('Program de lansare');
+
+        $user = $this->signup();
+        $tenant = Tenant::query()->findOrFail($user->tenant_id);
+        $this->assertSame(180, Billing::daysLeft($tenant));
+        Mail::assertSent(WelcomeMail::class, fn ($m) => $m->launch && $m->until === $tenant->trial_ends_at->format('d.m.Y'));
+
+        $this->actingAsTenantUser($user);
+        $this->get(route('dashboard'))->assertOk()->assertSee('Program de lansare')->assertDontSee('Perioadă de probă');
+        $this->get(route('subscription.index'))->assertOk()->assertSee('Nu ai nimic de plătit')->assertDontSee('Cere abonamentul')->assertDontSee('/ lună');
+
+        // la final contul NU se blochează cât timp suntem în lansare
+        $this->travel(181)->days();
+        $this->assertSame('expirat', Billing::status($tenant->fresh()));
+        $this->assertFalse(Billing::blocked($tenant->fresh()));
+        $this->get(route('orders.index'))->assertOk();
+        $this->get(route('subscription.index'))->assertOk()->assertSee('contul rămâne deschis');
+    }
+
+    public function test_free_period_is_described_in_words(): void
+    {
+        $this->assertSame('6 luni', Billing::periodLabel(180));
+        $this->assertSame('un an', Billing::periodLabel(360));
+        $this->assertSame('30 de zile', Billing::periodLabel(30));
+        $this->assertSame('14 zile', Billing::periodLabel(14));
+        $this->assertSame('o zi', Billing::periodLabel(1));
+    }
 }

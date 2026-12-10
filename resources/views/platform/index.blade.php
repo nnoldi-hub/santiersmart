@@ -16,9 +16,9 @@
                             @if ($t->id === $myTenantId)<x-status-badge color="blue" class="ml-1">firma ta</x-status-badge>@endif
                             @unless ($t->is_active)<x-status-badge color="red" class="ml-1">suspendată</x-status-badge>@endunless
                             @switch ($row['billing'])
-                                @case('proba')<x-status-badge color="blue" class="ml-1">probă · {{ $row['days'] }} zile</x-status-badge>@break
+                                @case('proba')<x-status-badge color="blue" class="ml-1">{{ \App\Modules\Billing\Support\Billing::launch() ? 'lansare' : 'probă' }} · {{ $row['days'] }} zile</x-status-badge>@break
                                 @case('activ')<x-status-badge color="green" class="ml-1">abonament · {{ $row['days'] }} zile</x-status-badge>@break
-                                @case('expirat')<x-status-badge color="amber" class="ml-1">expirat</x-status-badge>@break
+                                @case('expirat')<x-status-badge color="amber" class="ml-1">{{ \App\Modules\Billing\Support\Billing::launch() ? 'gratuit încheiat (nu e blocată)' : 'expirat' }}</x-status-badge>@break
                             @endswitch
                             @if ($row['requested'])<x-status-badge color="brand" class="ml-1">cere abonament: {{ $row['requested'] }}</x-status-badge>@endif
                         </p>

@@ -100,8 +100,13 @@
             @if ($billingStatus === 'proba' && ! request()->routeIs('subscription.*'))
                 @php $trialDays = \App\Modules\Billing\Support\Billing::daysLeft($tenant); @endphp
                 <div class="mb-4 flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 sm:flex-row sm:items-center sm:justify-between">
-                    <span>Perioadă de probă: mai ai <strong>{{ $trialDays }} {{ $trialDays === 1 ? 'zi' : 'zile' }}</strong>.</span>
-                    @can('manage-company')<a href="{{ route('subscription.index') }}" wire:navigate class="font-medium underline">Vezi abonamentul</a>@endcan
+                    @if (\App\Modules\Billing\Support\Billing::launch())
+                        <span>Program de lansare: folosești gratuit toate funcțiile până pe <strong>{{ $tenant->trial_ends_at->format('d.m.Y') }}</strong>. Nu ai nimic de plătit.</span>
+                        @can('manage-company')<a href="{{ route('subscription.index') }}" wire:navigate class="font-medium underline">Detalii</a>@endcan
+                    @else
+                        <span>Perioadă de probă: mai ai <strong>{{ $trialDays }} {{ $trialDays === 1 ? 'zi' : 'zile' }}</strong>.</span>
+                        @can('manage-company')<a href="{{ route('subscription.index') }}" wire:navigate class="font-medium underline">Vezi abonamentul</a>@endcan
+                    @endif
                 </div>
             @endif
             {{ $slot }}
