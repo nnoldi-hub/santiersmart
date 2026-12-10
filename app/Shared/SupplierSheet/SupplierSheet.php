@@ -71,6 +71,7 @@ class SupplierSheet
 
         $last = $this->table($sheet, 6, $header, $rows, fillFrom: 'H');
 
+        $sheet->getStyle('J7:J'.$last)->getNumberFormat()->setFormatCode('0');
         for ($r = 7; $r <= $last; $r++) {
             $sheet->getCell("H$r")->getDataValidation()
                 ->setType(DataValidation::TYPE_LIST)->setFormula1('"DA,NU"')->setShowDropDown(true)->setAllowBlank(true);
@@ -188,8 +189,17 @@ class SupplierSheet
 
         ExcelExport::styleTable($sheet, $headerRow, count($header), $last, autoFilter: false);
         $sheet->getStyle("{$fillFrom}{$first}:K{$last}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::FILL);
+
+        // lățimi fixe (titlul și instrucțiunile de sus nu mai lățesc coloana „Nr.”); antetul pe două rânduri
+        $widths = ['A' => 6, 'B' => 5, 'C' => 12, 'D' => 42, 'E' => 12, 'F' => 7, 'G' => 13, 'H' => 13, 'I' => 15, 'J' => 16, 'K' => 32];
+        foreach ($widths as $column => $width) {
+            $sheet->getColumnDimension($column)->setAutoSize(false)->setWidth($width);
+        }
         $sheet->getColumnDimension('A')->setVisible(false);
-        $sheet->getColumnDimension('D')->setAutoSize(false)->setWidth(42);
+        $sheet->getStyle("A{$headerRow}:K{$headerRow}")->getAlignment()->setWrapText(true)->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getRowDimension($headerRow)->setRowHeight(32);
+        $sheet->getStyle("B{$first}:B{$last}")->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("J{$first}:J{$last}")->getNumberFormat()->setFormatCode('dd.mm.yyyy');
         $sheet->freezePane('A'.$first);
 
         return $last;
