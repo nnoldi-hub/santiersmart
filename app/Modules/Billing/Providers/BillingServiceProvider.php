@@ -13,6 +13,10 @@ class BillingServiceProvider extends ModuleServiceProvider
         'billing.subscription' => \App\Modules\Billing\Livewire\Subscription::class,
     ];
 
+    protected array $commands = [
+        \App\Modules\Billing\Console\LaunchNoticeCommand::class,
+    ];
+
     protected function moduleName(): string
     {
         return 'billing';
@@ -27,5 +31,10 @@ class BillingServiceProvider extends ModuleServiceProvider
     {
         // după SetCurrentTenant (pus în grupul „web” de SharedServiceProvider)
         $this->app->make(Router::class)->pushMiddlewareToGroup('web', EnsureSubscriptionActive::class);
+
+        // anunțul de final al perioadei gratuite (programul de lansare); nu face nimic dacă lansarea e oprită
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+            $schedule->command('sitesupply:anunt-lansare')->dailyAt('09:15')->timezone('Europe/Bucharest')->withoutOverlapping();
+        });
     }
 }

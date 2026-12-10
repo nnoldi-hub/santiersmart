@@ -17,6 +17,9 @@ return [
         ],
         'contact_email' => env('SITESUPPLY_CONTACT_EMAIL', env('MAIL_FROM_ADDRESS')),
         'contact_phone' => env('SITESUPPLY_CONTACT_PHONE'),
+        // Cine furnizează serviciul (apare în Termeni și Confidențialitate): nume persoană sau firmă + date de identificare
+        'operator' => env('SITESUPPLY_OPERATOR'),
+        'operator_details' => env('SITESUPPLY_OPERATOR_DETAILS'),
     ],
 
     // Administratorii aplicației (pagina „Platformă”, peste toate firmele): emailuri separate prin virgulă.

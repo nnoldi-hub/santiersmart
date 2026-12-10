@@ -80,6 +80,23 @@ class Products extends Component
         $this->resetPage();
     }
 
+    /** Catalogul de pornire (materiale uzuale) – pentru firmele noi. */
+    public function installStarter(): void
+    {
+        $this->authorize('manage-orders');
+        $added = \App\Modules\Catalog\Support\StarterCatalog::install();
+        app(CurrentTenant::class)->get()?->putSetting('catalog.starter_at', now()->toDateTimeString());
+        $this->resetPage();
+        $this->dispatch('toast', type: 'success', message: $added > 0
+            ? 'Am adăugat '.$added.' materiale uzuale. Le poți modifica sau șterge oricând.'
+            : 'Materialele din catalogul de bază există deja.');
+    }
+
+    public function dismissStarter(): void
+    {
+        app(CurrentTenant::class)->get()?->putSetting('catalog.starter_at', 'refuzat');
+    }
+
     public function create(): void
     {
         $this->resetForm();
@@ -209,6 +226,10 @@ class Products extends Component
             'priceHistory' => $this->showForm && $this->editingId ? app(\App\Modules\Catalog\Support\PriceHistory::class)->history($this->editingId, 10) : collect(),
             'categories' => Product::query()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category'),
             'total' => Product::query()->count(),
+            // oferta apare doar la firmele noi (catalog gol) sau înscrise singure care n-au ales încă
+            'offerStarter' => ($tenant = app(CurrentTenant::class)->get()) && ! $tenant->setting('catalog.starter_at')
+                && (Product::withTrashed()->count() === 0 || \App\Modules\Billing\Support\Billing::managed($tenant)),
+            'starterCount' => \App\Modules\Catalog\Support\StarterCatalog::count(),
         ]);
     }
 }

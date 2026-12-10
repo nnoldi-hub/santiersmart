@@ -15,8 +15,12 @@
         <x-input label="Parolă (min. 8 caractere)" type="password" wire:model="password" autocomplete="new-password" required />
         <div class="hidden" aria-hidden="true"><input type="text" wire:model="website" tabindex="-1" autocomplete="off"></div>
         <label class="flex items-start gap-2 text-sm text-ink-muted">
+            <input type="checkbox" wire:model="starterCatalog" class="mt-0.5 size-4 rounded border-gray-300 text-brand-600">
+            <span>Pornesc cu catalogul de bază: {{ $starterCount }} materiale uzuale, pe categorii (le pot modifica sau șterge oricând).</span>
+        </label>
+        <label class="flex items-start gap-2 text-sm text-ink-muted">
             <input type="checkbox" wire:model="terms" class="mt-0.5 size-4 rounded border-gray-300 text-brand-600">
-            <span>Accept condițiile de folosire și prelucrarea datelor contului pentru furnizarea serviciului.</span>
+            <span>Am citit și accept <a href="{{ route('legal.terms') }}" target="_blank" class="font-medium text-brand-700 underline">Termenii de utilizare</a> și <a href="{{ route('legal.privacy') }}" target="_blank" class="font-medium text-brand-700 underline">Politica de confidențialitate</a>.</span>
         </label>
         @error('terms') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
         <x-button type="submit" class="w-full" wire:loading.attr="disabled">

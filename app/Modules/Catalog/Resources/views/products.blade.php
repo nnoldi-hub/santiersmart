@@ -15,6 +15,21 @@
         </x-slot:actions>
     </x-page-header>
 
+    @if ($offerStarter)
+        <x-card class="mb-5 border-brand-200 bg-brand-50/40">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="font-medium text-ink">Pornești cu catalogul de bază?</p>
+                    <p class="text-sm text-ink-muted">{{ $starterCount }} materiale uzuale (ciment, BCA, oțel-beton, polistiren, gips-carton, țevi, cabluri…), pe categorii, cu unități de măsură. Fără prețuri; le modifici sau ștergi oricând.</p>
+                </div>
+                <div class="flex shrink-0 gap-2">
+                    <x-button variant="secondary" size="sm" wire:click="dismissStarter">Nu, mulțumesc</x-button>
+                    <x-button size="sm" icon="plus" wire:click="installStarter" wire:loading.attr="disabled">Adaugă materialele</x-button>
+                </div>
+            </div>
+        </x-card>
+    @endif
+
     <x-data-table :empty="$products->isEmpty()" :paginator="$products" empty-title="Niciun material găsit" empty-text="Schimbă căutarea sau filtrele, adaugă un material sau importă lista din Excel.">
         <x-slot:toolbar>
             <div class="relative flex-1">

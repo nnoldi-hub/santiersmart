@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureSubscriptionActive
 {
-    private const ALLOWED = ['subscription.*', 'logout', 'profile', 'help', 'platform.*', 'login', 'landing', 'signup'];
+    private const ALLOWED = ['subscription.*', 'logout', 'profile', 'help', 'platform.*', 'login', 'landing', 'signup', 'legal.*'];
 
     public function handle(Request $request, Closure $next): Response
     {

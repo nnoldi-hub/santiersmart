@@ -35,6 +35,8 @@ class Signup extends Component
 
     public bool $terms = false;
 
+    public bool $starterCatalog = true;
+
     /** capcană pentru roboți: câmp ascuns, rămâne gol la oameni */
     public string $website = '';
 
@@ -71,7 +73,7 @@ class Signup extends Component
             'terms' => ['accepted'],
         ], [
             'email.unique' => 'Există deja un cont cu acest email. Intră în cont sau folosește „Am uitat parola”.',
-            'terms.accepted' => 'Trebuie să accepți condițiile de folosire.',
+            'terms.accepted' => 'Trebuie să accepți Termenii de utilizare și Politica de confidențialitate.',
         ], ['company' => 'denumirea firmei', 'name' => 'numele tău', 'password' => 'parola', 'phone' => 'telefonul']);
 
         [$tenant, $user] = $action->handle(
@@ -82,6 +84,13 @@ class Signup extends Component
         $tenant->forceFill(['plan' => 'trial', 'trial_ends_at' => now()->addDays($days)->endOfDay()])->save();
         $tenant->putSetting('billing.managed', true);
         $tenant->putSetting('billing.signup_at', now()->toDateTimeString());
+        $tenant->putSetting('legal.accepted_at', now()->toDateTimeString());
+        $tenant->putSetting('legal.version', \App\Modules\Billing\Support\Legal::VERSION);
+        $tenant->putSetting('legal.accepted_by', $data['email']);
+        if ($this->starterCatalog) {
+            app(\App\Shared\Tenancy\CurrentTenant::class)->runAs($tenant, fn () => \App\Modules\Catalog\Support\StarterCatalog::install());
+            $tenant->putSetting('catalog.starter_at', now()->toDateTimeString());
+        }
         if ($data['phone']) {
             $user->forceFill(['phone' => $data['phone']])->save();
         }
@@ -106,6 +115,6 @@ class Signup extends Component
 
     public function render()
     {
-        return view('billing::signup', ['period' => Billing::periodLabel(), 'launch' => Billing::launch()]);
+        return view('billing::signup', ['period' => Billing::periodLabel(), 'launch' => Billing::launch(), 'starterCount' => \App\Modules\Catalog\Support\StarterCatalog::count()]);
     }
 }

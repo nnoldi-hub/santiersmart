@@ -86,6 +86,8 @@
 
     <footer class="border-t border-line py-8 text-center text-sm text-ink-muted">
         © {{ date('Y') }} {{ config('app.name') }}
+        · <a href="{{ route('legal.terms') }}" class="hover:underline">Termeni</a>
+        · <a href="{{ route('legal.privacy') }}" class="hover:underline">Confidențialitate</a>
         @if (config('sitesupply.saas.contact_email')) · <a href="mailto:{{ config('sitesupply.saas.contact_email') }}" class="hover:underline">{{ config('sitesupply.saas.contact_email') }}</a>@endif
         @if (config('sitesupply.saas.contact_phone')) · {{ config('sitesupply.saas.contact_phone') }}@endif
     </footer>

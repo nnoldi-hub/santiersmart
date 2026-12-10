@@ -31,5 +31,9 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="SITESUPPLY_SIGNUP" value="false"/>
+        <env name="SITESUPPLY_LAUNCH" value="false"/>
+        <env name="SITESUPPLY_TRIAL_DAYS" value="30"/>
+        <env name="SITESUPPLY_OPERATOR" value=""/>
+        <env name="SITESUPPLY_OPERATOR_DETAILS" value=""/>
     </php>
 </phpunit>
