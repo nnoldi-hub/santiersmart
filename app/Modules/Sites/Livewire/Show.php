@@ -205,6 +205,36 @@ class Show extends Component
             ->where('to_order', '>', 0)->pluck('key')->all();
     }
 
+    /** Modulul „oferte”: cerere de ofertă cu materialele bifate (cantitatea de comandat). */
+    public function quoteSelected(): void
+    {
+        abort_unless(\App\Shared\Support\Features::enabled('oferte'), 404);
+        $this->authorize('manage-orders');
+        $site = $this->findSite($this->siteId);
+
+        $rows = app(SiteMaterialSummary::class)->forSite($site)
+            ->whereIn('key', $this->selected)
+            ->where('to_order', '>', 0);
+
+        if ($rows->isEmpty()) {
+            $this->dispatch('toast', type: 'error', message: 'Bifează cel puțin un material cu cantitate de comandat.');
+
+            return;
+        }
+
+        session()->put('quote_prefill', [
+            'site_id' => $site->id,
+            'lines' => $rows->map(fn ($r) => [
+                'product_id' => $r['product_id'],
+                'quantity' => $r['to_order'],
+                'unit' => $r['unit']->value,
+                'needed_by' => $r['required_by']?->toDateString(),
+            ])->values()->all(),
+        ]);
+
+        $this->redirect(route('quotes.create', ['din_necesar' => 1]), navigate: true);
+    }
+
     /** Deschide formularul de comandă precompletat cu ce e de comandat la materialele bifate. */
     public function orderSelected(): void
     {

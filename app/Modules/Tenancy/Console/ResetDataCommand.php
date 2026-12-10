@@ -26,6 +26,10 @@ class ResetDataCommand extends Command
 
     /** Ordinea contează: întâi liniile, apoi documentele. */
     private const WORK_TABLES = [
+        'quote_responses' => 'răspunsuri la cereri de ofertă',
+        'quote_invitations' => 'furnizori invitați la ofertă',
+        'quote_request_lines' => 'linii din cererile de ofertă',
+        'quote_requests' => 'cereri de ofertă',
         'inbox_items' => 'documente primite pe email',
         'stock_movements' => 'mișcări de stoc (consum, mutări, retur, inventar)',
         'tool_assignments' => 'scule date în folosință',

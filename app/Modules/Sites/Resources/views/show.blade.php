@@ -77,8 +77,11 @@
                                 Bifează materialele de comandat și creează comanda direct din necesar.
                             @endif
                         </span>
-                        <div class="flex gap-2">
+                        <div class="flex flex-wrap gap-2">
                             <x-button variant="ghost" size="sm" wire:click="selectAllToOrder">Bifează tot ce e de comandat</x-button>
+                            @if (\App\Shared\Support\Features::enabled('oferte'))
+                                <x-button size="sm" variant="secondary" icon="clipboard" wire:click="quoteSelected" :disabled="count($selected) === 0">Solicită ofertă</x-button>
+                            @endif
                             <x-button size="sm" icon="plus" wire:click="orderSelected" :disabled="count($selected) === 0">Comandă selecția</x-button>
                         </div>
                     </div>

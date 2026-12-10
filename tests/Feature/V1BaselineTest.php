@@ -31,7 +31,7 @@ class V1BaselineTest extends TestCase
     private const V1_QUICK = ['Recepție din poză', 'Import comandă Excel', 'Comandă nouă', 'Recepție manuală', 'Factură XML', 'Inbox', 'Planificare'];
 
     /** Rutele modulelor opționale: 404 cât timp modulul e oprit. */
-    private const MODULE_ROUTES = ['stoc' => 'stock.index', 'scule' => 'tools.index'];
+    private const MODULE_ROUTES = ['stoc' => 'stock.index', 'scule' => 'tools.index', 'oferte' => 'quotes.index'];
 
     private User $admin;
 

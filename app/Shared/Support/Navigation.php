@@ -18,6 +18,7 @@ final class Navigation
             ['label' => 'Planificare', 'icon' => 'calendar', 'route' => 'planning.index', 'active' => 'planning.*', 'mobile' => false],
             ['label' => 'Șantiere', 'icon' => 'building', 'route' => 'sites.index', 'active' => 'sites.*', 'mobile' => true],
             ['label' => 'Comenzi', 'icon' => 'document', 'route' => 'orders.index', 'active' => 'orders.*', 'mobile' => true],
+            Features::enabled('oferte') && $user->can('manage-orders') ? ['label' => 'Oferte', 'icon' => 'clipboard', 'route' => 'quotes.index', 'active' => 'quotes.*', 'mobile' => false] : null,
             ['label' => 'Recepții', 'icon' => 'truck', 'route' => 'deliveries.index', 'active' => 'deliveries.*', 'mobile' => true],
             $user->can('manage-orders') ? ['label' => 'Inbox', 'icon' => 'inbox', 'route' => 'inbox.index', 'active' => 'inbox.*', 'mobile' => false] : null,
             $user->can('view-reports') ? ['label' => 'Rapoarte', 'icon' => 'chart', 'route' => 'reports.index', 'active' => 'reports.*', 'mobile' => false] : null,

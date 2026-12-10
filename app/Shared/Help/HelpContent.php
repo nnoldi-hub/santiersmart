@@ -295,6 +295,42 @@ final class HelpContent
                 ],
             ],
             [
+                'key' => 'oferte',
+                'title' => 'Cereri de ofertă (modul opțional)',
+                'icon' => 'clipboard',
+                'articles' => [
+                    [
+                        'title' => 'Cer prețuri la mai mulți furnizori',
+                        'steps' => [
+                            'Modulul se pornește din Setări firmă → Module → „Cereri de ofertă”.',
+                            'Pe șantier, tab-ul de materiale: bifezi ce e de comandat → „Solicită ofertă” (sau Oferte → „Cerere nouă”).',
+                            'Verifici cantitățile, termenul de răspuns, un mesaj opțional și bifezi furnizorii (emailul se completează din fișa lor).',
+                            '„Trimite cererea”: fiecare furnizor primește pe email un link doar al lui, fără cont.',
+                            'Furnizorul completează prețul (fără TVA) și termenul pe fiecare linie, transportul și valabilitatea; poate reveni să modifice cât timp cererea e deschisă.',
+                        ],
+                        'tips' => [
+                            'La fiecare ofertă primită vine atenționare la clopoțel.',
+                            'Furnizor fără email: „Copiază linkul” din pagina cererii și trimite-l pe WhatsApp sau SMS.',
+                            '„Reamintește” retrimite emailul celor care n-au răspuns.',
+                        ],
+                        'route' => 'quotes.index',
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
+                    [
+                        'title' => 'Compar ofertele și fac comenzile',
+                        'steps' => [
+                            'În pagina cererii, tabelul are câte o coloană pe furnizor: verde = cel mai mic preț pe linie, „cel mai rapid” = cel mai scurt termen; jos, totalul cu transport.',
+                            'Alegi câștigătorul pe fiecare linie, sau „Cel mai ieftin pe fiecare linie”, sau „Tot de la el” sub un furnizor.',
+                            '„Acceptă și creează comenzile”: câte o comandă (ciornă) pe fiecare furnizor ales, cu prețurile din ofertă.',
+                            'Verifici ciornele și le trimiți cu „Trimite furnizorului”, ca de obicei.',
+                        ],
+                        'tips' => ['Bifa „email de mulțumire” anunță politicos furnizorii care au ofertat dar n-au câștigat nimic.'],
+                        'route' => 'quotes.index',
+                        'roles' => ['admin', 'aprovizionare'],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'inbox',
                 'title' => 'Inbox automat (documente pe email)',
                 'icon' => 'inbox',
