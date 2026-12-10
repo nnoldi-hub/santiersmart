@@ -54,6 +54,10 @@
                                 <span class="text-sm font-medium">Importă din Excel</span>
                                 <span class="text-xs text-ink-muted">fișierul primit de la furnizor</span>
                             </a>
+                            <a href="{{ route('replies.create', ['comanda' => $order->id]) }}" wire:navigate class="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-gray-50">
+                                <span class="text-sm font-medium">Lipește răspunsul scris</span>
+                                <span class="text-xs text-ink-muted">email / WhatsApp – citit automat, verifici și aplici</span>
+                            </a>
                         </div>
                     </div>
                     <x-button variant="secondary" icon="pencil" :href="route('orders.edit', $order->id)" wire:navigate class="flex-1 sm:flex-none">Editează</x-button>
@@ -76,6 +80,13 @@
             @endcan
         </div>
     </div>
+
+    @foreach ($pendingReplies as $pr)
+        <a href="{{ route('replies.show', $pr->id) }}" wire:navigate class="mb-4 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 hover:bg-blue-100">
+            <x-icon name="envelope" class="mt-0.5 size-5 shrink-0" />
+            <span><strong>Răspuns de la furnizor de verificat</strong> ({{ $pr->created_at->format('d.m H:i') }})@if (! empty($pr->proposal['summary'])): {{ $pr->proposal['summary'] }}@endif – deschide, verifică și aplică.</span>
+        </a>
+    @endforeach
 
     @if ($order->status === OrderStatus::Draft)
         <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

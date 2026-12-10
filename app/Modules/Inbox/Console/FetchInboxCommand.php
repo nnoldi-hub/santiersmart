@@ -28,7 +28,7 @@ class FetchInboxCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info("Emailuri noi: {$stats['messages']} · fișiere: {$stats['files']} · preluate automat: {$stats['automatic']}");
+        $this->info("Emailuri noi: {$stats['messages']} · fișiere: {$stats['files']} · preluate automat: {$stats['automatic']} · răspunsuri citite: {$stats['replies']}");
 
         return self::SUCCESS;
     }

@@ -10,6 +10,8 @@ class InboxServiceProvider extends ModuleServiceProvider
 {
     protected array $livewire = [
         'inbox.index' => \App\Modules\Inbox\Livewire\Index::class,
+        'inbox.reply-paste' => \App\Modules\Inbox\Livewire\ReplyPaste::class,
+        'inbox.reply-review' => \App\Modules\Inbox\Livewire\ReplyReview::class,
     ];
 
     protected array $commands = [

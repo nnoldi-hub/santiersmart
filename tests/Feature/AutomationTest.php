@@ -133,9 +133,10 @@ class AutomationTest extends TestCase
             ]),
         ]));
 
+        config(['sitesupply.ocr.claude.key' => '']);   // fără citire AI: Excel-ul rămâne pentru import manual
         $stats = app(ProcessInbox::class)->handle();
 
-        $this->assertSame(['messages' => 1, 'files' => 2, 'automatic' => 1], $stats);
+        $this->assertSame(['messages' => 1, 'files' => 2, 'automatic' => 1, 'replies' => 0], $stats);
         $aviz = InboxItem::where('kind', 'aviz')->sole();
         $this->assertSame('procesat', $aviz->status);
         $this->assertSame($site->id, $aviz->site_id);

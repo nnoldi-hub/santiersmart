@@ -126,6 +126,8 @@ class Show extends Component
             'lastPaid' => $request->lines->pluck('product_id')->unique()
                 ->mapWithKeys(fn ($id) => [$id => app(\App\Modules\Catalog\Support\PriceHistory::class)->lastPaid((int) $id)])->all(),
             'company' => (string) app(\App\Shared\Tenancy\CurrentTenant::class)->get()?->name,
+            'pendingReplies' => \App\Modules\Inbox\Models\SupplierReply::query()->with('supplier:id,name')
+                ->whereIn('quote_invitation_id', $request->invitations->pluck('id'))->whereIn('status', ['propus', 'eroare'])->latest('id')->get(),
         ])->title('Cererea '.$request->number);
     }
 }

@@ -30,23 +30,26 @@ class ProcessInbox
         private readonly CurrentTenant $current,
     ) {}
 
-    /** @return array{messages: int, files: int, automatic: int} */
+    /** @return array{messages: int, files: int, automatic: int, replies: int} */
     public function handle(): array
     {
-        $stats = ['messages' => 0, 'files' => 0, 'automatic' => 0];
+        $stats = ['messages' => 0, 'files' => 0, 'automatic' => 0, 'replies' => 0];
         $tenantId = config('sitesupply.inbox.tenant_id');
-        $tenant = $tenantId ? Tenant::find($tenantId) : Tenant::query()->where('is_active', true)->orderBy('id')->first();
+        $default = $tenantId ? Tenant::find($tenantId) : Tenant::query()->where('is_active', true)->orderBy('id')->first();
 
-        if (! $tenant) {
+        if (! $default) {
             return $stats;
         }
 
-        $this->current->runAs($tenant, function () use (&$stats) {
-            $owner = User::query()->where('role', Role::Admin->value)->where('is_active', true)->orderBy('id')->first()
-                ?? User::query()->where('is_active', true)->orderBy('id')->first();
+        foreach ($this->reader->unread() as $message) {
+            $stats['messages']++;
+            // firma se recunoaște după numărul comenzii / cererii din subiect și expeditor (mai multe firme, o căsuță)
+            $tenant = $this->tenantFor($message) ?? $default;
 
-            foreach ($this->reader->unread() as $message) {
-                $stats['messages']++;
+            $this->current->runAs($tenant, function () use ($message, &$stats) {
+                $owner = User::query()->where('role', Role::Admin->value)->where('is_active', true)->orderBy('id')->first()
+                    ?? User::query()->where('is_active', true)->orderBy('id')->first();
+
                 $created = $this->store($message);
                 $stats['files'] += count($created);
 
@@ -56,15 +59,104 @@ class ProcessInbox
                     }
                 }
 
-                $this->reader->markSeen($message);
+                // răspuns scris liber la o comandă / cerere de ofertă → citit cu AI, propus spre aprobare
+                if ($this->replyFromText($message, $created)) {
+                    $stats['replies']++;
+                }
 
                 if ($created !== []) {
                     $this->notify($message, $created);
                 }
-            }
-        });
+            });
+
+            $this->reader->markSeen($message);
+        }
 
         return $stats;
+    }
+
+    /** Firma căreia îi aparține emailul: după numărul CMD-… / CO-… și adresa expeditorului. */
+    private function tenantFor(IncomingMessage $message): ?Tenant
+    {
+        $text = $message->subject.' '.$message->text;
+        $from = mb_strtolower((string) $message->fromEmail);
+        $candidates = collect();
+
+        if (preg_match('/CMD-\d{4}-\d{3,}/i', $text, $m)) {
+            $candidates = Order::query()->withoutGlobalScopes()->where('number', strtoupper($m[0]))
+                ->leftJoin('suppliers', 'suppliers.id', '=', 'orders.supplier_id')
+                ->get(['orders.tenant_id', 'suppliers.email as supplier_email', 'orders.emailed_to']);
+        } elseif (preg_match('/CO-\d{4}-\d{3,}/i', $text, $m) && \Illuminate\Support\Facades\Schema::hasTable('quote_requests')) {
+            $candidates = \Illuminate\Support\Facades\DB::table('quote_requests')->where('number', strtoupper($m[0]))
+                ->join('quote_invitations', 'quote_invitations.quote_request_id', '=', 'quote_requests.id')
+                ->get(['quote_requests.tenant_id', 'quote_invitations.email as supplier_email', \Illuminate\Support\Facades\DB::raw('NULL as emailed_to')]);
+        }
+
+        if ($candidates->isEmpty()) {
+            return null;
+        }
+        $match = $candidates->first(fn ($c) => $from !== '' && (mb_strtolower((string) $c->supplier_email) === $from || str_contains(mb_strtolower((string) ($c->emailed_to ?? '')), $from)));
+        $tenantId = $match->tenant_id ?? ($candidates->pluck('tenant_id')->unique()->count() === 1 ? $candidates->first()->tenant_id : null);
+
+        return $tenantId ? Tenant::query()->where('is_active', true)->find($tenantId) : null;
+    }
+
+    /** @param  array<int, InboxItem>  $created */
+    private function replyFromText(IncomingMessage $message, array $created): bool
+    {
+        // fișa noastră completată a fost deja preluată exact – nu mai e nimic de citit
+        if (collect($created)->contains(fn ($i) => $i->status === 'procesat' && str_contains((string) $i->note, 'preluat'))) {
+            return false;
+        }
+        if (\App\Modules\Inbox\Models\SupplierReply::query()->where('message_id', Str::limit($message->id, 185, ''))->exists()) {
+            return false;
+        }
+
+        $text = $message->subject.' '.$message->text;
+        $from = mb_strtolower((string) $message->fromEmail);
+        $supplier = $this->supplierFor($message->fromEmail);
+        $data = null;
+
+        if ($order = $this->orderFor($text)) {
+            if (($supplier && $supplier->id === $order->supplier_id) || ($from !== '' && str_contains(mb_strtolower((string) $order->emailed_to), $from))) {
+                $data = ['kind' => 'comanda', 'order_id' => $order->id, 'supplier_id' => $order->supplier_id];
+            }
+        } elseif (preg_match('/CO-\d{4}-\d{3,}/i', $text, $m) && \App\Shared\Support\Features::enabled('oferte')) {
+            $request = \App\Modules\Quotes\Models\QuoteRequest::query()->where('number', strtoupper($m[0]))->first();
+            $invitation = $request?->invitations()->get()->first(fn ($i) => ($supplier && $i->supplier_id === $supplier->id) || mb_strtolower((string) $i->email) === $from);
+            if ($invitation && $request->isOpen()) {
+                $data = ['kind' => 'oferta', 'quote_invitation_id' => $invitation->id, 'supplier_id' => $invitation->supplier_id];
+            }
+        }
+        if (! $data) {
+            return false;
+        }
+
+        $body = \App\Modules\Inbox\Models\SupplierReply::stripQuoted((string) $message->text);
+        // un Excel în alt format decât fișa noastră se citește cu AI doar dacă citirea e configurată;
+        // altfel rămâne în Inbox pentru importul cu potrivire de coloane
+        $attachment = app(\App\Shared\Ai\ReplyReader::class)->enabled()
+            ? collect($created)->first(fn ($i) => $i->status === 'nou' && $i->kind === 'excel')
+            : null;
+        if (mb_strlen($body) < 3 && ! $attachment) {
+            return false;
+        }
+
+        $reply = \App\Modules\Inbox\Models\SupplierReply::create($data + [
+            'source' => 'email',
+            'message_id' => Str::limit($message->id, 185, ''),
+            'from_email' => $message->fromEmail,
+            'subject' => Str::limit((string) $message->subject, 250, ''),
+            'body' => $body,
+            'attachment_path' => $attachment?->path,
+            'attachment_name' => $attachment?->filename,
+            'status' => 'nou',
+        ]);
+        app(ReadSupplierReply::class)->handle($reply);
+
+        $attachment?->update(['status' => 'procesat', 'note' => 'Citit în răspunsul furnizorului', 'result_url' => route('replies.show', $reply->id)]);
+
+        return true;
     }
 
     /** @return array<int, InboxItem> */

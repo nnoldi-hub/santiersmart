@@ -184,7 +184,10 @@ final class HelpContent
                             'În fiecare dimineață, comenzile trimise fără nicio confirmare apar la clopoțel: „Neconfirmată: comanda …”.',
                             'Dacă bifezi „Trimite automat email de reamintire furnizorului”, furnizorul primește și un email cu comanda atașată din nou.',
                         ],
-                        'tips' => ['Reamintirile se opresc singure după ce înregistrezi confirmarea furnizorului (măcar o linie confirmată).'],
+                        'tips' => [
+                            'Reamintirile se opresc singure după ce înregistrezi confirmarea furnizorului (măcar o linie confirmată).',
+                            'Furnizorul a răspuns scris liber („ciment 50 lei, livrare imediată”)? Dacă răspunde la emailul comenzii și inboxul e pornit, răspunsul e citit automat și primești la clopoțel „Răspuns de la … – verifică”. Sau: Confirmare furnizor → „Lipește răspunsul scris” (merge și pentru WhatsApp / SMS). Verifici propunerea pe fiecare linie, corectezi și apeși „Aplică”.',
+                        ],
                         'route' => 'company.settings',
                         'roles' => ['admin'],
                     ],

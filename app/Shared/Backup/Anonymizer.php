@@ -65,7 +65,7 @@ class Anonymizer
                 $c === 'address' || str_ends_with($c, '_address') || $c === 'adresa' => 'Strada Exemplu nr. '.$id,
                 $c === 'cui' || str_ends_with($c, '_cui') => 'RO'.(10000000 + (int) $id),
                 in_array($c, ['contact_person', 'from_name', 'supplier_name', 'driver_name', 'received_by_name'], true) => 'Persoană '.$id,
-                in_array($c, ['note', 'notes', 'subject', 'observations', 'message'], true) => '(anonimizat)',
+                in_array($c, ['note', 'notes', 'subject', 'observations', 'message', 'body', 'error'], true) => '(anonimizat)',
                 default => $value,
             };
         }

@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Storage;
 
 Route::middleware('auth')->group(function () {
     Route::get('/inbox', Index::class)->name('inbox.index');
+    Route::get('/raspunsuri/nou', \App\Modules\Inbox\Livewire\ReplyPaste::class)->name('replies.create');
+    Route::get('/raspunsuri/{reply}', \App\Modules\Inbox\Livewire\ReplyReview::class)->whereNumber('reply')->name('replies.show');
 
     Route::get('/inbox/{item}/fisier', function (int $item) {
         abort_unless(Auth::user()?->can('manage-orders'), 403);

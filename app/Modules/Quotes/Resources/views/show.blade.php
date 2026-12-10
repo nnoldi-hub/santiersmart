@@ -14,6 +14,13 @@
         </x-slot:actions>
     </x-page-header>
 
+    @foreach ($pendingReplies as $pr)
+        <a href="{{ route('replies.show', $pr->id) }}" wire:navigate class="mb-4 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 hover:bg-blue-100">
+            <x-icon name="envelope" class="mt-0.5 size-5 shrink-0" />
+            <span><strong>Răspuns scris de la {{ $pr->supplier?->name }} de verificat</strong>@if (! empty($pr->proposal['summary'])): {{ $pr->proposal['summary'] }}@endif – deschide, verifică și aplică.</span>
+        </a>
+    @endforeach
+
     {{-- Furnizorii invitați --}}
     <x-card title="Furnizori invitați" class="mb-5" :padding="false">
         <ul class="divide-y divide-line">
@@ -38,6 +45,7 @@
                             @if ($inv->status !== 'raspuns')
                                 <x-button size="sm" variant="ghost" :href="$inv->whatsappUrl($company)" target="_blank" rel="noopener">WhatsApp</x-button>
                             @endif
+                            <x-button size="sm" variant="ghost" :href="route('replies.create', ['invitatie' => $inv->id])" wire:navigate title="Furnizorul a răspuns pe email / WhatsApp, nu pe link">Lipește răspunsul</x-button>
                             @if ($inv->email && $inv->status !== 'raspuns')
                                 <x-button size="sm" variant="secondary" wire:click="resend({{ $inv->id }})">{{ $inv->emailed_at ? 'Reamintește' : 'Trimite' }}</x-button>
                             @endif

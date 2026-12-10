@@ -257,6 +257,8 @@ class Show extends Component
         $remainingValue = $order->lines->sum(fn ($l) => $l->remainingValue());
 
         return view('orders::show', [
+            'pendingReplies' => \App\Modules\Inbox\Models\SupplierReply::query()->where('order_id', $order->id)
+                ->whereIn('status', ['propus', 'eroare'])->latest('id')->get(['id', 'status', 'proposal', 'created_at']),
             'order' => $order,
             'deliveries' => $deliveries,
             'confirmations' => $confirmations,
