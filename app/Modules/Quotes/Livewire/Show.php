@@ -123,6 +123,9 @@ class Show extends Component
             'c' => $comparison,
             'chosenTotal' => round($chosenTotal, 2),
             'chosenCount' => collect($this->winners)->filter()->count(),
+            'lastPaid' => $request->lines->pluck('product_id')->unique()
+                ->mapWithKeys(fn ($id) => [$id => app(\App\Modules\Catalog\Support\PriceHistory::class)->lastPaid((int) $id)])->all(),
+            'company' => (string) app(\App\Shared\Tenancy\CurrentTenant::class)->get()?->name,
         ])->title('Cererea '.$request->number);
     }
 }

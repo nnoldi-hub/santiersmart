@@ -126,12 +126,56 @@ class ProcessInbox
                 return (bool) $ok;
             }
 
+            // fișa Excel trimisă de noi, completată de furnizor: confirmare de comandă sau ofertă, preluată exact
+            if ($item->kind === 'excel') {
+                $sheet = app(\App\Shared\SupplierSheet\SupplierSheet::class)->read(Storage::disk('local')->path($item->path));
+                if ($sheet && $sheet['tenant'] === (int) $item->tenant_id) {
+                    return $this->importSheet($item, $sheet, $owner);
+                }
+            }
+
             if ($item->kind === 'aviz' && $item->site_id) {
                 return $this->createDraft($item, $item->site_id, $owner) !== null;
             }
         } catch (\Throwable $e) {
             report($e);
             $item->update(['status' => 'eroare', 'note' => Str::limit($e->getMessage(), 490)]);
+        }
+
+        return false;
+    }
+
+    /** @param  array<string, mixed>  $sheet */
+    private function importSheet(InboxItem $item, array $sheet, User $owner): bool
+    {
+        if ($sheet['type'] === 'order') {
+            $order = \App\Modules\Orders\Models\Order::query()->find($sheet['id']);
+            if (! $order) {
+                return false;
+            }
+            $result = app(\App\Modules\Orders\Actions\ImportOrderSheet::class)->handle($order, $sheet, $owner);
+            $item->update([
+                'status' => 'procesat', 'order_id' => $order->id, 'site_id' => $order->site_id, 'supplier_id' => $order->supplier_id,
+                'result_url' => route('orders.show', $order->id),
+                'note' => 'Confirmare preluată: '.$result['lines'].' linii'.($result['prices'] ? ', '.$result['prices'].' prețuri' : ''),
+            ]);
+
+            return true;
+        }
+
+        if ($sheet['type'] === 'quote' && \App\Shared\Support\Features::enabled('oferte')) {
+            $invitation = \App\Modules\Quotes\Models\QuoteInvitation::query()->with('request')->find($sheet['id']);
+            if (! $invitation) {
+                return false;
+            }
+            $lines = app(\App\Modules\Quotes\Actions\ImportQuoteSheet::class)->handle($invitation, $sheet);
+            $item->update([
+                'status' => 'procesat', 'supplier_id' => $invitation->supplier_id, 'site_id' => $invitation->request->site_id,
+                'result_url' => route('quotes.show', $invitation->quote_request_id),
+                'note' => 'Ofertă preluată: '.$lines.' linii cu preț',
+            ]);
+
+            return true;
         }
 
         return false;

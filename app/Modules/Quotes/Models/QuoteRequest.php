@@ -27,7 +27,7 @@ class QuoteRequest extends Model
 
     protected function casts(): array
     {
-        return ['respond_by' => 'date', 'sent_at' => 'datetime', 'accepted_at' => 'datetime'];
+        return ['respond_by' => 'date', 'sent_at' => 'datetime', 'accepted_at' => 'datetime', 'deadline_notified_at' => 'datetime'];
     }
 
     public function site(): BelongsTo

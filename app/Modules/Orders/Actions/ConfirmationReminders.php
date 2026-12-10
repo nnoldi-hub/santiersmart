@@ -60,6 +60,8 @@ class ConfirmationReminders
                                 pdf: $this->export->pdfContent($order),
                                 pdfName: 'comanda-'.$order->number.'.pdf',
                                 replyToEmail: config('sitesupply.inbox.address') ?: null,
+                                excel: app(\App\Shared\SupplierSheet\SupplierSheet::class)->forOrder($order),
+                                excelName: 'confirmare-'.$order->number.'.xlsx',
                             ));
                             $mailed = true;
                             $stats['emails']++;

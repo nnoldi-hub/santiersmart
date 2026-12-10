@@ -171,6 +171,7 @@ final class HelpContent
                         ],
                         'tips' => [
                             'Dacă furnizorul nu avea email în fișă, adresa folosită se salvează pentru data viitoare.',
+                            'Bifa „Atașează și fișa Excel de confirmare” (implicit pornită): furnizorul completează în coloanele galbene cantitatea, prețul și termenul și trimite fișierul înapoi. La Confirmare furnizor → Import Excel (sau automat, prin inbox) se preia exact, linie cu linie, iar prețurile trec pe comandă.',
                             'Când inboxul automat e pornit, răspunsul furnizorului (confirmare Excel, aviz, factură) ajunge direct în aplicație, la „Inbox”.',
                         ],
                         'route' => 'orders.index',
@@ -311,7 +312,9 @@ final class HelpContent
                         'tips' => [
                             'La fiecare ofertă primită vine atenționare la clopoțel.',
                             'Furnizor fără email: „Copiază linkul” din pagina cererii și trimite-l pe WhatsApp sau SMS.',
-                            '„Reamintește” retrimite emailul celor care n-au răspuns.',
+                            '„Reamintește” retrimite emailul celor care n-au răspuns; automat, cu o zi înainte de termen, cei care n-au răspuns primesc o reamintire, iar după termen ești anunțat câți au răspuns.',
+                            '„WhatsApp” deschide WhatsApp cu mesajul și linkul gata scrise (pe numărul furnizorului din fișă, dacă îl are).',
+                            'Pentru multe linii, furnizorul poate completa fișa Excel atașată la email (sau descărcată de pe pagina ofertei) și s-o încarce pe pagină ori s-o trimită înapoi pe email.',
                         ],
                         'route' => 'quotes.index',
                         'roles' => ['admin', 'aprovizionare'],
@@ -324,7 +327,11 @@ final class HelpContent
                             '„Acceptă și creează comenzile”: câte o comandă (ciornă) pe fiecare furnizor ales, cu prețurile din ofertă.',
                             'Verifici ciornele și le trimiți cu „Trimite furnizorului”, ca de obicei.',
                         ],
-                        'tips' => ['Bifa „email de mulțumire” anunță politicos furnizorii care au ofertat dar n-au câștigat nimic.'],
+                        'tips' => [
+                            'Bifa „email de mulțumire” anunță politicos furnizorii care au ofertat dar n-au câștigat nimic.',
+                            'Sub fiecare material vezi „ultimul plătit”: prețul de pe ultima comandă, cu furnizorul și data.',
+                            'Istoricul complet al prețurilor (comenzi și oferte) e în fișa materialului: Materiale → Editează.',
+                        ],
                         'route' => 'quotes.index',
                         'roles' => ['admin', 'aprovizionare'],
                     ],

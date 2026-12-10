@@ -31,6 +31,7 @@ class SendOrderToSupplier
             .($needed ? 'Materialele sunt necesare până la '.$needed->format('d.m.Y').".\n" : '')
             ."\nVă rugăm să ne confirmați disponibilitatea și termenul de livrare pentru fiecare poziție"
             .' (răspuns la acest email, păstrând numărul comenzii în subiect).'
+            ."\nPentru multe poziții e mai simplu să completați fișa Excel atașată (cantitate, preț, termen) și s-o trimiteți înapoi ca răspuns."
             ."\n\nMulțumim,\n{$user->name}\n".($tenant?->name ?? '').($user->phone ? "\nTel. {$user->phone}" : '');
     }
 
@@ -38,7 +39,7 @@ class SendOrderToSupplier
      * @param  array<int, string>  $to
      * @param  array<int, string>  $cc
      */
-    public function handle(Order $order, array $to, array $cc, string $subject, string $message, User $user): void
+    public function handle(Order $order, array $to, array $cc, string $subject, string $message, User $user, bool $withSheet = true): void
     {
         $to = array_values(array_filter(array_map('trim', $to)));
         if ($to === []) {
@@ -52,6 +53,8 @@ class SendOrderToSupplier
             pdfName: 'comanda-'.$order->number.'.pdf',
             replyToEmail: config('sitesupply.inbox.address') ?: $user->email,
             replyToName: config('sitesupply.inbox.address') ? config('app.name') : $user->name,
+            excel: $withSheet ? app(\App\Shared\SupplierSheet\SupplierSheet::class)->forOrder($order) : null,
+            excelName: 'confirmare-'.$order->number.'.xlsx',
         );
 
         try {

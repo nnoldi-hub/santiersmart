@@ -4,6 +4,7 @@ namespace App\Modules\Quotes\Mail;
 
 use App\Modules\Quotes\Models\QuoteInvitation;
 use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
@@ -42,5 +43,15 @@ class QuoteInvitationMail extends Mailable
             'personal' => $this->personalMessage,
             'reminder' => $this->reminder,
         ]);
+    }
+
+    /** Fișa Excel a ofertei: pentru multe linii, furnizorul o completează și o trimite înapoi sau o încarcă pe pagină. */
+    public function attachments(): array
+    {
+        return [
+            Attachment::fromData(fn () => app(\App\Shared\SupplierSheet\SupplierSheet::class)->forQuote($this->invitation),
+                'oferta-'.$this->invitation->request->number.'.xlsx')
+                ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+        ];
     }
 }

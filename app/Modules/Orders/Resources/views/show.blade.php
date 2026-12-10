@@ -258,6 +258,10 @@
                     <textarea id="send-message" wire:model="sendMessage" rows="10" class="form-control text-sm"></textarea>
                 </div>
                 <p class="flex items-center gap-2 text-sm text-ink-muted"><x-icon name="document" class="size-4" /> Atașat: comanda-{{ $order->number }}.pdf</p>
+                <label class="flex items-start gap-2 text-sm text-ink">
+                    <input type="checkbox" wire:model="sendSheet" class="mt-0.5 size-4 rounded border-gray-300 text-brand-600">
+                    <span>Atașează și fișa Excel de confirmare <span class="text-ink-muted">(furnizorul completează cantitatea, prețul și termenul și o trimite înapoi; se preia exact, linie cu linie)</span></span>
+                </label>
             </form>
             <x-slot:footer>
                 <x-button variant="secondary" x-on:click="show = false">Renunță</x-button>

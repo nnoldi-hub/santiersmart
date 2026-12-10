@@ -13,7 +13,8 @@ class QuoteComparison
     /** @return array{invitations: \Illuminate\Support\Collection, rows: array<int, array<string, mixed>>, totals: array<int, array<string, mixed>>, cheapest: array<int, int>} */
     public function build(QuoteRequest $request): array
     {
-        $request->loadMissing(['lines.product:id,name,code', 'invitations.supplier:id,name', 'invitations.responses']);
+        $request->loadMissing(['lines.product:id,name,code', 'invitations.supplier:id,name,phone', 'invitations.responses']);
+        $request->invitations->each->setRelation('request', $request);
         $invitations = $request->invitations->sortBy(fn ($i) => $i->supplier?->name)->values();
 
         $rows = [];

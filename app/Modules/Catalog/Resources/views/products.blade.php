@@ -133,6 +133,26 @@
             @if ($editingId)
                 <x-toggle wire:model="form.is_active" label="Material activ" description="Materialele inactive nu mai apar la comenzi noi." />
             @endif
+            @if ($priceHistory->isNotEmpty())
+                <div class="rounded-lg border border-line p-3">
+                    <p class="text-sm font-medium text-ink">Istoric prețuri</p>
+                    <p class="text-xs text-ink-muted">
+                        Minim {{ Format::money($priceHistory->min('price')) }} · mediu {{ Format::money($priceHistory->avg('price')) }} · maxim {{ Format::money($priceHistory->max('price')) }} (ultimele {{ $priceHistory->count() }})
+                    </p>
+                    <ul class="mt-2 divide-y divide-line text-sm">
+                        @foreach ($priceHistory as $h)
+                            <li class="flex items-center justify-between gap-3 py-1.5">
+                                <span class="min-w-0 truncate">
+                                    <span class="tabular-nums text-ink-muted">{{ \Illuminate\Support\Carbon::parse($h['date'])->format('d.m.Y') }}</span>
+                                    · {{ $h['supplier'] ?? '—' }}
+                                    · @if ($h['url'])<a href="{{ $h['url'] }}" wire:navigate class="text-brand-700 hover:underline">{{ $h['kind'] }} {{ $h['ref'] }}</a>@else{{ $h['kind'] }} {{ $h['ref'] }}@endif
+                                </span>
+                                <span class="shrink-0 font-medium tabular-nums">{{ Format::money($h['price']) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </form>
         <x-slot:footer>
             <x-button variant="secondary" x-on:click="show = false">Renunță</x-button>

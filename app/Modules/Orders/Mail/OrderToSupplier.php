@@ -21,6 +21,8 @@ class OrderToSupplier extends Mailable
         public readonly string $pdfName,
         public readonly ?string $replyToEmail = null,
         public readonly ?string $replyToName = null,
+        public readonly ?string $excel = null,
+        public readonly ?string $excelName = null,
     ) {}
 
     public function envelope(): Envelope
@@ -39,6 +41,13 @@ class OrderToSupplier extends Mailable
     /** @return array<int, Attachment> */
     public function attachments(): array
     {
-        return [Attachment::fromData(fn () => $this->pdf, $this->pdfName)->withMime('application/pdf')];
+        $files = [Attachment::fromData(fn () => $this->pdf, $this->pdfName)->withMime('application/pdf')];
+        if ($this->excel !== null) {
+            // fișa Excel de confirmare (cantitate, preț, termen) – se completează și se trimite înapoi
+            $files[] = Attachment::fromData(fn () => $this->excel, $this->excelName ?? 'confirmare.xlsx')
+                ->withMime('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        }
+
+        return $files;
     }
 }

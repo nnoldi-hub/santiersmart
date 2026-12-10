@@ -15,4 +15,6 @@ Route::middleware(['auth', 'can:manage-orders'])->group(function () {
 Route::middleware('throttle:30,1')->group(function () {
     Route::get('/oferta/{token}', [PublicQuoteController::class, 'show'])->name('quotes.public');
     Route::post('/oferta/{token}', [PublicQuoteController::class, 'submit'])->name('quotes.public.submit');
+    Route::get('/oferta/{token}/fisa', [PublicQuoteController::class, 'sheet'])->name('quotes.public.sheet');
+    Route::post('/oferta/{token}/fisa', [PublicQuoteController::class, 'upload'])->name('quotes.public.upload');
 });

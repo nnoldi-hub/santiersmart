@@ -23,7 +23,9 @@
         @endif
     </header>
 
-    @if (session('saved') === 'saved')
+    @if (session('saved') === 'excel')
+        <div class="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">Mulțumim! Am preluat fișa Excel: {{ session('excel_lines') }} linii cu preț. Valorile sunt mai jos – le puteți corecta și apăsa „Actualizează oferta”.</div>
+    @elseif (session('saved') === 'saved')
         <div class="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">Mulțumim! Oferta a fost trimisă. Puteți reveni pe acest link ca s-o modificați cât timp cererea e deschisă.</div>
     @elseif (session('saved') === 'declined')
         <div class="mb-5 rounded-xl border border-line bg-white p-4 text-sm">Am notat că nu trimiteți ofertă de data aceasta. Mulțumim pentru răspuns.</div>
@@ -36,6 +38,21 @@
     @if ($errors->any())
         <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             @foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach
+        </div>
+    @endif
+
+    @if ($editable)
+        <div class="mb-5 rounded-xl border border-line bg-white p-4 text-sm">
+            <p class="font-medium">Multe linii? Completați în Excel</p>
+            <p class="mt-1 text-ink-muted">Descărcați fișa, completați coloanele galbene (Am, Preț, Livrare în zile) și încărcați-o aici – sau trimiteți-o ca răspuns la email.</p>
+            <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                <a href="{{ route('quotes.public.sheet', $invitation->token) }}" class="inline-flex items-center justify-center rounded-lg border border-line px-4 py-2 font-medium hover:bg-gray-50">Descarcă fișa Excel</a>
+                <form method="POST" action="{{ route('quotes.public.upload', $invitation->token) }}" enctype="multipart/form-data" class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+                    @csrf
+                    <input type="file" name="sheet" accept=".xlsx" required class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2">
+                    <button type="submit" class="shrink-0 rounded-lg bg-gray-800 px-4 py-2 font-medium text-white hover:bg-gray-900">Încarcă fișa completată</button>
+                </form>
+            </div>
         </div>
     @endif
 

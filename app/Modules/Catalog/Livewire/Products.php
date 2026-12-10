@@ -206,6 +206,7 @@ class Products extends Component
         return view('catalog::products', [
             'products' => $products,
             'units' => Unit::options(),
+            'priceHistory' => $this->showForm && $this->editingId ? app(\App\Modules\Catalog\Support\PriceHistory::class)->history($this->editingId, 10) : collect(),
             'categories' => Product::query()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category'),
             'total' => Product::query()->count(),
         ]);

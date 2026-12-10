@@ -63,7 +63,7 @@ class AutomationTest extends TestCase
         $action = app(SendOrderToSupplier::class);
         $action->handle($order, ['vanzari@furnizor.ro'], [], 'Comanda '.$order->number, $action->defaultMessage($order, $this->buyer), $this->buyer);
 
-        Mail::assertSent(OrderToSupplier::class, fn ($m) => $m->hasTo('vanzari@furnizor.ro') && count($m->attachments()) === 1);
+        Mail::assertSent(OrderToSupplier::class, fn ($m) => $m->hasTo('vanzari@furnizor.ro') && count($m->attachments()) === 2);   // PDF + fișa Excel de confirmare
         $order->refresh();
         $this->assertSame(OrderStatus::Sent, $order->status);
         $this->assertNotNull($order->emailed_at);

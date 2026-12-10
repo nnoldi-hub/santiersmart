@@ -35,6 +35,9 @@
                                       x-on:click="navigator.clipboard.writeText(@js($inv->url())); copied = true; setTimeout(() => copied = false, 2000)">
                                 <span x-text="copied ? 'Copiat ✓' : 'Copiază linkul'">Copiază linkul</span>
                             </x-button>
+                            @if ($inv->status !== 'raspuns')
+                                <x-button size="sm" variant="ghost" :href="$inv->whatsappUrl($company)" target="_blank" rel="noopener">WhatsApp</x-button>
+                            @endif
                             @if ($inv->email && $inv->status !== 'raspuns')
                                 <x-button size="sm" variant="secondary" wire:click="resend({{ $inv->id }})">{{ $inv->emailed_at ? 'Reamintește' : 'Trimite' }}</x-button>
                             @endif
@@ -64,6 +67,9 @@
                         <tr wire:key="row-{{ $line->id }}">
                             <td class="px-4 py-3 sm:px-5">
                                 <p class="font-medium text-ink">{{ $line->product?->name }}</p>
+                                @if ($last = $lastPaid[$line->product_id] ?? null)
+                                    <p class="text-xs text-ink-muted">ultimul plătit: <span class="tabular-nums">{{ Format::money($last['price']) }}</span> · {{ $last['supplier'] }} · {{ \Illuminate\Support\Carbon::parse($last['date'])->format('d.m.Y') }}</p>
+                                @endif
                                 @if ($line->needed_by)<p class="text-xs text-ink-muted">necesar până pe {{ $line->needed_by->format('d.m.Y') }}</p>@endif
                             </td>
                             <td class="whitespace-nowrap px-3 py-3 text-right tabular-nums">{{ Format::qty($line->quantity) }} {{ $line->unit->label() }}</td>

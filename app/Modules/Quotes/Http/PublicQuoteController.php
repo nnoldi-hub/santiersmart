@@ -58,6 +58,44 @@ class PublicQuoteController
         });
     }
 
+    /** Fișa Excel a ofertei (pentru multe linii). */
+    public function sheet(string $token): \Symfony\Component\HttpFoundation\Response
+    {
+        return $this->within($token, function (QuoteInvitation $invitation) {
+            $content = app(\App\Shared\SupplierSheet\SupplierSheet::class)->forQuote($invitation);
+
+            return response($content, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="oferta-'.$invitation->request->number.'.xlsx"',
+            ]);
+        });
+    }
+
+    /** Fișa completată, încărcată pe pagină: se preia în ofertă (furnizorul vede apoi valorile și le poate corecta). */
+    public function upload(Request $request, string $token): RedirectResponse
+    {
+        $request->validate(['sheet' => ['required', 'file', 'max:5120', 'extensions:xlsx']], [
+            'sheet.required' => 'Alegeți fișa Excel completată.',
+            'sheet.extensions' => 'Fișierul trebuie să fie fișa Excel (.xlsx) descărcată de aici sau primită pe email.',
+        ]);
+
+        return $this->within($token, function (QuoteInvitation $invitation) use ($request, $token) {
+            abort_unless($invitation->request->isOpen(), 410, 'Cererea de ofertă s-a închis.');
+            $data = app(\App\Shared\SupplierSheet\SupplierSheet::class)->read($request->file('sheet')->getRealPath());
+            if ($data === null) {
+                return back()->withErrors(['sheet' => 'Nu e fișa noastră de ofertă. Descărcați-o de pe această pagină, completați coloanele galbene și încărcați-o din nou.']);
+            }
+
+            try {
+                $lines = app(\App\Modules\Quotes\Actions\ImportQuoteSheet::class)->handle($invitation, $data);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return back()->withErrors(['sheet' => collect($e->errors())->flatten()->first()]);
+            }
+
+            return redirect()->route('quotes.public', $token)->with('saved', 'excel')->with('excel_lines', $lines);
+        });
+    }
+
     /** Găsește invitația după token și rulează în contextul firmei ei. */
     private function within(string $token, callable $callback): mixed
     {

@@ -117,6 +117,24 @@ class ConfirmationImport extends Component
             'local'
         );
 
+        // fișa Excel trimisă de noi și completată de furnizor: se preia direct, linie cu linie (fără potrivire de coloane)
+        $sheet = app(\App\Shared\SupplierSheet\SupplierSheet::class)->read(Storage::disk('local')->path($this->storedPath));
+        if ($sheet !== null) {
+            $order = $this->findOrder($this->orderId);
+            try {
+                $result = app(\App\Modules\Orders\Actions\ImportOrderSheet::class)->handle($order, $sheet, Auth::user());
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $this->addError('file', collect($e->errors())->flatten()->first());
+
+                return;
+            }
+            session()->flash('success', 'Confirmarea a fost preluată din fișa furnizorului: '.$result['lines'].' linii'
+                .($result['prices'] ? ', '.$result['prices'].' prețuri actualizate' : '').'.');
+            $this->redirect(route('orders.show', $order->id), navigate: true);
+
+            return;
+        }
+
         try {
             $data = $reader->read(Storage::disk('local')->path($this->storedPath), 500);
         } catch (\Throwable $e) {

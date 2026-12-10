@@ -116,6 +116,9 @@ class Show extends Component
 
     public string $sendMessage = '';
 
+    /** Atașează și fișa Excel de confirmare (furnizorul o completează și o trimite înapoi). */
+    public bool $sendSheet = true;
+
     public function openSend(): void
     {
         $this->authorize('manage-orders');
@@ -155,7 +158,7 @@ class Show extends Component
 
         try {
             app(\App\Modules\Orders\Actions\SendOrderToSupplier::class)->handle(
-                $this->findOrder($this->orderId), $split($this->sendTo), $split($this->sendCc), $this->sendSubject, $this->sendMessage, $user
+                $this->findOrder($this->orderId), $split($this->sendTo), $split($this->sendCc), $this->sendSubject, $this->sendMessage, $user, $this->sendSheet
             );
         } catch (\RuntimeException $e) {
             $this->addError('sendTo', $e->getMessage());

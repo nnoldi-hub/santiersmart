@@ -30,7 +30,7 @@ class QuoteInvitation extends Model
     {
         return [
             'emailed_at' => 'datetime', 'viewed_at' => 'datetime', 'responded_at' => 'datetime',
-            'valid_until' => 'date', 'transport_cost' => 'decimal:2',
+            'valid_until' => 'date', 'transport_cost' => 'decimal:2', 'reminded_at' => 'datetime',
         ];
     }
 
@@ -62,6 +62,32 @@ class QuoteInvitation extends Model
     public function url(): string
     {
         return route('quotes.public', $this->token);
+    }
+
+    /** Linkul de WhatsApp cu mesajul gata scris (pe numărul furnizorului, dacă îl are; altfel alegi contactul). */
+    public function whatsappUrl(string $company): string
+    {
+        $request = $this->request;
+        $text = 'Bună ziua, '.$company.' vă roagă o ofertă pentru cererea '.$request->number
+            .($request->site ? ' (șantier '.$request->site->name.')' : '')
+            .($request->respond_by ? ', până pe '.$request->respond_by->format('d.m.Y') : '')
+            .'. Completați prețurile aici, fără cont: '.$this->url();
+
+        return 'https://wa.me/'.self::phoneForWhatsapp($this->supplier?->phone).'?text='.rawurlencode($text);
+    }
+
+    /** 0740 123 456 / +40 740… → 40740123456; număr necunoscut → gol (WhatsApp cere alegerea contactului). */
+    public static function phoneForWhatsapp(?string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+        if (strlen($digits) === 10 && str_starts_with($digits, '0')) {
+            $digits = '4'.$digits;
+        }
+
+        return strlen($digits) >= 11 ? $digits : '';
     }
 
     public function statusLabel(): string
