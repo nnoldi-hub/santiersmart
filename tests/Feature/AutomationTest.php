@@ -130,6 +130,7 @@ class AutomationTest extends TestCase
                 ['name' => 'confirmare.xlsx', 'content' => 'excel', 'mime' => null],
                 ['name' => 'logo.png', 'content' => 'mic', 'mime' => 'image/png'],
                 ['name' => 'comanda-'.$order->number.'.pdf', 'content' => str_repeat('p', 5000), 'mime' => 'application/pdf'],
+                ['name' => 'setari.mobileconfig', 'content' => str_repeat('m', 5000), 'mime' => null],
             ]),
         ]));
 
@@ -147,6 +148,15 @@ class AutomationTest extends TestCase
         $this->assertSame($order->id, $excel->order_id);
         $this->assertSame($supplier->id, $excel->supplier_id);
         Notification::assertSentTo($admin, PlanningAlert::class);
+
+        // emailurile automate (ex. cPanel) nu aduc nimic
+        $this->app->instance(MailboxReader::class, new FakeMailbox([
+            new IncomingMessage('cp@x', 'cpanel@santiersmart.ro', 'cPanel', 'Client configuration settings', '', now(), [
+                ['name' => 'cpanel-logo-tiny.png', 'content' => str_repeat('x', 9000), 'mime' => 'image/png'],
+            ]),
+        ]));
+        app(ProcessInbox::class)->handle();
+        $this->assertSame(2, InboxItem::count());
 
         // același email a doua oară nu dublează
         $this->app->instance(MailboxReader::class, new FakeMailbox([

@@ -166,8 +166,17 @@ class ProcessInbox
         $order = $this->orderFor($message->subject.' '.$message->text);
         $items = [];
 
+        // emailuri automate (cPanel, notificări, livrare eșuată) nu aduc documente de la furnizori
+        if (preg_match('/^(cpanel|mailer-daemon|postmaster|no-?reply|do-?not-?reply|notifications?)@/i', (string) $message->fromEmail)) {
+            return [];
+        }
+
         foreach ($message->attachments as $attachment) {
             $name = trim($attachment['name']) !== '' ? $attachment['name'] : 'atasament';
+            // doar documente: facturi, Excel, poze / PDF de aviz (nu .mobileconfig, .ics, .vcf, .html …)
+            if (InboxItem::kindFor($name) === 'altul') {
+                continue;
+            }
             // semnăturile e-Factura și imaginile din semnătura emailului nu ne interesează
             // comanda noastră atașată înapoi în răspuns (comanda-CMD-….pdf) nu e un document nou
             if (preg_match('/^(semnatura|signature|comanda-CMD-)/i', $name) || (strlen($attachment['content']) < 3000 && preg_match('/\.(png|gif|jpg)$/i', $name))) {
