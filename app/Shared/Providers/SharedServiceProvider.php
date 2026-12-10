@@ -53,6 +53,8 @@ class SharedServiceProvider extends ServiceProvider
 
     public function boot(Router $router): void
     {
+        \Livewire\Livewire::component('platform.index', \App\Shared\Platform\PlatformIndex::class);
+
         // linkurile generate (assets, formulare) pe https când aplicația rulează pe https
         if (str_starts_with((string) config('app.url'), 'https://')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');

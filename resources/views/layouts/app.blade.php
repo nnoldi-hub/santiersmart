@@ -88,6 +88,14 @@
     {{-- ============ Conținut ============ --}}
     <main class="min-w-0 overflow-x-clip pb-28 sm:pb-10 sm:pl-20 lg:pl-64">
         <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
+            @if (\App\Shared\Platform\Platform::impersonating())
+                {{-- adminul platformei lucrează în contul unei firme --}}
+                <form method="POST" action="{{ route('platform.leave') }}" class="mb-4 flex flex-col gap-2 rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900 sm:flex-row sm:items-center sm:justify-between">
+                    @csrf
+                    <span>Lucrezi în firma <strong>{{ $tenant?->name }}</strong>, ca <strong>{{ $user->name }}</strong> (din contul de administrator al aplicației).</span>
+                    <x-button type="submit" size="sm" variant="secondary" class="shrink-0">Înapoi la platformă</x-button>
+                </form>
+            @endif
             {{ $slot }}
         </div>
     </main>

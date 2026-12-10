@@ -3,6 +3,12 @@
 return [
     'name' => env('APP_NAME', 'SiteSupply'),
 
+    // Administratorii aplicației (pagina „Platformă”, peste toate firmele): emailuri separate prin virgulă.
+    // Gol = pagina nu există. Pe instalările clienților rămâne gol.
+    'platform' => [
+        'admins' => env('SITESUPPLY_PLATFORM_ADMINS', ''),
+    ],
+
     // Versiunea aplicației (fișierul VERSION din rădăcină; tag Git v<versiune>)
     'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',
 

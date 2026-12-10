@@ -38,6 +38,7 @@ class V1BaselineTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['sitesupply.platform.admins' => '']);   // pagina „Platformă” nu face parte din meniul unei firme
         $this->admin = $this->createTenantUser(Role::Admin);
         $this->actingAsTenantUser($this->admin);
     }

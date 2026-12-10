@@ -29,3 +29,10 @@ Route::middleware(['auth', 'throttle:30,1'])->group(function () {
     Route::post('/push/dezabonare', [\App\Shared\Push\PushController::class, 'unsubscribe'])->name('push.unsubscribe');
     Route::post('/push/test', [\App\Shared\Push\PushController::class, 'test'])->name('push.test');
 });
+
+// Platformă (administratorii aplicației) – vezi App\Shared\Platform
+Route::middleware('auth')->group(function () {
+    Route::get('/platforma', \App\Shared\Platform\PlatformIndex::class)->name('platform.index');
+    Route::post('/platforma/firme/{tenant}/intra', [\App\Shared\Platform\PlatformController::class, 'enter'])->whereNumber('tenant')->name('platform.enter');
+    Route::post('/platforma/iesire', [\App\Shared\Platform\PlatformController::class, 'leave'])->name('platform.leave');
+});

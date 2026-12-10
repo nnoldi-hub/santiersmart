@@ -38,6 +38,8 @@ final class Navigation
             $user->can('manage-company') ? ['label' => 'Setări firmă', 'icon' => 'settings', 'route' => 'company.settings', 'active' => 'company.*'] : null,
             $user->can('view-audit') ? ['label' => 'Jurnal', 'icon' => 'clipboard', 'route' => 'audit.index', 'active' => 'audit.*'] : null,
             $user->can('manage-company') ? ['label' => 'Design system', 'icon' => 'swatch', 'route' => 'ui', 'active' => 'ui'] : null,
+            \App\Shared\Platform\Platform::isAdmin($user) && ! \App\Shared\Platform\Platform::impersonating()
+                ? ['label' => 'Platformă', 'icon' => 'building', 'route' => 'platform.index', 'active' => 'platform.*'] : null,
             ['label' => 'Ajutor', 'icon' => 'help', 'route' => 'help', 'active' => 'help'],
             ['label' => 'Profilul meu', 'icon' => 'user-circle', 'route' => 'profile', 'active' => 'profile'],
         ]));
