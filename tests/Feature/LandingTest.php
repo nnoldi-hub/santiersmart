@@ -15,8 +15,12 @@ class LandingTest extends TestCase
         config(['sitesupply.saas.signup' => true, 'sitesupply.saas.launch' => true, 'sitesupply.saas.trial_days' => 180]);
 
         $this->get(route('landing'))->assertOk()
-            ->assertSee('Platforma de aprovizionare și control al materialelor pentru firme de construcții')
+            ->assertSee('Fără Excel-uri, telefoane și urmărirea manuală a comenzilor')
+            ->assertSee('Merge cu orice furnizor care primește email')
             ->assertSee('Drumul unei comenzi')
+            ->assertSee('Ce se schimbă față de Excel și WhatsApp')
+            ->assertSee('Pentru cine e')
+            ->assertSee('Poți recupera aproximativ')
             ->assertSee('Cât te costă aprovizionarea ținută în Excel?')
             ->assertSee('Estimare, nu promisiune')
             ->assertSee('Gratuit 6 luni')

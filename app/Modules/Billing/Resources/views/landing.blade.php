@@ -43,7 +43,7 @@
         <section class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-20 pt-8 lg:grid-cols-[1fr_1.1fr] lg:pt-16">
             <div>
                 <h1 class="text-[2.6rem] font-bold leading-[1.05] tracking-[-0.02em] sm:text-6xl">Știi oricând ce s-a comandat, ce a venit și ce lipsește pe fiecare șantier.</h1>
-                <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#4b5866]">Platforma de aprovizionare și control al materialelor pentru firme de construcții: comenzi către furnizori, confirmări, recepții din poza avizului și facturi verificate, într-un singur loc.</p>
+                <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#4b5866]">Fără Excel-uri, telefoane și urmărirea manuală a comenzilor. Vezi într-un singur loc ce s-a comandat, ce s-a livrat, ce întârzie și cât costă fiecare șantier.</p>
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                     <a href="{{ route('signup') }}" class="rounded-md bg-[#ea580c] px-6 py-3.5 text-center font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Încearcă gratuit {{ $period }}</a>
                     @if ($video)
@@ -52,7 +52,14 @@
                         <a href="#cum" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Cum funcționează</a>
                     @endif
                 </div>
-                <p class="mt-4 text-sm text-[#4b5866]">{{ $launch ? 'Program de lansare: fără card, fără factură, fără obligații.' : 'Fără card. Contul e gata într-un minut.' }}</p>
+                <ul class="mt-6 space-y-2 text-[15px]">
+                    @foreach (['Făcut pentru firmele de construcții din România', 'Merge cu orice furnizor care primește email', $launch ? 'Program de lansare: gratuit '.$period.', fără card' : 'Fără card, contul e gata într-un minut'] as $point)
+                        <li class="flex items-start gap-2.5">
+                            <svg class="mt-0.5 size-5 shrink-0 text-[#16a34a]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
+                            <span>{{ $point }}</span>
+                        </li>
+                    @endforeach
+                </ul>
             </div>
 
             <figure class="rounded-lg border border-[#cfd5d9] bg-white shadow-[0_1px_0_#cfd5d9,0_18px_40px_-24px_rgba(27,37,48,.45)]" aria-label="Exemplu: situația materialelor pe un șantier">
@@ -113,6 +120,37 @@
                         </li>
                     @endforeach
                 </ol>
+            </div>
+        </section>
+
+        {{-- Comparația cu felul în care se lucrează azi --}}
+        <section class="mx-auto max-w-6xl px-4 pt-20">
+            <h2 class="max-w-2xl text-3xl font-bold tracking-tight">Ce se schimbă față de Excel și WhatsApp</h2>
+            <div class="mt-8 overflow-x-auto rounded-lg border border-[#cfd5d9]">
+                <table class="w-full min-w-[40rem] text-left text-[15px]">
+                    <thead>
+                        <tr class="border-b border-[#cfd5d9] text-sm">
+                            <th scope="col" class="w-1/4 px-4 py-3 font-semibold">Ce faci</th>
+                            <th scope="col" class="w-[37.5%] px-4 py-3 font-semibold text-[#4b5866]">Excel, email și WhatsApp</th>
+                            <th scope="col" class="w-[37.5%] bg-[#fff7ed] px-4 py-3 font-semibold">{{ config('app.name') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ([
+                            ['Necesarul de materiale', 'Liste în fișiere diferite, pe calculatoare diferite', 'Pe fiecare șantier, cu ce mai e de comandat și până când'],
+                            ['Confirmările furnizorilor', 'Telefoane și emailuri, notate de mână', 'Intră singure din fișa Excel sau din răspunsul pe email'],
+                            ['Recepțiile', 'Avize pe hârtie, poze uitate în telefon', 'Poza avizului, cantitățile se trec singure pe comandă'],
+                            ['Facturile', 'Verificate rând cu rând, când e timp', 'Comparate cu comanda și recepția, cu diferențele marcate'],
+                            ['Întârzierile', 'Afli când sună șeful de șantier', 'Atenționare în fiecare dimineață, pe email și pe telefon'],
+                        ] as [$what, $before, $after])
+                            <tr class="border-b border-[#eef0ed] last:border-b-0">
+                                <th scope="row" class="px-4 py-3.5 font-medium">{{ $what }}</th>
+                                <td class="px-4 py-3.5 text-[#4b5866]">{{ $before }}</td>
+                                <td class="bg-[#fff7ed] px-4 py-3.5">{{ $after }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </section>
 
@@ -185,6 +223,20 @@
             </section>
         @endif
 
+        <section class="mx-auto max-w-6xl px-4 pb-20">
+            <div class="grid grid-cols-1 gap-8 border-t border-[#cfd5d9] pt-14 lg:grid-cols-[1fr_2fr]">
+                <h2 class="text-3xl font-bold tracking-tight">Pentru cine e</h2>
+                <div>
+                    <ul class="grid grid-cols-1 gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2">
+                        @foreach (['Constructori generali', 'Firme de instalații electrice', 'Firme de instalații sanitare și termice', 'Dezvoltatori imobiliari', 'Firme de finisaje și amenajări', 'Echipe care comandă de la mai mulți furnizori'] as $who)
+                            <li class="flex items-center gap-2.5"><span class="size-2 shrink-0 rounded-full bg-[#ea580c]"></span>{{ $who }}</li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-6 text-[#4b5866]">Merge cel mai bine pentru firmele cu 1–20 de șantiere active, unde una sau două persoane se ocupă de aprovizionare și șefii de șantier fac recepțiile de pe telefon.</p>
+                </div>
+            </div>
+        </section>
+
         {{-- Calculator: estimare cu cifrele vizitatorului, presupunerile se văd și se pot schimba --}}
         <section id="calculator" class="steel py-20 text-white">
             <div class="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 lg:grid-cols-2">
@@ -215,12 +267,12 @@
                     </form>
                 </div>
                 <div class="self-center rounded-lg border border-[#3a4856] p-6 sm:p-8" aria-live="polite">
-                    <p class="text-sm text-[#c3ccd3]">Estimare pe un an, cu cifrele tale</p>
-                    <p id="r-total" class="mt-2 text-5xl font-bold tabular-nums tracking-tight text-[#fb923c]"></p>
+                    <p class="text-lg text-[#c3ccd3]">Poți recupera aproximativ</p>
+                    <p class="mt-1"><span id="r-total" class="text-5xl font-bold tabular-nums tracking-tight text-[#fb923c]"></span> <span class="text-lg text-[#c3ccd3]">pe an</span></p>
                     <dl class="mt-6 space-y-3 text-sm">
-                        <div class="flex justify-between gap-4 border-b border-[#3a4856] pb-3"><dt class="text-[#c3ccd3]">Timp recuperat</dt><dd id="r-hours" class="font-semibold tabular-nums"></dd></div>
-                        <div class="flex justify-between gap-4 border-b border-[#3a4856] pb-3"><dt class="text-[#c3ccd3]">Valoarea timpului</dt><dd id="r-time" class="font-semibold tabular-nums"></dd></div>
-                        <div class="flex justify-between gap-4"><dt class="text-[#c3ccd3]">Pierderi prinse la timp</dt><dd id="r-loss" class="font-semibold tabular-nums"></dd></div>
+                        <div class="flex justify-between gap-4 border-b border-[#3a4856] pb-3"><dt class="text-[#c3ccd3]">Ore economisite</dt><dd id="r-hours" class="font-semibold tabular-nums"></dd></div>
+                        <div class="flex justify-between gap-4 border-b border-[#3a4856] pb-3"><dt class="text-[#c3ccd3]">Pierderi identificate la timp</dt><dd id="r-loss" class="font-semibold tabular-nums"></dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-[#c3ccd3]">Valoarea timpului recuperat</dt><dd id="r-time" class="font-semibold tabular-nums"></dd></div>
                     </dl>
                     <p class="mt-6 text-xs leading-relaxed text-[#8f9ba5]">Estimare, nu promisiune. Rezultatul real depinde de cum lucrează firma. În aplicație vezi efectiv întârzierile, lipsurile de la recepție și diferențele de pe facturi.</p>
                     <a href="{{ route('signup') }}" class="mt-6 block rounded-md bg-[#ea580c] px-6 py-3 text-center font-semibold text-white hover:bg-[#c2410c]">Verifică pe datele tale, gratuit {{ $period }}</a>
