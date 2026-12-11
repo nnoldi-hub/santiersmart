@@ -22,6 +22,38 @@ use Livewire\Component;
 #[Title('Dashboard')]
 class Dashboard extends Component
 {
+    /** Ascunde „Primii pași” pentru toată firma (doar administratorul). */
+    public function hideOnboarding(): void
+    {
+        $this->authorize('manage-company');
+        app(CurrentTenant::class)->get()?->putSetting('onboarding.hidden', now()->toDateTimeString());
+    }
+
+    /**
+     * „Primii pași” bifați pe măsură ce se fac. Apare până la prima recepție (firmele care lucrează deja nu-l văd).
+     *
+     * @return array<int, array{label: string, hint: string, done: bool, url: string, link: string, can: string}>|null
+     */
+    private function onboarding($tenant): ?array
+    {
+        if (! $tenant || $tenant->setting('onboarding.hidden') || DeliveryNote::query()->exists()) {
+            return null;
+        }
+
+        return [
+            ['label' => 'Creează un șantier', 'hint' => 'Denumire, adresă și cine se ocupă de aprovizionare.',
+                'done' => Site::query()->exists(), 'url' => route('sites.index', ['nou' => 1]), 'link' => 'Șantier nou', 'can' => 'manage-sites'],
+            ['label' => 'Adaugă furnizorii cu care lucrezi', 'hint' => 'Cu emailul lor: acolo pleacă comenzile.',
+                'done' => \App\Modules\Suppliers\Models\Supplier::query()->exists(), 'url' => route('suppliers.index'), 'link' => 'Furnizori', 'can' => 'manage-suppliers'],
+            ['label' => 'Verifică lista de materiale', 'hint' => 'Catalogul de bază sau materialele tale, importate din Excel.',
+                'done' => \App\Modules\Catalog\Models\Product::query()->exists(), 'url' => route('products.index'), 'link' => 'Materiale', 'can' => 'manage-orders'],
+            ['label' => 'Fă prima comandă și trimite-o furnizorului', 'hint' => 'Din Excelul tău (Import) sau scrisă de mână; pleacă pe email cu PDF și fișă Excel.',
+                'done' => Order::query()->where('status', '!=', OrderStatus::Draft->value)->exists(), 'url' => route('orders.import'), 'link' => 'Import comandă Excel', 'can' => 'manage-orders'],
+            ['label' => 'Recepționează marfa din poza avizului', 'hint' => 'Fotografiezi avizul; cantitățile se pun singure pe comandă.',
+                'done' => false, 'url' => route('deliveries.capture'), 'link' => 'Recepție din poză', 'can' => 'receive-deliveries'],
+        ];
+    }
+
     public function render()
     {
         /** @var User $user */
@@ -53,6 +85,7 @@ class Dashboard extends Component
 
         return view('reporting::dashboard', [
             'tenant' => $tenant,
+            'onboarding' => $this->onboarding($tenant),
             'stats' => [
                 'open_orders' => Order::query()->whereIn('site_id', $visibleSiteIds)->whereIn('status', OrderStatus::open())->count(),
                 'completed_orders' => Order::query()->whereIn('site_id', $visibleSiteIds)->where('status', OrderStatus::Completed)->count(),

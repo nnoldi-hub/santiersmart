@@ -12,7 +12,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => new \Illuminate\Http\RedirectResponse(route(Auth::check() ? 'dashboard' : (config('sitesupply.saas.signup') ? 'landing' : 'login'))));
 
 // Galeria design system-ului (doar administratori)
-Route::view('/ui', 'ui.index')->middleware(['auth', 'can:manage-company'])->name('ui');
+Route::get('/ui', function () {
+    // pagină tehnică: pe instalarea cu înscriere (produsul) o văd doar administratorii aplicației
+    abort_if(config('sitesupply.saas.signup') && ! \App\Shared\Platform\Platform::isAdmin(auth()->user()), 404);
+
+    return view('ui.index');
+})->middleware(['auth', 'can:manage-company'])->name('ui');
 
 // Ajutor: ghiduri pas cu pas
 Route::view('/ajutor', 'help')->middleware('auth')->name('help');

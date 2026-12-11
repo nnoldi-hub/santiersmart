@@ -26,33 +26,39 @@
         </x-card>
     @endif
 
-    @if ($isEmpty)
-        {{-- Primii pași --}}
-        <x-card title="Primii pași" description="Trei pași până la prima situație Comandat / Livrat / Rest.">
-            <ol class="space-y-4">
-                <li class="flex items-start gap-3">
-                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">1</span>
-                    <div>
-                        <p class="font-medium">Creează un șantier</p>
-                        @can('manage-sites')<a href="{{ route('sites.index', ['nou' => 1]) }}" wire:navigate class="text-sm font-medium text-brand-700 hover:underline">Șantier nou →</a>@endcan
-                    </div>
-                </li>
-                <li class="flex items-start gap-3">
-                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">2</span>
-                    <div>
-                        <p class="font-medium">Adaugă furnizorii</p>
-                        @can('manage-suppliers')<a href="{{ route('suppliers.index') }}" wire:navigate class="text-sm font-medium text-brand-700 hover:underline">Furnizori →</a>@endcan
-                    </div>
-                </li>
-                <li class="flex items-start gap-3">
-                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">3</span>
-                    <div>
-                        <p class="font-medium">Creează sau importă o comandă din Excel</p>
-                        @can('manage-orders')<a href="{{ route('orders.import') }}" wire:navigate class="text-sm font-medium text-brand-700 hover:underline">Import Excel →</a>@endcan
-                    </div>
-                </li>
+    @if ($onboarding)
+        @php $doneCount = collect($onboarding)->where('done', true)->count(); $nextIndex = collect($onboarding)->search(fn ($s) => ! $s['done']); @endphp
+        <x-card class="mb-5" title="Primii pași" :description="$doneCount.' din '.count($onboarding).' gata · până la prima situație Comandat / Livrat / Rest'">
+            <div class="mb-4 h-2 overflow-hidden rounded-full bg-gray-100">
+                <div class="h-full rounded-full bg-brand-600 transition-all" style="width: {{ round($doneCount / count($onboarding) * 100) }}%"></div>
+            </div>
+            <ol class="space-y-3">
+                @foreach ($onboarding as $i => $step)
+                    <li class="flex items-start gap-3 {{ $step['done'] ? 'opacity-60' : '' }}">
+                        @if ($step['done'])
+                            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700"><x-icon name="check" class="size-4" /></span>
+                        @else
+                            <span class="flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $i === $nextIndex ? 'bg-brand-600 text-white' : 'bg-brand-100 text-brand-700' }}">{{ $i + 1 }}</span>
+                        @endif
+                        <div class="min-w-0">
+                            <p class="font-medium {{ $step['done'] ? 'line-through' : '' }}">{{ $step['label'] }}</p>
+                            @unless ($step['done'])
+                                <p class="text-sm text-ink-muted">{{ $step['hint'] }}</p>
+                                @can($step['can'])<a href="{{ $step['url'] }}" @if ($step['can'] !== 'receive-deliveries') wire:navigate @endif class="text-sm font-medium text-brand-700 hover:underline">{{ $step['link'] }} →</a>@endcan
+                            @endunless
+                        </div>
+                    </li>
+                @endforeach
             </ol>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+                <a href="{{ route('help') }}" wire:navigate class="font-medium text-brand-700 hover:underline">Ghid pas cu pas în Ajutor →</a>
+                @can('manage-company')<button type="button" wire:click="hideOnboarding" class="text-ink-muted hover:text-ink">Ascunde</button>@endcan
+            </div>
         </x-card>
+    @endif
+
+    @if ($isEmpty)
+        {{-- firmă nouă: indicatorii apar după primul șantier --}}
     @else
         <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <x-stat-card label="Comenzi deschise" :value="$stats['open_orders']" icon="document" tone="brand" :href="route('orders.index')"

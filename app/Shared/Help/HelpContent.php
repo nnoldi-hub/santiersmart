@@ -14,12 +14,64 @@ final class HelpContent
      */
     public static function sections(): array
     {
+        $keep = fn (array $item) => match ($item['only'] ?? null) {
+            null => true,
+            'inbox' => (bool) config('sitesupply.inbox.enabled'),
+            'managed' => \App\Modules\Billing\Support\Billing::managed(app(\App\Shared\Tenancy\CurrentTenant::class)->get()),
+            // ghidul „primele 15 minute”: firmele înscrise singure și firmele încă fără recepții
+            'new' => \App\Modules\Billing\Support\Billing::managed(app(\App\Shared\Tenancy\CurrentTenant::class)->get())
+                || ! \App\Modules\Deliveries\Models\DeliveryNote::query()->exists(),
+            default => true,
+        };
+
+        return collect(self::all())->filter($keep)
+            ->map(fn (array $s) => ['articles' => array_values(array_filter($s['articles'], $keep))] + $s)
+            ->filter(fn (array $s) => $s['articles'] !== [])
+            ->values()->all();
+    }
+
+    /** Toate articolele, nefiltrate (cheia „only” = condiția de afișare). */
+    public static function all(): array
+    {
         return [
             [
                 'key' => 'start',
                 'title' => 'Primii pași',
                 'icon' => 'home',
                 'articles' => [
+                    [
+                        'title' => 'Primele 15 minute: de la cont nou la prima comandă',
+                        'only' => 'new',
+                        'steps' => [
+                            'Șantiere → „Șantier nou”: denumire și adresă. Te treci la „Responsabili aprovizionare” (sau colegul care comandă).',
+                            'Furnizori → „Furnizor nou”: denumire, email (acolo pleacă comenzile) și CUI. Adaugă 2–3 cu care lucrezi des.',
+                            'Materiale: dacă ai pornit cu catalogul de bază, ai deja materialele uzuale. Le corectezi sau adaugi pe ale tale oricând.',
+                            'Comenzi → „Import comandă Excel”: alegi șantierul, furnizorul și fișierul tău Excel; verifici coloanele, apoi „Creează comanda”. Sau „Comandă nouă” și scrii liniile.',
+                            'Pe comandă → „Trimite furnizorului”: pleacă pe email cu PDF și o fișă Excel pe care furnizorul o completează cu termene și prețuri.',
+                            'Când vine marfa: Recepții → „Recepție din poză”, fotografiezi avizul; verifici cantitățile și salvezi. Pe șantier vezi imediat ce a venit și ce mai lipsește.',
+                        ],
+                        'tips' => [
+                            'Dashboard-ul îți arată „Primii pași” bifați pe măsură ce îi faci.',
+                            'Invită colegii din „Utilizatori”: șefii de șantier pot face recepțiile de pe telefon.',
+                        ],
+                        'route' => 'dashboard',
+                    ],
+                    [
+                        'title' => \App\Modules\Billing\Support\Billing::launch() ? 'Programul de lansare: ce înseamnă „gratuit 6 luni”' : 'Abonament și perioada de probă',
+                        'only' => 'managed',
+                        'steps' => \App\Modules\Billing\Support\Billing::launch() ? [
+                            'Firma ta e în programul de lansare: folosești gratuit toate funcțiile, pe perioada afișată în meniu la „Abonament”.',
+                            'Nu se cere card, nu se emit facturi și nu se plătește nimic automat.',
+                            'Înainte de finalul perioadei gratuite primești un email cu ce urmează; decizi atunci dacă rămâi.',
+                            'Contul nu se blochează la finalul perioadei gratuite; datele rămân păstrate.',
+                        ] : [
+                            'O firmă nouă se înscrie din pagina de prezentare („Încearcă gratuit”) și primește o perioadă de probă cu toate funcțiile.',
+                            'În meniu, „Abonament” arată câte zile mai are proba; administratorul firmei cere abonamentul (plan, lunar / anual, date de facturare).',
+                            'Plata se face pe factură, prin transfer bancar; după plată abonamentul se activează și nu se pierde nimic.',
+                            'Dacă proba sau abonamentul expiră, se vede doar pagina „Abonament”; datele rămân păstrate.',
+                        ],
+                        'route' => 'subscription.index',
+                    ],
                     [
                         'title' => 'Ordinea recomandată la început',
                         'steps' => [
@@ -342,6 +394,7 @@ final class HelpContent
             ],
             [
                 'key' => 'inbox',
+                'only' => 'inbox',
                 'title' => 'Inbox automat (documente pe email)',
                 'icon' => 'inbox',
                 'articles' => [
@@ -508,24 +561,9 @@ final class HelpContent
                 'icon' => 'users',
                 'articles' => [
                     [
-                        'title' => 'Abonament (firmele înscrise singure)',
-                        'steps' => \App\Modules\Billing\Support\Billing::launch() ? [
-                            'Aplicația e în programul de lansare: firmele înscrise folosesc gratuit toate funcțiile pe perioada afișată în „Abonament”.',
-                            'Nu se cere card, nu se emit facturi și nu se plătește nimic automat.',
-                            'Înainte de finalul perioadei gratuite primești un email cu ce urmează; decizi atunci dacă rămâi.',
-                            'Contul nu se blochează la finalul perioadei gratuite; datele rămân păstrate.',
-                        ] : [
-                            'O firmă nouă se înscrie din pagina de prezentare („Încearcă gratuit”) și primește o perioadă de probă cu toate funcțiile.',
-                            'În meniu, „Abonament” arată câte zile mai are proba; administratorul firmei cere abonamentul (plan, lunar / anual, date de facturare).',
-                            'Plata se face pe factură, prin transfer bancar; după plată abonamentul se activează și nu se pierde nimic.',
-                            'Dacă proba sau abonamentul expiră, se vede doar pagina „Abonament”; datele rămân păstrate.',
-                        ],
-                        'roles' => ['admin'],
-                    ],
-                    [
                         'title' => 'Fiecare om de la aprovizionare cu șantierele lui',
                         'steps' => [
-                            'Fiecare șantier (congregație, adresă) are 1–2 „Responsabili aprovizionare” – Șantiere → Editează.',
+                            'Fiecare șantier are 1–2 „Responsabili aprovizionare” – Șantiere → Editează.',
                             'Cel de la aprovizionare vede doar șantierele lui: comenzile, recepțiile, facturile, necesarul, rapoartele, calendarul și atenționările lor. Nu vede și nu poate modifica ce face colegul.',
                             'Furnizorii și lista de materiale sunt comune (prețurile și codurile învățate folosesc tuturor).',
                             'Documentele nerecunoscute (factură sau email fără număr de comandă) le văd toți de la aprovizionare – le preia cine știe că a comandat.',

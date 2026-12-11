@@ -37,7 +37,7 @@ final class Navigation
             $user->can('manage-users') ? ['label' => 'Utilizatori', 'icon' => 'user-circle', 'route' => 'users.index', 'active' => 'users.*'] : null,
             $user->can('manage-company') ? ['label' => 'Setări firmă', 'icon' => 'settings', 'route' => 'company.settings', 'active' => 'company.*'] : null,
             $user->can('view-audit') ? ['label' => 'Jurnal', 'icon' => 'clipboard', 'route' => 'audit.index', 'active' => 'audit.*'] : null,
-            $user->can('manage-company') ? ['label' => 'Design system', 'icon' => 'swatch', 'route' => 'ui', 'active' => 'ui'] : null,
+            $user->can('manage-company') && (! config('sitesupply.saas.signup') || \App\Shared\Platform\Platform::isAdmin($user)) ? ['label' => 'Design system', 'icon' => 'swatch', 'route' => 'ui', 'active' => 'ui'] : null,
             \App\Shared\Platform\Platform::isAdmin($user) && ! \App\Shared\Platform\Platform::impersonating()
                 ? ['label' => 'Platformă', 'icon' => 'building', 'route' => 'platform.index', 'active' => 'platform.*'] : null,
             \App\Modules\Billing\Support\Billing::managed(app(\App\Shared\Tenancy\CurrentTenant::class)->get()) && $user->can('manage-company')
