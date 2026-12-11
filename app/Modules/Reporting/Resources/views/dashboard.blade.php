@@ -180,7 +180,7 @@
                     @endif
                 </x-card>
 
-                <x-card title="Starea șantierelor" description="Scor din întârzieri, riscuri, materiale necomandate și confirmări lipsă" :padding="false">
+                <x-card title="Starea șantierelor" :padding="false">
                     <x-slot:actions><a href="{{ route('sites.index') }}" wire:navigate class="text-sm font-medium text-brand-700 hover:underline">Toate</a></x-slot:actions>
                     <ul class="divide-y divide-line">
                         @forelse ($sites as $site)

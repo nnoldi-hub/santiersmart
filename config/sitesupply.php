@@ -17,6 +17,15 @@ return [
         ],
         'contact_email' => env('SITESUPPLY_CONTACT_EMAIL', env('MAIL_FROM_ADDRESS')),
         'contact_phone' => env('SITESUPPLY_CONTACT_PHONE'),
+        // pagina de prezentare: video demo (link YouTube sau fișier .mp4) și studiul de caz (gol = secțiunea nu apare)
+        'video_url' => env('SITESUPPLY_VIDEO_URL'),
+        'case' => [
+            'quote' => env('SITESUPPLY_CASE_QUOTE'),
+            'author' => env('SITESUPPLY_CASE_AUTHOR'),
+            'role' => env('SITESUPPLY_CASE_ROLE'),
+            'company' => env('SITESUPPLY_CASE_COMPANY'),
+            'result' => env('SITESUPPLY_CASE_RESULT'),
+        ],
         // Cine furnizează serviciul (apare în Termeni și Confidențialitate): nume persoană sau firmă + date de identificare
         'operator' => env('SITESUPPLY_OPERATOR'),
         'operator_details' => env('SITESUPPLY_OPERATOR_DETAILS'),

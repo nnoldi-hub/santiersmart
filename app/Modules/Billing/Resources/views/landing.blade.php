@@ -1,95 +1,303 @@
+@php
+    $case = config('sitesupply.saas.case', []);
+    $video = trim((string) config('sitesupply.saas.video_url'));
+    // YouTube → embed fără cookie-uri, încărcat doar la clic; altfel fișier video direct
+    $youtube = preg_match('~(?:youtu\.be/|v=|embed/)([\w-]{11})~', $video, $m) ? $m[1] : null;
+    $contact = config('sitesupply.saas.contact_email');
+@endphp
 <!DOCTYPE html>
 <html lang="ro" class="h-full scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name') }} – aprovizionarea șantierelor, fără hârtii pierdute</title>
-    <meta name="description" content="Comenzi, confirmări, recepții din poza avizului, facturi e-Factura și situația fiecărui șantier, într-un singur loc. Pentru firme de construcții.">
+    <title>{{ config('app.name') }} – aprovizionarea și controlul materialelor pentru firme de construcții</title>
+    <meta name="description" content="Comenzi trimise furnizorilor, confirmări citite automat, recepții din poza avizului, facturi e-Factura verificate și scorul fiecărui șantier. Pentru firme de construcții.">
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
     @vite(['resources/css/app.css'])
+    <style>
+        .ledger-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 7.5rem; gap: .75rem; align-items: center; }
+        @media (min-width: 640px) { .ledger-row { grid-template-columns: minmax(0, 1fr) 5rem 5rem 5rem 9rem; } }
+        .steel { background: #1b2530; }
+        .concrete { background: #eef0ed; }
+        @media (prefers-reduced-motion: no-preference) {
+            .fill { animation: fill 1.1s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0s); transform-origin: left; }
+            @keyframes fill { from { transform: scaleX(0); } }
+        }
+        input[type=range] { accent-color: #ea580c; }
+    </style>
 </head>
-<body class="min-h-full bg-white text-ink">
-    <header class="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
+<body class="min-h-full bg-white text-[#1b2530] antialiased">
+    <header class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5">
         <a href="/" class="flex items-center gap-2.5"><img src="/icons/favicon.svg" alt="" class="size-9"><span class="text-lg font-semibold">{{ config('app.name') }}</span></a>
-        <nav class="flex items-center gap-3 text-sm">
-            <a href="#preturi" class="hidden text-ink-muted hover:text-ink sm:inline">{{ $launch ? 'Cât costă' : 'Prețuri' }}</a>
-            <a href="{{ route('login') }}" class="font-medium text-ink hover:underline">Intră în cont</a>
-            <a href="{{ route('signup') }}" class="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">Încearcă gratuit</a>
+        <nav class="flex items-center gap-4 text-sm">
+            <a href="#cum" class="hidden text-[#4b5866] hover:text-[#1b2530] md:inline">Cum funcționează</a>
+            <a href="#calculator" class="hidden text-[#4b5866] hover:text-[#1b2530] md:inline">Calculator</a>
+            <a href="#preturi" class="hidden text-[#4b5866] hover:text-[#1b2530] sm:inline">{{ $launch ? 'Cât costă' : 'Prețuri' }}</a>
+            <a href="{{ route('login') }}" class="font-medium hover:underline">Intră în cont</a>
+            <a href="{{ route('signup') }}" class="rounded-md bg-[#ea580c] px-4 py-2 font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Încearcă gratuit</a>
         </nav>
     </header>
 
     <main>
-        <section class="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:pt-16">
-            <p class="text-sm font-semibold uppercase tracking-wide text-brand-700">Pentru firme de construcții</p>
-            <h1 class="mt-3 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Știi oricând ce s-a comandat, ce a venit și ce mai lipsește pe fiecare șantier.</h1>
-            <p class="mt-5 max-w-2xl text-lg text-ink-muted">Comenzi trimise furnizorilor, confirmări, recepții din poza avizului, facturi e-Factura și situația fiecărui șantier – într-o singură aplicație, pe telefon și pe calculator.</p>
-            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a href="{{ route('signup') }}" class="rounded-lg bg-brand-600 px-6 py-3 text-center font-semibold text-white hover:bg-brand-700">Încearcă gratuit {{ $period }}</a>
-                <a href="#cum" class="rounded-lg border border-line px-6 py-3 text-center font-semibold hover:bg-gray-50">Cum funcționează</a>
+        {{-- Hero: titlul + situația materialelor unui șantier, cum o vezi în aplicație --}}
+        <section class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-20 pt-8 lg:grid-cols-[1fr_1.1fr] lg:pt-16">
+            <div>
+                <h1 class="text-[2.6rem] font-bold leading-[1.05] tracking-[-0.02em] sm:text-6xl">Știi oricând ce s-a comandat, ce a venit și ce lipsește pe fiecare șantier.</h1>
+                <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#4b5866]">Platforma de aprovizionare și control al materialelor pentru firme de construcții: comenzi către furnizori, confirmări, recepții din poza avizului și facturi verificate, într-un singur loc.</p>
+                <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+                    <a href="{{ route('signup') }}" class="rounded-md bg-[#ea580c] px-6 py-3.5 text-center font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Încearcă gratuit {{ $period }}</a>
+                    @if ($video)
+                        <a href="#demo" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Vezi demo-ul de 2 minute</a>
+                    @else
+                        <a href="#cum" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Cum funcționează</a>
+                    @endif
+                </div>
+                <p class="mt-4 text-sm text-[#4b5866]">{{ $launch ? 'Program de lansare: fără card, fără factură, fără obligații.' : 'Fără card. Contul e gata într-un minut.' }}</p>
             </div>
-            <p class="mt-3 text-sm text-ink-muted">{{ $launch ? 'Program de lansare: fără card, fără factură, fără obligații. Contul e gata într-un minut.' : 'Fără card. Contul e gata într-un minut.' }}</p>
+
+            <figure class="rounded-lg border border-[#cfd5d9] bg-white shadow-[0_1px_0_#cfd5d9,0_18px_40px_-24px_rgba(27,37,48,.45)]" aria-label="Exemplu: situația materialelor pe un șantier">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#cfd5d9] px-4 py-3">
+                    <div>
+                        <p class="font-semibold">Bloc P+4 Militari</p>
+                        <p class="text-xs text-[#4b5866]">Situația materialelor</p>
+                    </div>
+                    <span class="rounded bg-[#fef3c7] px-2 py-1 text-xs font-semibold text-[#92400e]">Scor 74% · atenție</span>
+                </div>
+                <div class="ledger-row border-b border-[#e3e7e9] px-4 py-2 text-xs text-[#4b5866]">
+                    <span>Material</span><span class="hidden text-right sm:block">Necesar</span><span class="hidden text-right sm:block">Comandat</span><span class="text-right">Livrat</span><span>Ce urmează</span>
+                </div>
+                @foreach ([
+                    ['Ciment 42,5R, sac 40 kg', '320 sac', '320', 320, 320, 'green', 'complet'],
+                    ['BCA 600×250×250', '40 mc', '40', 25, 40, 'green', 'vine joi'],
+                    ['Oțel-beton PC52 Ø12', '2.600 kg', '1.800', 1800, 2600, 'amber', 'comandă 800 kg azi'],
+                    ['Oțel-beton PC52 Ø16', '1.200 kg', '1.200', 0, 1200, 'red', 'confirmat după termen'],
+                    ['Polistiren grafitat 10 cm', '900 mp', '580', 0, 900, 'blue', 'ofertă acceptată'],
+                ] as $i => [$name, $need, $ordered, $done, $total, $tone, $next])
+                    @php
+                        $toneCls = ['green' => 'bg-[#dcfce7] text-[#166534]', 'amber' => 'bg-[#fef3c7] text-[#92400e]', 'red' => 'bg-[#fee2e2] text-[#991b1b]', 'blue' => 'bg-[#e0e7ff] text-[#3730a3]'][$tone];
+                        $bar = ['green' => '#16a34a', 'amber' => '#d97706', 'red' => '#dc2626', 'blue' => '#4f46e5'][$tone];
+                    @endphp
+                    <div class="ledger-row border-b border-[#eef0ed] px-4 py-3 text-sm last:border-b-0">
+                        <div class="min-w-0">
+                            <p class="truncate font-medium">{{ $name }}</p>
+                            <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#eef0ed]">
+                                <div class="fill h-full rounded-full" style="width: {{ max(2, round($done / $total * 100)) }}%; background: {{ $bar }}; --d: {{ 0.15 * $i }}s"></div>
+                            </div>
+                        </div>
+                        <span class="hidden text-right tabular-nums text-[#4b5866] sm:block">{{ $need }}</span>
+                        <span class="hidden text-right tabular-nums sm:block">{{ $ordered }}</span>
+                        <span class="text-right tabular-nums">{{ number_format($done, 0, ',', '.') }}</span>
+                        <span class="justify-self-start rounded px-2 py-0.5 text-xs font-medium {{ $toneCls }}">{{ $next }}</span>
+                    </div>
+                @endforeach
+                <figcaption class="border-t border-[#cfd5d9] px-4 py-2.5 text-xs text-[#4b5866]">Exemplu ilustrativ. În aplicație, cifrele se actualizează singure la fiecare comandă, confirmare și recepție.</figcaption>
+            </figure>
         </section>
 
-        <section id="cum" class="border-y border-line bg-gray-50 py-16">
+        {{-- Drumul unei comenzi: o secvență reală, de aceea e numerotată --}}
+        <section id="cum" class="concrete border-y border-[#cfd5d9] py-20">
             <div class="mx-auto max-w-6xl px-4">
-                <h2 class="text-2xl font-bold">De la necesar la factură, fără Excel-uri pierdute</h2>
-                <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <h2 class="max-w-2xl text-3xl font-bold tracking-tight">Drumul unei comenzi, fără telefoane și fără Excel-uri pierdute</h2>
+                <p class="mt-3 max-w-2xl text-[#4b5866]">Furnizorul nu trebuie să-și facă cont și nu schimbă nimic din felul în care lucrează. Merge la fel cu marii distribuitori, cu depozitul din cartier și cu oricine are o adresă de email.</p>
+                <ol class="mt-12 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-4">
                     @foreach ([
-                        ['Necesar și comenzi', 'Importi lista de la furnizor din Excel sau scrii comanda; o trimiți pe email cu PDF și o fișă de confirmare.'],
-                        ['Cereri de ofertă', 'Ceri prețuri la mai mulți furnizori cu un link, compari într-un tabel și transformi oferta câștigătoare în comenzi.'],
-                        ['Confirmări citite automat', 'Furnizorul completează fișa Excel sau răspunde liber pe email; aplicația pune răspunsul pe linii, tu doar aprobi.'],
-                        ['Recepție din poză', 'Șeful de șantier fotografiază avizul; cantitățile se pun singure pe comandă, cu lipsurile marcate.'],
-                        ['Facturi e-Factura', 'Încarci XML-ul (sau vine pe email); aplicația îl potrivește cu comanda și recepția și arată diferențele.'],
-                        ['Situația pe șantier', 'Ce s-a comandat, ce a venit, ce mai e de primit și de comandat, cu atenționări zilnice pe telefon.'],
-                    ] as [$title, $text])
-                        <div class="rounded-xl border border-line bg-white p-5">
-                            <h3 class="font-semibold">{{ $title }}</h3>
-                            <p class="mt-2 text-sm text-ink-muted">{{ $text }}</p>
+                        ['Comanda pleacă', 'Importi lista din Excel sau o scrii. Furnizorul o primește pe email, cu PDF și o fișă Excel de confirmare.'],
+                        ['Furnizorul confirmă', 'Completează fișa sau răspunde liber pe email. Aplicația pune cantitățile, prețurile și termenele pe fiecare linie.'],
+                        ['Marfa ajunge', 'Șeful de șantier fotografiază avizul. Cantitățile se trec singure pe comandă, cu lipsurile marcate.'],
+                        ['Factura se verifică', 'Factura e-Factura se potrivește cu comanda și recepția. Diferențele de preț sau cantitate ies în evidență.'],
+                    ] as $i => [$title, $text])
+                        <li class="relative border-t-2 {{ $i === 0 ? 'border-[#ea580c]' : 'border-[#1b2530]' }} pt-5">
+                            <span class="text-sm font-semibold tabular-nums text-[#ea580c]">{{ $i + 1 }}</span>
+                            <h3 class="mt-1 text-lg font-semibold">{{ $title }}</h3>
+                            <p class="mt-2 text-[15px] leading-relaxed text-[#4b5866]">{{ $text }}</p>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        </section>
+
+        {{-- Ce vede managerul --}}
+        <section class="mx-auto max-w-6xl px-4 py-20">
+            <div class="grid grid-cols-1 gap-12 lg:grid-cols-2">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Dimineața, dintr-o privire</h2>
+                    <p class="mt-3 max-w-xl text-[#4b5866]">Managerul nu citește liste. Vede ce șantier are probleme, de la ce furnizor și cât costă.</p>
+                    <dl class="mt-8 space-y-6">
+                        @foreach ([
+                            ['Scorul fiecărui șantier', 'Verde, galben sau roșu, calculat din întârzieri, materiale necomandate la timp, confirmări lipsă și recepții fără factură. La un clic vezi de ce.'],
+                            ['Costuri pe luni', 'Cât s-a comandat și cât a intrat efectiv pe șantier, luna aceasta și în ultimele 6 luni.'],
+                            ['Economii negociate', 'Ceri oferte de la 2–3 furnizori și vezi cât ai plătit sub media ofertelor primite.'],
+                            ['Furnizori care întârzie', 'Cine are cele mai multe livrări întârziate și ce valoare e blocată la el.'],
+                        ] as [$title, $text])
+                            <div class="border-l-2 border-[#cfd5d9] pl-4">
+                                <dt class="font-semibold">{{ $title }}</dt>
+                                <dd class="mt-1 text-[15px] leading-relaxed text-[#4b5866]">{{ $text }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </div>
+                <div class="space-y-3 self-center" aria-label="Exemplu: starea șantierelor">
+                    @foreach ([['Casă P+1 Corbeanca', 62, '#dc2626', 'risc', '3 materiale întârziate la Instal Pro'], ['Bloc P+4 Militari', 74, '#d97706', 'atenție', 'oțel Ø16 confirmat după data necesară'], ['Hală depozitare Chitila', 96, '#16a34a', 'sănătos', 'totul comandat la timp']] as [$site, $score, $color, $label, $why])
+                        <div class="rounded-lg border border-[#cfd5d9] bg-white px-5 py-4">
+                            <div class="flex items-baseline justify-between gap-4">
+                                <p class="font-semibold">{{ $site }}</p>
+                                <p class="text-2xl font-bold tabular-nums" style="color: {{ $color }}">{{ $score }}%</p>
+                            </div>
+                            <div class="mt-2 h-2 overflow-hidden rounded-full bg-[#eef0ed]"><div class="fill h-full rounded-full" style="width: {{ $score }}%; background: {{ $color }}"></div></div>
+                            <p class="mt-2 text-sm text-[#4b5866]">{{ ucfirst($label) }}: {{ $why }}</p>
                         </div>
                     @endforeach
+                </div>
+            </div>
+        </section>
+
+        @if ($video)
+            <section id="demo" class="concrete border-y border-[#cfd5d9] py-20">
+                <div class="mx-auto max-w-4xl px-4">
+                    <h2 class="text-3xl font-bold tracking-tight">Demo în 2 minute</h2>
+                    <p class="mt-3 text-[#4b5866]">De la comanda trimisă la recepția din poza avizului, pe o firmă de exemplu.</p>
+                    <div class="mt-8 aspect-video overflow-hidden rounded-lg border border-[#cfd5d9] bg-[#1b2530]">
+                        @if ($youtube)
+                            <button type="button" class="group flex size-full items-center justify-center text-white" onclick="this.outerHTML='<iframe class=&quot;size-full&quot; src=&quot;https://www.youtube-nocookie.com/embed/{{ $youtube }}?autoplay=1&amp;rel=0&quot; title=&quot;Demo {{ e(config('app.name')) }}&quot; allow=&quot;autoplay; encrypted-media; picture-in-picture&quot; allowfullscreen></iframe>'">
+                                <span class="flex items-center gap-3 rounded-full bg-[#ea580c] px-6 py-3 font-semibold group-hover:bg-[#c2410c]">▶ Pornește demo-ul</span>
+                            </button>
+                        @else
+                            <video class="size-full" src="{{ $video }}" controls preload="metadata"></video>
+                        @endif
+                    </div>
+                    @if ($youtube)<p class="mt-2 text-xs text-[#4b5866]">Video-ul se încarcă de pe YouTube doar după ce apeși pe el.</p>@endif
+                </div>
+            </section>
+        @endif
+
+        @if (filled($case['quote'] ?? null))
+            <section class="mx-auto max-w-4xl px-4 py-20">
+                <figure>
+                    <blockquote class="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">„{{ $case['quote'] }}”</blockquote>
+                    <figcaption class="mt-6 text-[#4b5866]">
+                        <span class="font-semibold text-[#1b2530]">{{ $case['author'] ?? '' }}</span>@if (filled($case['role'] ?? null)), {{ $case['role'] }}@endif
+                        @if (filled($case['company'] ?? null))<br>{{ $case['company'] }}@endif
+                    </figcaption>
+                    @if (filled($case['result'] ?? null))
+                        <p class="mt-6 border-l-2 border-[#ea580c] pl-4 text-[15px] leading-relaxed">{{ $case['result'] }}</p>
+                    @endif
+                </figure>
+            </section>
+        @endif
+
+        {{-- Calculator: estimare cu cifrele vizitatorului, presupunerile se văd și se pot schimba --}}
+        <section id="calculator" class="steel py-20 text-white">
+            <div class="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 lg:grid-cols-2">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Cât te costă aprovizionarea ținută în Excel?</h2>
+                    <p class="mt-3 max-w-xl text-[#c3ccd3]">Pune cifrele firmei tale. Calculul folosește doar ce scrii aici; presupunerile sunt ale tale și le poți schimba.</p>
+                    <form class="mt-8 space-y-6" oninput="calc()" onsubmit="return false">
+                        <label class="block">
+                            <span class="flex justify-between text-sm"><span>Materiale cumpărate pe lună</span><output id="o-value" class="font-semibold tabular-nums"></output></span>
+                            <input id="i-value" type="range" min="20000" max="2000000" step="10000" value="250000" class="mt-2 w-full">
+                        </label>
+                        <label class="block">
+                            <span class="flex justify-between text-sm"><span>Ore pe săptămână pentru comenzi, confirmări și recepții</span><output id="o-hours" class="font-semibold tabular-nums"></output></span>
+                            <input id="i-hours" type="range" min="2" max="60" step="1" value="15" class="mt-2 w-full">
+                        </label>
+                        <label class="block">
+                            <span class="flex justify-between text-sm"><span>Cost pe oră al omului de la aprovizionare</span><output id="o-rate" class="font-semibold tabular-nums"></output></span>
+                            <input id="i-rate" type="range" min="20" max="200" step="5" value="50" class="mt-2 w-full">
+                        </label>
+                        <label class="block">
+                            <span class="flex justify-between text-sm"><span>Din timp, cât crezi că se poate economisi</span><output id="o-time" class="font-semibold tabular-nums"></output></span>
+                            <input id="i-time" type="range" min="0" max="60" step="5" value="30" class="mt-2 w-full">
+                        </label>
+                        <label class="block">
+                            <span class="flex justify-between text-sm"><span>Din valoarea materialelor, cât se pierde azi prin lipsuri, dubluri și diferențe de preț nevăzute</span><output id="o-loss" class="font-semibold tabular-nums"></output></span>
+                            <input id="i-loss" type="range" min="0" max="5" step="0.5" value="1" class="mt-2 w-full">
+                        </label>
+                    </form>
+                </div>
+                <div class="self-center rounded-lg border border-[#3a4856] p-6 sm:p-8" aria-live="polite">
+                    <p class="text-sm text-[#c3ccd3]">Estimare pe un an, cu cifrele tale</p>
+                    <p id="r-total" class="mt-2 text-5xl font-bold tabular-nums tracking-tight text-[#fb923c]"></p>
+                    <dl class="mt-6 space-y-3 text-sm">
+                        <div class="flex justify-between gap-4 border-b border-[#3a4856] pb-3"><dt class="text-[#c3ccd3]">Timp recuperat</dt><dd id="r-hours" class="font-semibold tabular-nums"></dd></div>
+                        <div class="flex justify-between gap-4 border-b border-[#3a4856] pb-3"><dt class="text-[#c3ccd3]">Valoarea timpului</dt><dd id="r-time" class="font-semibold tabular-nums"></dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-[#c3ccd3]">Pierderi prinse la timp</dt><dd id="r-loss" class="font-semibold tabular-nums"></dd></div>
+                    </dl>
+                    <p class="mt-6 text-xs leading-relaxed text-[#8f9ba5]">Estimare, nu promisiune. Rezultatul real depinde de cum lucrează firma. În aplicație vezi efectiv întârzierile, lipsurile de la recepție și diferențele de pe facturi.</p>
+                    <a href="{{ route('signup') }}" class="mt-6 block rounded-md bg-[#ea580c] px-6 py-3 text-center font-semibold text-white hover:bg-[#c2410c]">Verifică pe datele tale, gratuit {{ $period }}</a>
                 </div>
             </div>
         </section>
 
         @if ($launch)
-            <section id="preturi" class="mx-auto max-w-6xl px-4 py-16">
-                <h2 class="text-2xl font-bold">Cât costă</h2>
-                <div class="mt-8 max-w-2xl rounded-xl border-2 border-brand-600 p-6">
-                    <p class="text-sm font-semibold uppercase tracking-wide text-brand-700">Program de lansare</p>
-                    <p class="mt-2 text-3xl font-bold">Gratuit {{ $period }}</p>
-                    <ul class="mt-4 list-disc space-y-2 pl-5 text-sm text-ink-muted">
-                        <li>Toate funcțiile, fără limită de utilizatori sau șantiere.</li>
-                        <li>Nu cerem card, nu emitem facturi și nu se plătește nimic automat.</li>
-                        <li>Înainte de final te anunțăm pe email ce urmează și decizi atunci dacă rămâi. Contul nu devine singur abonament plătit.</li>
-                        <li>Datele firmei rămân ale tale.</li>
+            <section id="preturi" class="mx-auto max-w-6xl px-4 py-20">
+                <div class="grid grid-cols-1 gap-10 lg:grid-cols-2">
+                    <div>
+                        <h2 class="text-3xl font-bold tracking-tight">Cât costă</h2>
+                        <p class="mt-3 text-5xl font-bold tracking-tight">Gratuit {{ $period }}</p>
+                        <p class="mt-3 text-[#4b5866]">Programul de lansare, pentru primele firme care folosesc aplicația și ne spun ce lipsește.</p>
+                    </div>
+                    <ul class="space-y-4 self-center text-[15px] leading-relaxed">
+                        <li class="border-l-2 border-[#ea580c] pl-4">Toate funcțiile, fără limită de utilizatori sau șantiere.</li>
+                        <li class="border-l-2 border-[#cfd5d9] pl-4">Nu cerem card, nu emitem facturi și nu se plătește nimic automat.</li>
+                        <li class="border-l-2 border-[#cfd5d9] pl-4">Înainte de final te anunțăm pe email ce urmează și decizi atunci dacă rămâi.</li>
+                        <li class="border-l-2 border-[#cfd5d9] pl-4">Datele firmei rămân ale tale: le descarci oricând în Excel.</li>
                     </ul>
                 </div>
-                <a href="{{ route('signup') }}" class="mt-8 inline-block rounded-lg bg-brand-600 px-6 py-3 font-semibold text-white hover:bg-brand-700">Creează contul gratuit</a>
             </section>
         @else
-            <section id="preturi" class="mx-auto max-w-6xl px-4 py-16">
-                <h2 class="text-2xl font-bold">Prețuri simple</h2>
-                <p class="mt-2 text-ink-muted">Plătești lunar sau anual (2 luni gratuite), pe factură, prin transfer bancar.</p>
+            <section id="preturi" class="mx-auto max-w-6xl px-4 py-20">
+                <h2 class="text-3xl font-bold tracking-tight">Prețuri</h2>
+                <p class="mt-3 text-[#4b5866]">Plătești lunar sau anual (2 luni gratuite), pe factură, prin transfer bancar.</p>
                 <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
                     @foreach (config('sitesupply.saas.plans', []) as $plan)
-                        <div class="rounded-xl border border-line p-6">
+                        <div class="rounded-lg border border-[#cfd5d9] p-6">
                             <h3 class="text-lg font-semibold">{{ $plan['name'] }}</h3>
-                            <p class="mt-2 text-3xl font-bold">{{ $plan['price'] ? $plan['price'].' lei' : 'La cerere' }}@if ($plan['price'])<span class="text-base font-normal text-ink-muted"> / lună + TVA</span>@endif</p>
-                            <p class="mt-3 text-sm text-ink-muted">{{ $plan['for'] }}</p>
+                            <p class="mt-2 text-3xl font-bold">{{ $plan['price'] ? $plan['price'].' lei' : 'La cerere' }}@if ($plan['price'])<span class="text-base font-normal text-[#4b5866]"> / lună + TVA</span>@endif</p>
+                            <p class="mt-3 text-sm text-[#4b5866]">{{ $plan['for'] }}</p>
                         </div>
                     @endforeach
                 </div>
-                <a href="{{ route('signup') }}" class="mt-8 inline-block rounded-lg bg-brand-600 px-6 py-3 font-semibold text-white hover:bg-brand-700">Începe proba gratuită</a>
             </section>
         @endif
+
+        <section class="border-t border-[#cfd5d9]">
+            <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-14 sm:flex-row sm:items-center">
+                <div>
+                    <p class="text-2xl font-bold tracking-tight">Pornește cu un șantier și o comandă.</p>
+                    <p class="mt-1 text-[#4b5866]">Contul e gata într-un minut, cu 213 materiale uzuale deja în catalog.</p>
+                </div>
+                <a href="{{ route('signup') }}" class="shrink-0 rounded-md bg-[#ea580c] px-6 py-3.5 font-semibold text-white hover:bg-[#c2410c]">Creează contul gratuit</a>
+            </div>
+        </section>
     </main>
 
-    <footer class="border-t border-line py-8 text-center text-sm text-ink-muted">
+    <footer class="border-t border-[#cfd5d9] py-8 text-center text-sm text-[#4b5866]">
         © {{ date('Y') }} {{ config('app.name') }}
         · <a href="{{ route('legal.terms') }}" class="hover:underline">Termeni</a>
         · <a href="{{ route('legal.privacy') }}" class="hover:underline">Confidențialitate</a>
-        @if (config('sitesupply.saas.contact_email')) · <a href="mailto:{{ config('sitesupply.saas.contact_email') }}" class="hover:underline">{{ config('sitesupply.saas.contact_email') }}</a>@endif
+        @if ($contact) · <a href="mailto:{{ $contact }}" class="hover:underline">{{ $contact }}</a>@endif
         @if (config('sitesupply.saas.contact_phone')) · {{ config('sitesupply.saas.contact_phone') }}@endif
     </footer>
+
+    <script>
+        function calc() {
+            const v = id => parseFloat(document.getElementById(id).value);
+            const lei = n => new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 }).format(Math.round(n)) + ' lei';
+            const value = v('i-value'), hours = v('i-hours'), rate = v('i-rate'), time = v('i-time'), loss = v('i-loss');
+            const savedHours = hours * 48 * time / 100;          // 48 de săptămâni lucrătoare
+            const timeValue = savedHours * rate;
+            const lossValue = value * 12 * loss / 100;
+            document.getElementById('o-value').textContent = lei(value);
+            document.getElementById('o-hours').textContent = hours + ' h';
+            document.getElementById('o-rate').textContent = lei(rate);
+            document.getElementById('o-time').textContent = time + '%';
+            document.getElementById('o-loss').textContent = String(loss).replace('.', ',') + '%';
+            document.getElementById('r-hours').textContent = new Intl.NumberFormat('ro-RO').format(Math.round(savedHours)) + ' ore';
+            document.getElementById('r-time').textContent = lei(timeValue);
+            document.getElementById('r-loss').textContent = lei(lossValue);
+            document.getElementById('r-total').textContent = lei(timeValue + lossValue);
+        }
+        calc();
+    </script>
 </body>
 </html>

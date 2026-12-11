@@ -9,7 +9,11 @@
     @foreach ($values as $i => $v)
         <div class="flex min-w-0 flex-1 flex-col items-center gap-1" title="{{ $v['label'] }}: {{ \App\Shared\Support\Format::money($v['value']) }}">
             <div class="flex h-10 w-full items-end">
-                <div class="w-full rounded-sm" style="height: {{ max(4, round($v['value'] / $max * 100)) }}%; background: {{ $i === $n - 1 ? $tones[1] : $tones[0] }}"></div>
+                @if ((float) $v['value'] > 0)
+                    <div class="w-full rounded-sm" style="height: {{ max(6, round($v['value'] / $max * 100)) }}%; background: {{ $i === $n - 1 ? $tones[1] : $tones[0] }}"></div>
+                @else
+                    <div class="h-px w-full bg-gray-200"></div>
+                @endif
             </div>
             <span class="text-[10px] leading-none text-ink-muted">{{ $v['label'] }}</span>
         </div>
