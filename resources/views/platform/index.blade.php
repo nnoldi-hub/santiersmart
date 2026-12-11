@@ -1,6 +1,9 @@
 <div>
     <x-page-header title="Platformă" subtitle="Toate firmele din aplicație. Vizibil doar pentru administratorii aplicației (SITESUPPLY_PLATFORM_ADMINS).">
         <x-slot:actions>
+            <x-button variant="secondary" icon="sparkles" wire:click="createDemo" wire:loading.attr="disabled" wire:target="createDemo">
+                <span wire:loading.remove wire:target="createDemo">Firmă demo</span><span wire:loading wire:target="createDemo">Se creează…</span>
+            </x-button>
             <x-button icon="plus" wire:click="$set('showForm', true)">Firmă nouă</x-button>
         </x-slot:actions>
     </x-page-header>
@@ -14,6 +17,8 @@
                         <p class="font-medium text-ink">
                             {{ $t->name }} <span class="font-normal text-ink-muted">#{{ $t->id }}</span>
                             @if ($t->id === $myTenantId)<x-status-badge color="blue" class="ml-1">firma ta</x-status-badge>@endif
+                            @if ($row['demo'])<x-status-badge color="brand" class="ml-1">demo</x-status-badge>@endif
+                            @if ($row['health'])<x-status-badge :color="$row['health'][0]" class="ml-1">{{ $row['health'][1] }}</x-status-badge>@endif
                             @unless ($t->is_active)<x-status-badge color="red" class="ml-1">suspendată</x-status-badge>@endunless
                             @switch ($row['billing'])
                                 @case('proba')<x-status-badge color="blue" class="ml-1">{{ \App\Modules\Billing\Support\Billing::launch() ? 'lansare' : 'probă' }} · {{ $row['days'] }} zile</x-status-badge>@break
@@ -23,7 +28,9 @@
                             @if ($row['requested'])<x-status-badge color="brand" class="ml-1">cere abonament: {{ $row['requested'] }}</x-status-badge>@endif
                         </p>
                         <p class="text-sm text-ink-muted">
-                            {{ $row['users'] }} utilizatori · {{ $row['sites'] }} șantiere · {{ $row['orders'] }} comenzi
+                            {{ $row['users'] }} utilizatori · {{ $row['sites'] }} șantiere · {{ $row['orders'] }} comenzi ({{ $row['orders30'] }} în 30 de zile)
+                            · ultima săptămână: {{ $row['activity'][0] }} comenzi, {{ $row['activity'][1] }} recepții
+                            @if ($row['last_work']) · ultima comandă / recepție {{ \Illuminate\Support\Carbon::parse($row['last_work'])->diffForHumans() }} @endif
                             · creată {{ $t->created_at?->format('d.m.Y') }}
                             @if ($row['last_login']) · ultima conectare {{ \Illuminate\Support\Carbon::parse($row['last_login'])->diffForHumans() }} @endif
                         </p>
@@ -45,7 +52,9 @@
                                 </div>
                             </div>
                         @endif
-                        @if ($t->id !== $myTenantId)
+                        @if ($row['demo'])
+                            <x-button size="sm" variant="ghost" wire:click="deleteDemo({{ $t->id }})" wire:confirm="Ștergi firma demo cu toate datele ei?">Șterge demo</x-button>
+                        @elseif ($t->id !== $myTenantId)
                             <x-button size="sm" variant="ghost" wire:click="toggleActive({{ $t->id }})"
                                       wire:confirm="{{ $t->is_active ? 'Suspenzi firma? Utilizatorii ei nu se mai pot conecta.' : 'Reactivezi firma?' }}">{{ $t->is_active ? 'Suspendă' : 'Reactivează' }}</x-button>
                         @endif

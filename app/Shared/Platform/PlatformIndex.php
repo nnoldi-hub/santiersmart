@@ -83,6 +83,23 @@ class PlatformIndex extends Component
         $this->dispatch('toast', type: 'success', message: 'Abonament activ până pe '.\Illuminate\Support\Carbon::parse($until)->format('d.m.Y').'.');
     }
 
+    /** Firmă demo pentru prezentări, cu date realiste datate față de azi. */
+    public function createDemo(DemoCompany $demo): void
+    {
+        abort_unless(Platform::allowed(), 404);
+        $tenant = $demo->create();
+        $this->dispatch('toast', type: 'success', message: 'Firma demo e gata (#'.$tenant->id.'). Apasă „Intră” ca s-o prezinți.');
+    }
+
+    public function deleteDemo(int $id, DemoCompany $demo): void
+    {
+        abort_unless(Platform::allowed(), 404);
+        $tenant = Tenant::query()->findOrFail($id);
+        abort_unless(DemoCompany::isDemo($tenant), 403);
+        $demo->delete($tenant);
+        $this->dispatch('toast', type: 'success', message: 'Firma demo a fost ștearsă.');
+    }
+
     public function toggleActive(int $id): void
     {
         abort_unless(Platform::allowed(), 404);
@@ -93,6 +110,22 @@ class PlatformIndex extends Component
         $this->dispatch('toast', type: 'success', message: $tenant->is_active ? 'Firma a fost reactivată.' : 'Firma a fost suspendată: utilizatorii ei nu se mai pot conecta.');
     }
 
+    /** activă / adormită / blocată la început – pe cine suni înainte să renunțe. */
+    private function health(Tenant $t, int $orders, ?string $lastWork): ?array
+    {
+        if (DemoCompany::isDemo($t) || $t->id === Platform::actor()?->tenant_id || ! $t->is_active) {
+            return null;
+        }
+        if ($orders === 0) {
+            return $t->created_at && $t->created_at->lt(now()->subDays(3)) ? ['amber', 'blocată la început'] : ['blue', 'nouă'];
+        }
+        if (! $lastWork || \Illuminate\Support\Carbon::parse($lastWork)->lt(now()->subDays(7))) {
+            return ['gray', 'adormită'];
+        }
+
+        return ['green', 'activă'];
+    }
+
     public function render()
     {
         $count = fn (string $table) => DB::table($table)->whereNull('deleted_at')->selectRaw('tenant_id, COUNT(*) as n')->groupBy('tenant_id')->pluck('n', 'tenant_id');
@@ -100,6 +133,17 @@ class PlatformIndex extends Component
         $sites = $count('sites');
         $orders = $count('orders');
         $lastLogin = DB::table('users')->selectRaw('tenant_id, MAX(last_login_at) as t')->groupBy('tenant_id')->pluck('t', 'tenant_id');
+        $since = fn (string $table, int $days) => DB::table($table)->where('created_at', '>=', now()->subDays($days))
+            ->selectRaw('tenant_id, COUNT(*) as n')->groupBy('tenant_id')->pluck('n', 'tenant_id');
+        $orders30 = $since('orders', 30);
+        $orders7 = $since('orders', 7);
+        $deliveries7 = $since('delivery_notes', 7);
+        $lastWork = [];   // ultima comandă sau recepție, pe firmă
+        foreach (['orders', 'delivery_notes'] as $table) {
+            foreach (DB::table($table)->selectRaw('tenant_id, MAX(created_at) as t')->groupBy('tenant_id')->pluck('t', 'tenant_id') as $id => $t) {
+                $lastWork[$id] = max($lastWork[$id] ?? (string) $t, (string) $t);
+            }
+        }
 
         return view('platform.index', [
             'tenants' => Tenant::query()->orderBy('name')->get()->map(fn (Tenant $t) => [
@@ -110,6 +154,11 @@ class PlatformIndex extends Component
                 'last_login' => $lastLogin[$t->id] ?? null,
                 'billing' => \App\Modules\Billing\Support\Billing::status($t),
                 'days' => \App\Modules\Billing\Support\Billing::managed($t) ? \App\Modules\Billing\Support\Billing::daysLeft($t) : null,
+                'orders30' => (int) ($orders30[$t->id] ?? 0),
+                'activity' => [(int) ($orders7[$t->id] ?? 0), (int) ($deliveries7[$t->id] ?? 0)],
+                'last_work' => $lastWork[$t->id] ?? null,
+                'health' => $this->health($t, (int) ($orders[$t->id] ?? 0), $lastWork[$t->id] ?? null),
+                'demo' => DemoCompany::isDemo($t),
                 'requested' => $t->setting('billing.requested_plan') && $t->setting('billing.requested_at') ? $t->setting('billing.requested_plan') : null,
             ]),
             'myTenantId' => Platform::actor()?->tenant_id,
