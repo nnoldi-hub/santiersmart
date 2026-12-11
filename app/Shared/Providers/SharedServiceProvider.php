@@ -69,7 +69,16 @@ class SharedServiceProvider extends ServiceProvider
                 \App\Shared\Backup\AnonymousCopyCommand::class,
                 \App\Shared\Backup\ImportCopyCommand::class,
                 \App\Shared\Backup\VerifyDataCommand::class,
+                \App\Shared\Monitoring\HealthCheckCommand::class,
             ]);
+        }
+
+        // Email la erori pe server (vezi config sitesupply.monitoring)
+        $handler = $this->app->make(\Illuminate\Contracts\Debug\ExceptionHandler::class);
+        if (method_exists($handler, 'reportable')) {
+            $handler->reportable(function (\Throwable $e): void {
+                \App\Shared\Monitoring\ErrorAlert::notify($e);
+            });
         }
 
         // Firma curentă se setează la fiecare request web (inclusiv cereri Livewire)

@@ -35,7 +35,7 @@ class OrderToSupplier extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'orders::mail.order', with: ['body' => $this->body]);
+        return new Content(view: 'orders::mail.order', with: ['body' => $this->body, 'poweredBy' => true]);
     }
 
     /** @return array<int, Attachment> */

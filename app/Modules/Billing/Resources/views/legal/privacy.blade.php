@@ -49,7 +49,7 @@
     <p>Folosim doar cookie-uri strict necesare: sesiunea de autentificare și protecția formularelor. Nu folosim cookie-uri de reclame sau de urmărire, de aceea nu afișăm un banner de consimțământ.</p>
 
     <h2>7. Siguranța datelor</h2>
-    <p>Conexiunea este criptată (HTTPS), parolele sunt stocate criptat, fiecare firmă vede doar datele ei, iar accesul în firmă depinde de rolul fiecărui utilizator. Facem copii de siguranță zilnice ale bazei de date.</p>
+    <p>Conexiunea este criptată (HTTPS), parolele sunt stocate criptat, fiecare firmă vede doar datele ei, iar accesul în firmă depinde de rolul fiecărui utilizator. Facem copii de siguranță zilnice ale bazei de date; o copie criptată se păstrează și în afara serverului. Administratorul firmei poate descărca oricând toate datele firmei (Setări firmă → „Descarcă toate datele”).</p>
 
     <h2>8. Drepturile tale</h2>
     <p>Ai dreptul de acces, de rectificare, de ștergere, de restricționare, de portabilitate și de opoziție. Pentru datele introduse de o firmă (de ex. dacă ești persoana de contact a unui furnizor), adresează cererea firmei respective; o vom ajuta să răspundă. Răspundem cererilor în cel mult o lună.</p>

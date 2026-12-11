@@ -32,6 +32,15 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:manage-company')
         ->name('company.settings');
 
+    // toate datele firmei într-un Excel (GDPR / „datele rămân ale tale”)
+    Route::get('/setari/firma/export', function (\App\Modules\Tenancy\Actions\ExportCompanyData $export) {
+        $tenant = app(\App\Shared\Tenancy\CurrentTenant::class)->get();
+        abort_unless($tenant, 404);
+
+        return response()->download($export->handle($tenant), 'date-'.\Illuminate\Support\Str::slug($tenant->name).'-'.now()->format('Y-m-d').'.xlsx')
+            ->deleteFileAfterSend();
+    })->middleware('can:manage-company')->name('company.export');
+
     Route::get('/jurnal', Livewire\Audit\Index::class)
         ->middleware('can:view-audit')
         ->name('audit.index');

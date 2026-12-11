@@ -64,6 +64,6 @@ class ReportExporter
         return Pdf::loadView('reporting::pdf', [
             'docs' => $docs,
             'company' => app(CurrentTenant::class)->get()?->name ?? config('app.name'),
-        ])->setPaper('a4', 'portrait');
+        ])->setPaper('a4', 'portrait')->setOption('enable_font_subsetting', true);
     }
 }

@@ -115,6 +115,6 @@ class ExportOrder
             'tenant' => Tenant::find($order->tenant_id),
             'total' => $order->lines->sum(fn ($l) => $l->lineTotal() ?? 0),
             'hasPrices' => $order->lines->contains(fn ($l) => $l->unit_price !== null),
-        ])->setPaper('a4');
+        ])->setPaper('a4')->setOption('enable_font_subsetting', true);   // doar literele folosite: PDF de ~10x mai mic
     }
 }

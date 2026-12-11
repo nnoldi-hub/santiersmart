@@ -27,6 +27,13 @@
         </x-card>
     </form>
 
+    <x-card title="Datele firmei" description="Toate datele firmei într-un fișier Excel: șantiere, furnizori, materiale, comenzi, recepții, facturi, utilizatori și jurnalul modificărilor." class="mt-5 max-w-3xl">
+        <a href="{{ route('company.export') }}" class="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink shadow-xs hover:bg-gray-50">
+            <x-icon name="download" class="size-5" /> Descarcă toate datele (Excel)
+        </a>
+        <p class="mt-2 text-xs text-ink-muted">Datele rămân ale tale: le poți descărca oricând, de exemplu pentru arhivă sau pentru contabil.</p>
+    </x-card>
+
     <x-card title="Aprovizionare: cine ce vede" class="mt-5 max-w-3xl">
         <x-toggle wire:model.live="procurementSeesAll" label="Toți cei de la aprovizionare văd toate șantierele"
                   description="Oprit (recomandat când lucrează mai mulți pe congregații / șantiere diferite): fiecare vede doar șantierele unde e trecut responsabil de aprovizionare (Șantiere → Editează), plus pe cele ale colegului pe care îl înlocuiește. Administratorul vede mereu tot." />

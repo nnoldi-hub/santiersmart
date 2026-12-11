@@ -30,5 +30,10 @@
     </p>
     <p style="color: #6b7280; font-size: 12px;">Linkul e doar pentru firma dumneavoastră și nu cere cont. Completați prețul și termenul pe fiecare linie; puteți reveni să modificați până la termen. Dacă butonul nu merge: {{ $invitation->url() }}</p>
     <p>Mulțumim,<br>{{ $company }}</p>
+    @if (config('sitesupply.saas.signup') && \Illuminate\Support\Facades\Route::has('landing'))
+        <p style="margin-top: 28px; padding-top: 10px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af;">
+            Trimis prin <a href="{{ route('landing') }}" style="color: #c2410c;">{{ config('app.name') }}</a> – comenzi, confirmări și recepții pentru șantiere, într-un singur loc.
+        </p>
+    @endif
 </body>
 </html>

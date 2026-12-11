@@ -28,6 +28,7 @@ class FetchInboxCommand extends Command
             return self::FAILURE;
         }
 
+        @file_put_contents(storage_path('app/inbox-ultima-rulare.txt'), now()->toIso8601String());   // pentru verificarea zilnică
         $this->info("Emailuri noi: {$stats['messages']} · fișiere: {$stats['files']} · preluate automat: {$stats['automatic']} · răspunsuri citite: {$stats['replies']}");
 
         return self::SUCCESS;

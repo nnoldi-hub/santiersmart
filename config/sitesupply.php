@@ -103,6 +103,17 @@ return [
     // Backup zilnic al bazei de date (sitesupply:backup)
     'backup' => [
         'keep_days' => (int) env('SITESUPPLY_BACKUP_DAYS', 30),
+        // copie în afara serverului: arhivă ZIP criptată (AES-256) trimisă zilnic pe email
+        'email' => env('SITESUPPLY_BACKUP_EMAIL'),
+        'password' => env('SITESUPPLY_BACKUP_PASSWORD'),
+        'max_mb' => (int) env('SITESUPPLY_BACKUP_MAX_MB', 15),
+    ],
+
+    // Supraveghere: email la eroare (max 1 pe oră pentru aceeași eroare) și verificarea zilnică
+    'monitoring' => [
+        'enabled' => (bool) env('SITESUPPLY_ERROR_ALERTS', true),
+        'email' => env('SITESUPPLY_ERROR_EMAIL'),          // gol = administratorii aplicației (SITESUPPLY_PLATFORM_ADMINS)
+        'max_per_hour' => (int) env('SITESUPPLY_ERROR_ALERTS_PER_HOUR', 10),
     ],
 
     'planning' => [
