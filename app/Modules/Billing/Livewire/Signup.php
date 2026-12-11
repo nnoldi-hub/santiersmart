@@ -37,6 +37,24 @@ class Signup extends Component
 
     public bool $starterCatalog = true;
 
+    /** firma găsită la ANAF după CUI (completează denumirea și adresa) */
+    public ?array $anafCompany = null;
+
+    public function updatedCui(): void
+    {
+        $this->anafCompany = null;
+        if (! config('sitesupply.saas.signup') || \App\Shared\Anaf\AnafClient::normalizeCui($this->cui) === null) {
+            $this->resetErrorBag('cui');
+
+            return;
+        }
+        $company = \App\Shared\Anaf\AnafLookup::run($this, 'cui', $this->cui, 20);
+        if ($company) {
+            $this->anafCompany = $company;
+            $this->company = trim($this->company) !== '' ? $this->company : $company['name'];
+        }
+    }
+
     /** capcană pentru roboți: câmp ascuns, rămâne gol la oameni */
     public string $website = '';
 
@@ -83,6 +101,12 @@ class Signup extends Component
         $days = (int) config('sitesupply.saas.trial_days', 30);
         $tenant->forceFill(['plan' => 'trial', 'trial_ends_at' => now()->addDays($days)->endOfDay()])->save();
         $tenant->putSetting('billing.managed', true);
+        if ($this->anafCompany && \App\Shared\Anaf\AnafClient::normalizeCui($data['cui']) === $this->anafCompany['cui']) {
+            $tenant->forceFill(array_filter([
+                'reg_com' => $this->anafCompany['reg_com'], 'address' => $this->anafCompany['address'],
+                'city' => $this->anafCompany['city'], 'county' => $this->anafCompany['county'],
+            ]))->save();
+        }
         $tenant->putSetting('billing.signup_at', now()->toDateTimeString());
         $tenant->putSetting('legal.accepted_at', now()->toDateTimeString());
         $tenant->putSetting('legal.version', \App\Modules\Billing\Support\Legal::VERSION);

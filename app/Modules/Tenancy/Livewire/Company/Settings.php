@@ -96,6 +96,22 @@ class Settings extends Component
         $this->dispatch('toast', type: 'success', message: $label.($value ? ' – pornit.' : ' – oprit. Datele rămân și reapar dacă îl pornești din nou.'));
     }
 
+    /** Completează datele firmei de la ANAF, după CUI (nu salvează – utilizatorul verifică și apasă „Salvează”). */
+    public function fillFromAnaf(): void
+    {
+        $this->authorize('manage-company');
+        $company = \App\Shared\Anaf\AnafLookup::run($this, 'cui', $this->cui);
+        if (! $company) {
+            return;
+        }
+        $this->name = $this->name !== '' ? $this->name : $company['name'];
+        foreach (['reg_com', 'address', 'city', 'county'] as $field) {
+            $this->{$field} = $company[$field] !== '' ? $company[$field] : $this->{$field};
+        }
+        $this->phone = $this->phone !== '' ? $this->phone : $company['phone'];
+        $this->dispatch('toast', type: 'success', message: 'Am completat datele de la ANAF ('.$company['name'].'). Verifică-le și apasă „Salvează”.');
+    }
+
     public function save(CurrentTenant $current): void
     {
         $data = $this->validate([

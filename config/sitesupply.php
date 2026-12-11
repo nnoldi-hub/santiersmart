@@ -46,6 +46,13 @@ return [
     |   demo  – simulare (pentru testare locală, fără cont Azure)
     |   azure – Azure AI Document Intelligence
     */
+    // Datele firmelor după CUI, din serviciul public ANAF (fără cont); verificarea săptămânală a furnizorilor
+    'anaf' => [
+        'enabled' => (bool) env('SITESUPPLY_ANAF', true),
+        'url' => env('SITESUPPLY_ANAF_URL', 'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva'),
+        'timeout' => (int) env('SITESUPPLY_ANAF_TIMEOUT', 12),
+    ],
+
     'ocr' => [
         'driver' => env('SITESUPPLY_OCR_DRIVER', 'demo'),
 

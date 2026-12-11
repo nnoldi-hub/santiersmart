@@ -18,6 +18,9 @@
                     @if ($order->confirmation_reminders) · {{ $order->confirmation_reminders }} {{ $order->confirmation_reminders === 1 ? 'reamintire' : 'reamintiri' }} de confirmare @endif
                 </p>
             @endif
+            @if ($order->supplier && $order->status->isEditable() && ($anafWarning = \App\Shared\Anaf\SupplierStatus::warning($order->supplier)) && $anafWarning['level'] === 'red')
+                <p class="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">⚠ {{ $anafWarning['text'] }}</p>
+            @endif
         </div>
 
         <div class="flex flex-wrap gap-2">

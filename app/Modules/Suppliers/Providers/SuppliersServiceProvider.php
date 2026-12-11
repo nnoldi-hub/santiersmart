@@ -11,6 +11,10 @@ class SuppliersServiceProvider extends ModuleServiceProvider
         'suppliers.show' => \App\Modules\Suppliers\Livewire\Show::class,
     ];
 
+    protected array $commands = [
+        \App\Modules\Suppliers\Console\AnafCheckCommand::class,
+    ];
+
     protected function moduleName(): string
     {
         return 'suppliers';
@@ -19,5 +23,13 @@ class SuppliersServiceProvider extends ModuleServiceProvider
     protected function modulePath(): string
     {
         return __DIR__.'/..';
+    }
+
+    protected function bootModule(): void
+    {
+        // verificarea furnizorilor la ANAF, o dată pe săptămână (luni dimineața)
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+            $schedule->command('sitesupply:anaf-verifica')->weeklyOn(1, '06:40')->timezone('Europe/Bucharest')->withoutOverlapping();
+        });
     }
 }

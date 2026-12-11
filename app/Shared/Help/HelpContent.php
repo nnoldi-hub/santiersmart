@@ -173,6 +173,17 @@ final class HelpContent
                         'roles' => ['admin', 'aprovizionare'],
                     ],
                     [
+                        'title' => 'Date de la ANAF: completare după CUI și furnizori inactivi',
+                        'steps' => [
+                            'La Furnizor nou (sau Setări firmă) scrii CUI-ul și apeși „Completează de la ANAF”: se completează denumirea, adresa și nr. Registrul Comerțului.',
+                            'Verifică datele și apasă „Salvează”.',
+                            'Furnizorii cu CUI se verifică automat la ANAF o dată pe săptămână. Dacă unul e declarat inactiv sau radiat, apare un semn roșu în lista de furnizori și pe comenzile deschise, iar administratorul primește un email.',
+                            '„Neplătitor TVA” (galben) înseamnă că facturile lui nu ar trebui să aibă TVA.',
+                        ],
+                        'tips' => ['TVA-ul de pe facturile unui furnizor inactiv fiscal poate să nu fie deductibil – întreabă contabilul înainte de a comanda.'],
+                        'route' => 'suppliers.index',
+                    ],
+                    [
                         'title' => 'Furnizori și catalogul de coduri',
                         'steps' => [
                             'Mai mult → Furnizori → „Furnizor nou”: denumire, CUI, contact, „Timp de livrare obișnuit (zile)”.',

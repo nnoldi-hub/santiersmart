@@ -7,8 +7,14 @@
     @endif
 
     <form wire:submit="register" class="mt-6 space-y-4">
+        <div class="space-y-1">
+            <x-input label="CUI (opțional)" wire:model.blur="cui" placeholder="ex. RO12345678" :hint="\App\Shared\Anaf\AnafClient::enabled() ? 'Scrie CUI-ul și completăm denumirea și adresa de la ANAF.' : null" />
+            <p wire:loading wire:target="cui" class="text-xs text-ink-muted">Caut la ANAF…</p>
+            @if ($anafCompany)
+                <p class="text-xs font-medium text-green-700">✓ Găsit la ANAF: {{ $anafCompany['name'] }}{{ $anafCompany['city'] ? ', '.$anafCompany['city'] : '' }}</p>
+            @endif
+        </div>
         <x-input label="Denumirea firmei" wire:model="company" autocomplete="organization" required />
-        <x-input label="CUI (opțional)" wire:model="cui" />
         <x-input label="Numele tău" wire:model="name" autocomplete="name" required />
         <x-input label="Email" type="email" wire:model="email" autocomplete="email" required />
         <x-input label="Telefon (opțional)" type="tel" wire:model="phone" autocomplete="tel" />

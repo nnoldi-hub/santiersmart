@@ -6,6 +6,9 @@
             <h1 class="text-xl font-semibold tracking-tight sm:text-2xl">{{ $supplier->name }}</h1>
             @unless ($supplier->is_active)<x-status-badge color="gray">Inactiv</x-status-badge>@endunless
         </div>
+        @if ($anafWarning = \App\Shared\Anaf\SupplierStatus::warning($supplier))
+            <p @class(['mt-2 rounded-lg border px-3 py-2 text-sm', 'border-red-200 bg-red-50 text-red-800' => $anafWarning['level'] === 'red', 'border-amber-200 bg-amber-50 text-amber-900' => $anafWarning['level'] !== 'red'])>⚠ {{ $anafWarning['text'] }}</p>
+        @endif
         <p class="mt-1 text-sm text-ink-muted">
             {{ collect([$supplier->cui ? 'CUI '.$supplier->cui : null, $supplier->contact_person, $supplier->phone, $supplier->email])->filter()->implode(' · ') ?: 'Fără date de contact' }}
             · {{ $stats['open_orders'] }} comenzi deschise · {{ $stats['catalog_size'] }} produse în catalog

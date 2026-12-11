@@ -62,6 +62,24 @@ class Index extends Component
         $this->showForm = true;
     }
 
+    /** Starea ANAF găsită la „Completează de la ANAF”, salvată odată cu furnizorul. */
+    public ?array $anafCompany = null;
+
+    public function fillFromAnaf(): void
+    {
+        $company = \App\Shared\Anaf\AnafLookup::run($this, 'form.cui', $this->form['cui'] ?? '');
+        if (! $company) {
+            return;
+        }
+        $this->anafCompany = $company;
+        $this->form['name'] = trim((string) ($this->form['name'] ?? '')) !== '' ? $this->form['name'] : $company['name'];
+        $this->form['address'] = trim(implode(', ', array_filter([$company['address'], $company['city'], $company['county']])), ', ') ?: ($this->form['address'] ?? '');
+        $this->form['phone'] = trim((string) ($this->form['phone'] ?? '')) !== '' ? $this->form['phone'] : $company['phone'];
+        $warning = $company['deregistered'] ? 'Atenție: firma figurează radiată.' : ($company['inactive'] ? 'Atenție: firma e declarată inactivă fiscal.' : (! $company['vat'] ? 'Firma nu e plătitoare de TVA.' : null));
+        $this->dispatch('toast', type: $warning && ($company['inactive'] || $company['deregistered']) ? 'error' : 'success',
+            message: 'Găsit la ANAF: '.$company['name'].'.'.($warning ? ' '.$warning : ''));
+    }
+
     public function save(): void
     {
         $data = $this->validate([
@@ -80,6 +98,9 @@ class Index extends Component
 
         $supplier = $this->editingId ? Supplier::findOrFail($this->editingId) : new Supplier;
         $supplier->fill($attributes)->save();
+        if ($this->anafCompany && \App\Shared\Anaf\AnafClient::normalizeCui($supplier->cui) === $this->anafCompany['cui']) {
+            \App\Shared\Anaf\SupplierStatus::store($supplier, $this->anafCompany);
+        }
 
         $this->dispatch('toast', type: 'success', message: $this->editingId ? 'Furnizorul a fost actualizat.' : 'Furnizorul a fost adăugat.');
         $this->showForm = false;
@@ -89,6 +110,7 @@ class Index extends Component
     private function resetForm(): void
     {
         $this->resetValidation();
+        $this->anafCompany = null;
         $this->editingId = null;
         $this->form = ['name' => '', 'cui' => '', 'contact_person' => '', 'email' => '', 'phone' => '', 'address' => '', 'notes' => '', 'lead_time_days' => '', 'is_active' => true];
     }

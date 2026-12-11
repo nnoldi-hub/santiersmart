@@ -5,7 +5,14 @@
         <x-card title="Date firmă">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-input label="Denumire" wire:model="name" class="sm:col-span-2" required />
-                <x-input label="Cod fiscal (CUI)" wire:model="cui" placeholder="RO12345678" />
+                <div class="space-y-1.5">
+                    <x-input label="Cod fiscal (CUI)" wire:model="cui" placeholder="RO12345678" />
+                    @if (\App\Shared\Anaf\AnafClient::enabled())
+                        <button type="button" wire:click="fillFromAnaf" wire:loading.attr="disabled" wire:target="fillFromAnaf" class="text-sm font-medium text-brand-700 hover:underline">
+                            <span wire:loading.remove wire:target="fillFromAnaf">Completează de la ANAF</span><span wire:loading wire:target="fillFromAnaf">Caut la ANAF…</span>
+                        </button>
+                    @endif
+                </div>
                 <x-input label="Nr. Registrul Comerțului" wire:model="reg_com" placeholder="J40/1234/2020" />
                 <x-input label="Adresă" wire:model="address" class="sm:col-span-2" />
                 <x-input label="Localitate" wire:model="city" />

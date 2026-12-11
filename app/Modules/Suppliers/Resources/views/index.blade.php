@@ -26,6 +26,7 @@
                 <td>
                     <a href="{{ route('suppliers.show', $s->id) }}" wire:navigate class="font-medium text-ink hover:text-brand-700">{{ $s->name }}</a>
                     @if ($s->cui)<p class="text-xs text-ink-muted">CUI {{ $s->cui }}</p>@endif
+                    @if ($anafWarning = \App\Shared\Anaf\SupplierStatus::warning($s))<x-status-badge :color="$anafWarning['level']" class="mt-1" :title="$anafWarning['text']">{{ $anafWarning['short'] }}</x-status-badge>@endif
                 </td>
                 <td class="text-ink-muted">
                     <p>{{ $s->contact_person ?: '—' }}</p>
@@ -63,7 +64,14 @@
     <x-modal wire:model="showForm" :title="$editingId ? 'Editează furnizorul' : 'Furnizor nou'" max-width="xl">
         <form id="supplier-form" wire:submit="save" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <x-input label="Denumire" wire:model="form.name" placeholder="Dedeman" class="sm:col-span-2" required />
-            <x-input label="CUI" wire:model="form.cui" />
+            <div class="space-y-1.5">
+                <x-input label="CUI" wire:model="form.cui" placeholder="ex. 18166720" />
+                @if (\App\Shared\Anaf\AnafClient::enabled())
+                    <button type="button" wire:click="fillFromAnaf" wire:loading.attr="disabled" wire:target="fillFromAnaf" class="text-sm font-medium text-brand-700 hover:underline">
+                        <span wire:loading.remove wire:target="fillFromAnaf">Completează de la ANAF</span><span wire:loading wire:target="fillFromAnaf">Caut la ANAF…</span>
+                    </button>
+                @endif
+            </div>
             <x-input label="Persoană de contact" wire:model="form.contact_person" />
             <x-input label="Telefon" type="tel" wire:model="form.phone" inputmode="tel" />
             <x-input label="Email" type="email" wire:model="form.email" inputmode="email" />
