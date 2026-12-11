@@ -79,6 +79,12 @@ class Dashboard extends Component
             ->sortBy(fn (OrderLine $l) => $l->needed_by?->timestamp ?? PHP_INT_MAX)
             ->values();
 
+        // furnizorii cu cele mai multe linii întârziate / cu termen depășit
+        $lateSuppliers = $pending->filter(fn (OrderLine $l) => $l->isOverdue() || $l->isSupplierLate())
+            ->groupBy(fn (OrderLine $l) => $l->order?->supplier?->name ?? '—')
+            ->map(fn ($lines, $name) => ['name' => $name, 'lines' => $lines->count(), 'value' => round($lines->sum(fn (OrderLine $l) => $l->remainingValue()), 2)])
+            ->sortByDesc('lines')->take(4)->values();
+
         $unconfirmedOrders = Order::query()->whereIn('site_id', $visibleSiteIds)->whereIn('status', OrderStatus::open())
             ->whereDoesntHave('lines', fn ($q) => $q->where('confirmation_status', '!=', ConfirmationStatus::Pending->value))
             ->count();
@@ -103,7 +109,13 @@ class Dashboard extends Component
                 ->latest('delivery_date')->latest('id')->limit(5)->get(),
             'sites' => Site::query()->visibleTo($user)->active()
                 ->withCount(['orders as open_orders_count' => fn ($q) => $q->whereIn('status', OrderStatus::open())])
-                ->orderByDesc('open_orders_count')->orderBy('name')->limit(6)->get(['id', 'name', 'client', 'status']),
+                ->orderByDesc('open_orders_count')->orderBy('name')->limit(8)->get(['id', 'tenant_id', 'name', 'client', 'status'])
+                // scorul fiecărui șantier; cele mai problematice primele
+                ->each(fn (Site $s) => $s->setAttribute('health', \App\Modules\Sites\Support\SiteHealth::for($s)))
+                ->sortBy(fn (Site $s) => $s->health['score'] ?? 1000)->values(),
+            'lateSuppliers' => $lateSuppliers,
+            'monthly' => $tenant ? \App\Modules\Reporting\Support\DashboardInsights::monthly($tenant->id, $visibleSiteIds) : null,
+            'savings' => $tenant ? \App\Modules\Reporting\Support\DashboardInsights::negotiatedSavings($tenant->id, $visibleSiteIds) : null,
             'isEmpty' => $visibleSiteIds->isEmpty() && ! Site::query()->exists(),
             'noOwnSites' => $visibleSiteIds->isEmpty() && Site::query()->exists(),
             'covering' => \App\Modules\Sites\Models\Delegation::query()->active()->where('delegate_id', $user->id)->with('owner:id,name')->get(),

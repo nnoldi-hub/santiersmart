@@ -69,6 +69,50 @@
             <x-stat-card label="Valoare nelivrată" :value="Format::money($stats['value_remaining'])" icon="truck" :hint="$stats['pending_lines'].' linii de livrat'" />
         </div>
 
+        {{-- Costuri: comandat / recepționat pe luni, economii negociate --}}
+        @if ($monthly)
+            @php
+                $o = $monthly['ordered']; $r = $monthly['received'];
+                $delta = function (array $series) {
+                    $now = end($series)['value'] ?? 0; $prev = count($series) > 1 ? $series[count($series) - 2]['value'] : 0;
+                    return $prev > 0 ? round(($now - $prev) / $prev * 100) : null;
+                };
+                $prevLabel = count($o) > 1 ? $o[count($o) - 2]['label'] : '';
+            @endphp
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:grid-cols-3 sm:gap-4">
+                @foreach ([['Comandat luna aceasta', $o, 'brand'], ['Recepționat luna aceasta', $r, 'green']] as [$title, $series, $tone])
+                    @php $d = $delta($series); @endphp
+                    <div class="rounded-xl border border-line bg-surface p-4 shadow-xs">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-sm text-ink-muted">{{ $title }}</p>
+                                <p class="mt-1 text-2xl font-semibold tabular-nums text-ink">{{ Format::money(end($series)['value'] ?? 0) }}</p>
+                                @if ($d !== null)
+                                    <p @class(['text-xs', 'text-green-700' => $d >= 0, 'text-red-600' => $d < 0])>{{ $d >= 0 ? '+' : '' }}{{ $d }}% față de {{ $prevLabel }}</p>
+                                @else
+                                    <p class="text-xs text-ink-muted">fără TVA · ultimele 6 luni</p>
+                                @endif
+                            </div>
+                        </div>
+                        <x-spark-bars :values="$series" :color="$tone" class="mt-3" />
+                    </div>
+                @endforeach
+                <div class="rounded-xl border border-line bg-surface p-4 shadow-xs">
+                    <p class="text-sm text-ink-muted">Economii negociate</p>
+                    @if ($savings && $savings['requests'] > 0)
+                        <p class="mt-1 text-2xl font-semibold tabular-nums text-green-700">{{ Format::money($savings['value']) }}</p>
+                        <p class="text-xs text-ink-muted">din {{ $savings['requests'] }} {{ $savings['requests'] === 1 ? 'cerere' : 'cereri' }} de ofertă în ultimele 90 de zile · față de media ofertelor primite</p>
+                    @else
+                        <p class="mt-1 text-2xl font-semibold text-ink-muted">—</p>
+                        <p class="text-xs text-ink-muted">Cere prețuri la 2–3 furnizori prin „Cereri de ofertă” și vezi aici cât economisești față de media ofertelor.</p>
+                        @if (\App\Shared\Support\Features::enabled('oferte') && \Illuminate\Support\Facades\Route::has('quotes.create'))
+                            @can('manage-orders')<a href="{{ route('quotes.create') }}" wire:navigate class="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline">Cerere de ofertă nouă →</a>@endcan
+                        @endif
+                    @endif
+                </div>
+            </div>
+        @endif
+
         <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-5 lg:items-start">
             <x-card title="Livrări întârziate" description="Linii cu data necesară depășită și rest de livrat" :padding="false" class="lg:col-span-3">
                 @if ($overdue->isEmpty())
@@ -136,17 +180,28 @@
                     @endif
                 </x-card>
 
-                <x-card title="Șantiere active" :padding="false">
+                <x-card title="Starea șantierelor" description="Scor din întârzieri, riscuri, materiale necomandate și confirmări lipsă" :padding="false">
                     <x-slot:actions><a href="{{ route('sites.index') }}" wire:navigate class="text-sm font-medium text-brand-700 hover:underline">Toate</a></x-slot:actions>
                     <ul class="divide-y divide-line">
                         @forelse ($sites as $site)
+                            @php $h = $site->health; $bar = ['green' => 'bg-green-500', 'amber' => 'bg-amber-500', 'red' => 'bg-red-500', 'gray' => 'bg-gray-300'][$h['color']]; @endphp
                             <li wire:key="ds-{{ $site->id }}">
-                                <a href="{{ route('sites.show', $site->id) }}" wire:navigate class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50 sm:px-5">
-                                    <div class="min-w-0">
-                                        <p class="truncate font-medium text-ink">{{ $site->name }}</p>
-                                        @if ($site->client)<p class="truncate text-sm text-ink-muted">{{ $site->client }}</p>@endif
+                                <a href="{{ route('sites.show', $site->id) }}" wire:navigate class="block px-4 py-3 hover:bg-gray-50 sm:px-5">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <p class="min-w-0 truncate font-medium text-ink">{{ $site->name }}</p>
+                                        @if ($h['score'] !== null)
+                                            <x-status-badge :color="$h['color']" dot>{{ $h['score'] }}% · {{ $h['label'] }}</x-status-badge>
+                                        @else
+                                            <x-status-badge color="gray">fără date</x-status-badge>
+                                        @endif
                                     </div>
-                                    <span class="shrink-0 text-sm text-ink-muted"><strong class="text-ink">{{ $site->open_orders_count }}</strong> deschise</span>
+                                    @if ($h['score'] !== null)
+                                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100"><div class="h-full rounded-full {{ $bar }}" style="width: {{ max(3, $h['score']) }}%"></div></div>
+                                    @endif
+                                    <p class="mt-1 truncate text-xs text-ink-muted">
+                                        {{ $h['reasons'][0] ?? ($h['score'] !== null ? 'Totul în regulă' : 'Încă nu are comenzi sau necesar') }}@if (count($h['reasons']) > 1) · +{{ count($h['reasons']) - 1 }}@endif
+                                        · {{ $site->open_orders_count }} {{ $site->open_orders_count === 1 ? 'comandă deschisă' : 'comenzi deschise' }}
+                                    </p>
                                 </a>
                             </li>
                         @empty
@@ -154,6 +209,23 @@
                         @endforelse
                     </ul>
                 </x-card>
+
+                @if ($lateSuppliers->isNotEmpty())
+                    @php $maxLate = max(1, $lateSuppliers->max('lines')); @endphp
+                    <x-card title="Furnizori cu întârzieri" description="Linii întârziate sau cu termenul confirmat depășit">
+                        <ul class="space-y-3">
+                            @foreach ($lateSuppliers as $s)
+                                <li>
+                                    <div class="flex items-baseline justify-between gap-3 text-sm">
+                                        <span class="min-w-0 truncate font-medium text-ink">{{ $s['name'] }}</span>
+                                        <span class="shrink-0 text-ink-muted">{{ $s['lines'] }} {{ $s['lines'] === 1 ? 'linie' : 'linii' }}@if ($s['value'] > 0) · {{ Format::money($s['value']) }}@endif</span>
+                                    </div>
+                                    <div class="mt-1 h-2 overflow-hidden rounded-full bg-gray-100"><div class="h-full rounded-full bg-red-400" style="width: {{ round($s['lines'] / $maxLate * 100) }}%"></div></div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </x-card>
+                @endif
 
                 <x-card title="Ultimele recepții" :padding="false">
                     <ul class="divide-y divide-line">

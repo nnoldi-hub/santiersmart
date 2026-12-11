@@ -295,6 +295,7 @@ class Show extends Component
             'orders' => $orders,
             'deliveries' => $deliveries,
             'totals' => $totals,
+            'health' => \App\Modules\Sites\Support\SiteHealth::for($site),
             'stats' => [
                 'open_orders' => Order::query()->where('site_id', $site->id)->whereIn('status', OrderStatus::open())->count(),
             ],

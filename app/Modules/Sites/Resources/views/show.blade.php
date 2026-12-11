@@ -7,6 +7,25 @@
             <div class="mt-1 flex flex-wrap items-center gap-2">
                 <h1 class="truncate text-xl font-semibold tracking-tight sm:text-2xl">{{ $site->name }}</h1>
                 <x-status-badge :color="$site->status->color()" dot>{{ $site->status->label() }}</x-status-badge>
+                @if ($health['score'] !== null)
+                    <span x-data="{ open: false }" class="relative">
+                        <button type="button" x-on:click="open = !open" class="cursor-pointer">
+                            <x-status-badge :color="$health['color']" dot>Scor {{ $health['score'] }}% · {{ $health['label'] }}</x-status-badge>
+                        </button>
+                        <div x-show="open" x-cloak x-on:click.outside="open = false" x-transition
+                             class="absolute left-0 z-30 mt-2 w-72 rounded-xl border border-line bg-white p-3 text-sm shadow-lg">
+                            <p class="font-medium text-ink">De ce {{ $health['score'] }}%?</p>
+                            @if ($health['reasons'])
+                                <ul class="mt-1 list-disc space-y-0.5 pl-5 text-ink-muted">
+                                    @foreach ($health['reasons'] as $reason)<li>{{ $reason }}</li>@endforeach
+                                </ul>
+                            @else
+                                <p class="mt-1 text-ink-muted">Nicio întârziere, niciun risc, totul comandat la timp.</p>
+                            @endif
+                            <p class="mt-2 text-xs text-ink-muted">Scorul scade pentru materiale întârziate sau în risc, materiale necomandate la timp, comenzi neconfirmate și recepții fără factură.</p>
+                        </div>
+                    </span>
+                @endif
             </div>
             <p class="mt-1 text-sm text-ink-muted">
                 {{ collect([$site->client, collect([$site->address, $site->city])->filter()->implode(', '), $site->manager ? 'Responsabil: '.$site->manager->name : null, $site->procurers->isNotEmpty() ? 'Aprovizionare: '.$site->procurers->pluck('name')->implode(', ') : null])->filter()->implode(' · ') }}

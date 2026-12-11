@@ -45,6 +45,7 @@ class DemoCompany
         $tenant->forceFill(['address' => 'Str. Exemplului nr. 10', 'city' => 'București', 'county' => 'București', 'phone' => '0700 000 000'])->save();
         $tenant->putSetting('demo', true);
         $tenant->putSetting('catalog.starter_at', now()->toDateTimeString());
+        $tenant->putSetting('modules.oferte', true);   // cererile de ofertă: arată „Economii negociate”
 
         $this->current->runAs($tenant, fn () => $this->seed($admin));
 
@@ -168,7 +169,53 @@ class DemoCompany
         // 5. trimisă, încă neconfirmată
         $order('hala', 'agregate', 2, [['Beton C25/30', 48, 430, 6], ['Pompă beton (ore)', 6, 350, 6], ['Pietriș 16-31 mm', 60, 62, 6]]);
 
+        // cerere de ofertă acceptată: 3 furnizori, câștigă cel mai ieftin → „Economii negociate” pe dashboard
+        $this->quote($sites['bloc'], $admin, [['Polistiren grafitat 10 cm', 580], ['Adeziv polistiren, sac 25 kg', 200]], [
+            [$suppliers['termo'], [36.5, 40.0]], [$suppliers['mc'], [41.0, 44.0]], [$suppliers['instal'], [43.0, 46.0]],
+        ], $p);
+
         // 6. ciornă (nu e trimisă)
         $order('hala', 'mc', 0, [['Cherestea rășinoase 50x100 mm', 3, 1450, 12], ['Placă OSB 18 mm', 40, 118, 12]], false);
+    }
+
+    /**
+     * @param  list<array{0: string, 1: float}>  $lines  [material, cantitate]
+     * @param  list<array{0: Supplier, 1: list<float>}>  $offers  primul = câștigătorul
+     */
+    private function quote(Site $site, User $admin, array $lines, array $offers, \Closure $p): void
+    {
+        $tenantId = $site->tenant_id;
+        $now = now();
+        $requestId = DB::table('quote_requests')->insertGetId([
+            'tenant_id' => $tenantId, 'number' => 'CO-'.now()->year.'-001', 'site_id' => $site->id, 'status' => 'acceptata',
+            'respond_by' => today()->subDays(3)->toDateString(), 'message' => 'Vă rugăm ofertă pentru termoizolația fațadei.',
+            'created_by' => $admin->id, 'sent_at' => $now->copy()->subDays(6), 'accepted_at' => $now->copy()->subDays(3),
+            'created_at' => $now->copy()->subDays(6), 'updated_at' => $now,
+        ]);
+        $lineIds = [];
+        foreach ($lines as $i => [$name, $qty]) {
+            $product = $p($name);
+            $lineIds[] = DB::table('quote_request_lines')->insertGetId([
+                'tenant_id' => $tenantId, 'quote_request_id' => $requestId, 'product_id' => $product->id, 'position' => $i,
+                'quantity' => $qty, 'unit' => $product->unit->value, 'needed_by' => today()->addDays(20)->toDateString(),
+                'created_at' => $now, 'updated_at' => $now,
+            ]);
+        }
+        $winner = null;
+        foreach ($offers as [$supplier, $prices]) {
+            $invitationId = DB::table('quote_invitations')->insertGetId([
+                'tenant_id' => $tenantId, 'quote_request_id' => $requestId, 'supplier_id' => $supplier->id, 'email' => $supplier->email,
+                'token' => Str::random(48), 'status' => 'raspuns', 'emailed_at' => $now->copy()->subDays(6),
+                'responded_at' => $now->copy()->subDays(4), 'delivery_days' => 3, 'created_at' => $now->copy()->subDays(6), 'updated_at' => $now,
+            ]);
+            $winner ??= $invitationId;
+            foreach ($lineIds as $i => $lineId) {
+                DB::table('quote_responses')->insert([
+                    'tenant_id' => $tenantId, 'quote_invitation_id' => $invitationId, 'quote_request_line_id' => $lineId,
+                    'available' => true, 'unit_price' => $prices[$i], 'delivery_days' => 3, 'created_at' => $now, 'updated_at' => $now,
+                ]);
+            }
+        }
+        DB::table('quote_request_lines')->whereIn('id', $lineIds)->update(['winner_invitation_id' => $winner]);
     }
 }

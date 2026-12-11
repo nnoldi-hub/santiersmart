@@ -45,6 +45,17 @@ class DemoCompanyTest extends TestCase
         // întârziere: linie confirmată, cu data necesară trecută și nimic livrat
         $this->assertTrue(DB::table('order_lines')->where('tenant_id', $demo->id)->where('needed_by', '<', today()->toDateString())->exists());
 
+        // dashboard-ul demo: costuri, economii negociate, starea șantierelor, furnizori cu întârzieri
+        $savings = \App\Modules\Reporting\Support\DashboardInsights::negotiatedSavings($demo->id, DB::table('sites')->where('tenant_id', $demo->id)->pluck('id'));
+        $this->assertGreaterThan(1000, $savings['value']);
+        $me = auth()->user();
+        $demoAdmin = \App\Models\User::query()->withoutGlobalScopes()->where('tenant_id', $demo->id)->sole();
+        $this->actingAsTenantUser($demoAdmin);
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSee('Comandat luna aceasta')->assertSee('Economii negociate')->assertSee('Starea șantierelor')
+            ->assertSee('Furnizori cu întârzieri')->assertSee('Instal Pro Distribuție SRL');
+        $this->actingAsTenantUser($me);
+
         // datele firmei mele rămân neatinse; firma demo dispare complet
         $mine = auth()->user()->tenant_id;
         Livewire::test(PlatformIndex::class)->call('deleteDemo', $demo->id)->assertDontSee(DemoCompany::NAME);
