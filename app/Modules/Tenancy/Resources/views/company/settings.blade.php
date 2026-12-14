@@ -27,6 +27,33 @@
         </x-card>
     </form>
 
+    @if ($spvConfigured)
+        <x-card title="e-Factura (SPV)" description="Facturile primite de la furnizori intră singure în aplicație, din SPV, și se verifică față de comenzi și recepții." class="mt-5 max-w-3xl">
+            @if (! $spv)
+                <p class="text-sm text-ink-muted">Conectarea se face o singură dată, cu certificatul digital al firmei (al administratorului sau al contabilului), de pe un calculator unde certificatul e instalat. Autorizarea ține un an; cu două săptămâni înainte să expire primești un email.</p>
+                <a href="{{ route('spv.connect') }}" class="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Conectează SPV</a>
+            @else
+                <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                    <div><dt class="text-ink-muted">CUI conectat</dt><dd class="font-medium">{{ $spv->cui }}</dd></div>
+                    <div><dt class="text-ink-muted">Conectat pe</dt><dd class="font-medium">{{ $spv->connected_at?->format('d.m.Y') }}</dd></div>
+                    <div><dt class="text-ink-muted">Ultima preluare</dt><dd class="font-medium">{{ $spv->last_sync_at ? $spv->last_sync_at->format('d.m.Y H:i') : 'în curs…' }}@if ($spv->last_message) · <span @class(['text-red-600' => $spv->last_status === 'eroare'])>{{ $spv->last_message }}</span>@endif</dd></div>
+                    <div><dt class="text-ink-muted">Autorizarea expiră</dt><dd @class(['font-medium', 'text-amber-700' => ($spv->daysLeft() ?? 99) <= 14])>{{ $spv->refresh_expires_at?->format('d.m.Y') }}@if ($spv->daysLeft() !== null) (încă {{ $spv->daysLeft() }} zile)@endif</dd></div>
+                    <div><dt class="text-ink-muted">Facturi preluate din SPV</dt><dd class="font-medium">{{ $spvImported }}</dd></div>
+                </dl>
+                @if ($spvProblems->isNotEmpty())
+                    <ul class="mt-3 space-y-1 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+                        @foreach ($spvProblems as $problem)<li>Mesaj ANAF {{ $problem->anaf_id }}: {{ $problem->note }}</li>@endforeach
+                    </ul>
+                @endif
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <form method="POST" action="{{ route('spv.sync') }}">@csrf<x-button type="submit" size="sm" variant="secondary">Preia acum</x-button></form>
+                    <a href="{{ route('spv.connect') }}" class="inline-flex items-center rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-50">Reconectează</a>
+                    <form method="POST" action="{{ route('spv.disconnect') }}" onsubmit="return confirm('Oprești preluarea facturilor din SPV? Facturile deja preluate rămân.')">@csrf<x-button type="submit" size="sm" variant="ghost">Deconectează</x-button></form>
+                </div>
+            @endif
+        </x-card>
+    @endif
+
     <x-card title="Datele firmei" description="Toate datele firmei într-un fișier Excel: șantiere, furnizori, materiale, comenzi, recepții, facturi, utilizatori și jurnalul modificărilor." class="mt-5 max-w-3xl">
         <a href="{{ route('company.export') }}" class="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink shadow-xs hover:bg-gray-50">
             <x-icon name="download" class="size-5" /> Descarcă toate datele (Excel)

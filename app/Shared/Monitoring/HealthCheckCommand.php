@@ -42,7 +42,23 @@ class HealthCheckCommand extends Command
             }
         }
 
-        // 3. erori în jurnal, azi și ieri
+        // 3. SPV: firme a căror preluare de facturi a eșuat sau a căror autorizare expiră curând
+        if (\Illuminate\Support\Facades\Schema::hasTable('spv_connections')) {
+            $spv = \App\Modules\Invoices\Spv\SpvConnection::query()->withoutGlobalScopes()->get();
+            $failing = $spv->where('last_status', 'eroare')->count();
+            $expiring = $spv->filter(fn ($c) => $c->daysLeft() !== null && $c->daysLeft() <= 14)->count();
+            if ($failing) {
+                $problems[] = "SPV: preluarea facturilor a eșuat la $failing ".($failing === 1 ? 'firmă' : 'firme').' (vezi Setări firmă → e-Factura).';
+            }
+            if ($expiring) {
+                $problems[] = "SPV: autorizarea expiră în cel mult 14 zile la $expiring ".($expiring === 1 ? 'firmă' : 'firme').'.';
+            }
+            if ($spv->isNotEmpty() && ! $failing) {
+                $ok[] = 'SPV: '.$spv->count().' '.($spv->count() === 1 ? 'firmă conectată' : 'firme conectate');
+            }
+        }
+
+        // 4. erori în jurnal, azi și ieri
         $errors = 0;
         foreach ([now()->subDay(), now()] as $day) {
             $log = storage_path('logs/laravel-'.$day->format('Y-m-d').'.log');
@@ -56,7 +72,7 @@ class HealthCheckCommand extends Command
             $ok[] = 'Jurnal: nicio eroare ieri și azi';
         }
 
-        // 4. spațiu pe disc
+        // 5. spațiu pe disc
         $free = @disk_free_space(storage_path());
         if ($free !== false && $free < 500 * 1048576) {
             $problems[] = 'Spațiu liber pe disc: '.number_format($free / 1048576).' MB.';

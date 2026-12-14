@@ -17,6 +17,7 @@ final class HelpContent
         $keep = fn (array $item) => match ($item['only'] ?? null) {
             null => true,
             'inbox' => (bool) config('sitesupply.inbox.enabled'),
+            'spv' => \App\Modules\Invoices\Spv\SpvClient::configured(),
             'managed' => \App\Modules\Billing\Support\Billing::managed(app(\App\Shared\Tenancy\CurrentTenant::class)->get()),
             // ghidul „primele 15 minute”: firmele înscrise singure și firmele încă fără recepții
             'new' => \App\Modules\Billing\Support\Billing::managed(app(\App\Shared\Tenancy\CurrentTenant::class)->get())
@@ -351,6 +352,19 @@ final class HelpContent
                 'title' => 'Facturi XML',
                 'icon' => 'document',
                 'articles' => [
+                    [
+                        'title' => 'Facturile vin singure din SPV (e-Factura)',
+                        'only' => 'spv',
+                        'roles' => ['admin'],
+                        'steps' => [
+                            'Setări firmă → „e-Factura (SPV)” → „Conectează SPV”. Ai nevoie de certificatul digital al firmei (al administratorului sau al contabilului), pe calculatorul de pe care te conectezi.',
+                            'ANAF îți cere certificatul și te trimite înapoi în aplicație. Facturile primite în ultimele 60 de zile se preiau imediat.',
+                            'De atunci, de două ori pe zi, facturile noi intră singure și se verifică față de comenzi și recepții, ca cele încărcate de mână.',
+                            'Autorizarea ține un an. Cu două săptămâni înainte de expirare primești un email: apeși „Reconectează” și alegi din nou certificatul.',
+                        ],
+                        'tips' => ['„Preia acum” aduce imediat facturile noi, fără să aștepți preluarea automată.'],
+                        'route' => 'company.settings',
+                    ],
                     [
                         'title' => 'Verific factura față de ce s-a livrat',
                         'steps' => [

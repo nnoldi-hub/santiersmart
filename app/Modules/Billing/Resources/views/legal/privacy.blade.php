@@ -34,6 +34,7 @@
             <li><strong>Citirea pozelor de avize</strong>: poza se trimite către Google (serviciul Gemini) doar pentru a extrage datele, pe baza clauzelor contractuale standard ale Comisiei Europene.</li>
         @endif
         <li><strong>Notificările pe telefon</strong>, dacă le pornești: se transmit prin serviciul de notificări al browserului tău (de ex. Google, Apple sau Mozilla), criptate, fără conținutul datelor firmei în clar.</li>
+        <li><strong>ANAF (SPV / e-Factura)</strong>, doar dacă firma își conectează SPV-ul: aplicația descarcă facturile primite de firmă, cu autorizarea dată de firmă prin certificatul ei digital. Autorizarea se poate opri oricând din Setări firmă.</li>
         <li>Furnizorii tăi primesc doar ce le trimiți tu din aplicație (comenzi, cereri de ofertă).</li>
     </ul>
     <p>Nu folosim servicii de reclame sau de urmărire (analytics) de la terți.</p>

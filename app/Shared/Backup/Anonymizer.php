@@ -18,6 +18,7 @@ class Anonymizer
     public const SKIP_DATA = [
         'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs',
         'password_reset_tokens', 'push_subscriptions', 'notifications',
+        'spv_connections',   // tokenuri ANAF: nu pleacă niciodată într-o copie
     ];
 
     /** Câmpul „name” devine „<prefix> <id>” în aceste tabele (în rest – materiale, etape, scule – rămâne). */

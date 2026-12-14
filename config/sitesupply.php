@@ -55,6 +55,16 @@ return [
     |   demo  – simulare (pentru testare locală, fără cont Azure)
     |   azure – Azure AI Document Intelligence
     */
+    // SPV / e-Factura prin OAuth ANAF: aplicația înregistrată o dată (Editare profil Oauth), fiecare firmă se conectează cu certificatul ei
+    'spv' => [
+        'client_id' => env('ANAF_CLIENT_ID'),
+        'client_secret' => env('ANAF_CLIENT_SECRET'),
+        'authorize_url' => env('ANAF_AUTHORIZE_URL', 'https://logincert.anaf.ro/anaf-oauth2/v1/authorize'),
+        'token_url' => env('ANAF_TOKEN_URL', 'https://logincert.anaf.ro/anaf-oauth2/v1/token'),
+        'api_url' => env('ANAF_EFACTURA_URL', 'https://api.anaf.ro/prod/FCTEL/rest'),   // test: https://api.anaf.ro/test/FCTEL/rest
+        'days' => (int) env('ANAF_SPV_DAYS', 60),
+    ],
+
     // Datele firmelor după CUI, din serviciul public ANAF (fără cont); verificarea săptămânală a furnizorilor
     'anaf' => [
         'enabled' => (bool) env('SITESUPPLY_ANAF', true),
