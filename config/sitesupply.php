@@ -63,6 +63,7 @@ return [
         'token_url' => env('ANAF_TOKEN_URL', 'https://logincert.anaf.ro/anaf-oauth2/v1/token'),
         'api_url' => env('ANAF_EFACTURA_URL', 'https://api.anaf.ro/prod/FCTEL/rest'),   // test: https://api.anaf.ro/test/FCTEL/rest
         'days' => (int) env('ANAF_SPV_DAYS', 60),
+        'send_state' => (bool) env('ANAF_SEND_STATE', false),   // ANAF cere State necompletat
     ],
 
     // Datele firmelor după CUI, din serviciul public ANAF (fără cont); verificarea săptămânală a furnizorilor

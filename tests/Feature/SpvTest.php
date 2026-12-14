@@ -74,6 +74,8 @@ class SpvTest extends TestCase
         parse_str((string) parse_url($redirect, PHP_URL_QUERY), $q);
         $this->assertSame('client-test', $q['client_id']);
         $this->assertSame(route('spv.callback'), $q['redirect_uri']);
+        $this->assertSame('jwt', $q['token_content_type']);
+        $this->assertArrayNotHasKey('state', $q);   // instrucțiunile ANAF: State necompletat
 
         // o comandă Dedeman, ca factura să se lege de ea
         $site = $this->makeSite();
@@ -91,7 +93,7 @@ class SpvTest extends TestCase
         ]);
 
         // 2. ANAF trimite înapoi codul
-        $this->get(route('spv.callback', ['code' => 'cod-autorizare', 'state' => $q['state']]))
+        $this->get(route('spv.callback', ['code' => 'cod-autorizare']))
             ->assertRedirect(route('company.settings'));
 
         $connection = SpvConnection::query()->sole();
@@ -115,7 +117,7 @@ class SpvTest extends TestCase
         $this->get(route('company.settings'))->assertSee('Facturi preluate din SPV')->assertSee('38486600');
     }
 
-    public function test_callback_with_a_wrong_state_is_refused(): void
+    public function test_callback_not_started_from_the_app_is_refused(): void
     {
         config(['sitesupply.spv.client_id' => 'client-test', 'sitesupply.spv.client_secret' => 'secret-test']);
         $this->actingAsTenantUser($this->createTenantUser(Role::Admin));
@@ -132,9 +134,8 @@ class SpvTest extends TestCase
         $this->actingAsTenantUser($this->createTenantUser(Role::Admin));
         app(CurrentTenant::class)->get()->forceFill(['cui' => 'RO38486600'])->save();
 
-        $redirect = $this->get(route('spv.connect'))->headers->get('Location');
-        parse_str((string) parse_url($redirect, PHP_URL_QUERY), $q);
-        $this->get(route('spv.callback', ['error' => 'access_denied', 'state' => $q['state']]))
+        $this->get(route('spv.connect'))->assertRedirect();
+        $this->get(route('spv.callback', ['error' => 'access_denied']))
             ->assertRedirect(route('company.settings'))->assertSessionHas('error', fn ($m) => str_contains($m, 'access_denied') && str_contains($m, 'certificat'));
 
         $this->get(route('company.settings'))->assertSee('Ultima încercare')->assertSee('access_denied');

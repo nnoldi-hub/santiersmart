@@ -19,7 +19,7 @@ class SpvController
             return redirect()->route('company.settings')->with('error', 'Completează mai întâi CUI-ul firmei în Setări firmă.');
         }
         $state = Str::random(40);
-        $request->session()->put('spv_state', ['state' => $state, 'tenant' => $tenant->id]);
+        $request->session()->put('spv_state', ['state' => $state, 'tenant' => $tenant->id, 'user' => $request->user()->id, 'at' => now()->getTimestamp()]);
 
         return redirect()->away($client->authorizeUrl($state));
     }
@@ -31,7 +31,14 @@ class SpvController
         $tenant = $current->get();
         $back = redirect()->route('company.settings');
 
-        if (! $expected || ! hash_equals((string) $expected['state'], (string) $request->query('state')) || $expected['tenant'] !== $tenant?->id) {
+        // conectarea trebuie pornită din aplicație de același utilizator, pentru aceeași firmă, în ultimele 15 minute;
+        // dacă ANAF trimite înapoi și „state”, trebuie să fie al nostru
+        $valid = $expected
+            && $expected['tenant'] === $tenant?->id
+            && ($expected['user'] ?? null) === $request->user()->id
+            && now()->getTimestamp() - (int) ($expected['at'] ?? 0) <= 900
+            && (! $request->filled('state') || hash_equals((string) $expected['state'], (string) $request->query('state')));
+        if (! $valid) {
             return $back->with('error', 'Conectarea la SPV nu a putut fi verificată. Încearcă din nou din Setări firmă.');
         }
         if ($request->filled('error') || ! $request->filled('code')) {

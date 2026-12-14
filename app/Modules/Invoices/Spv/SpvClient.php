@@ -22,15 +22,19 @@ class SpvClient
         return route('spv.callback');
     }
 
-    public function authorizeUrl(string $state): string
+    /**
+     * Fără parametrul „state”: instrucțiunile ANAF cer ca State (și Scope) să rămână necompletate.
+     * Protecția împotriva cererilor false o face sesiunea (conectare pornită de același utilizator, în ultimele 15 minute).
+     */
+    public function authorizeUrl(?string $state = null): string
     {
-        return config('sitesupply.spv.authorize_url').'?'.http_build_query([
+        return config('sitesupply.spv.authorize_url').'?'.http_build_query(array_filter([
             'client_id' => config('sitesupply.spv.client_id'),
             'response_type' => 'code',
             'redirect_uri' => self::redirectUri(),
             'token_content_type' => 'jwt',
-            'state' => $state,
-        ]);
+            'state' => config('sitesupply.spv.send_state') ? $state : null,
+        ]));
     }
 
     /** @return array{access_token: string, refresh_token: string, access_expires_at: Carbon, refresh_expires_at: Carbon} */
