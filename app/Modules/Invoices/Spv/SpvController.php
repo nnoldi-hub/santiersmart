@@ -35,16 +35,24 @@ class SpvController
             return $back->with('error', 'Conectarea la SPV nu a putut fi verificată. Încearcă din nou din Setări firmă.');
         }
         if ($request->filled('error') || ! $request->filled('code')) {
-            return $back->with('error', 'ANAF nu a autorizat conectarea'.($request->query('error_description') ? ': '.$request->query('error_description') : '.').' Verifică certificatul și încearcă din nou.');
+            $error = (string) $request->query('error', 'fara_cod');
+            $description = mb_substr((string) $request->query('error_description', ''), 0, 300);
+            $message = self::explain($error, $description);
+            $this->remember($tenant, 'eroare', $message);
+            \Illuminate\Support\Facades\Log::warning('SPV: ANAF nu a autorizat conectarea', ['tenant' => $tenant->id, 'error' => $error, 'error_description' => $description]);
+
+            return $back->with('error', $message);
         }
 
         try {
             $tokens = $client->exchangeCode((string) $request->query('code'));
         } catch (\Throwable $e) {
             report($e);
+            $this->remember($tenant, 'eroare', $e->getMessage());
 
             return $back->with('error', $e->getMessage());
         }
+        $this->remember($tenant, 'ok', 'Conectat');
 
         $connection = SpvConnection::query()->updateOrCreate(['tenant_id' => $tenant->id], [
             'cui' => AnafClient::normalizeCui($tenant->cui),
@@ -63,6 +71,25 @@ class SpvController
         dispatch(fn () => app(SpvSync::class)->run($connection->fresh()))->afterResponse();
 
         return $back->with('success', 'Firma e conectată la SPV. Facturile primite în ultimele 60 de zile se preiau acum; apoi zilnic, automat.');
+    }
+
+    /** Mesaj pe înțeles pentru răspunsurile de refuz ale ANAF. */
+    public static function explain(string $error, string $description = ''): string
+    {
+        $detail = $description !== '' ? ' (ANAF: '.$description.')' : '';
+
+        return match ($error) {
+            'access_denied' => 'ANAF a refuzat accesul (access_denied)'.$detail.'. Dacă nu ți s-a cerut certificatul: contul de dezvoltator sau aplicația nu e încă activată la ANAF, ori browserul a refolosit un certificat ales anterior – închide complet browserul, reconectează tokenul și încearcă din nou. Dacă ai ales certificatul: verifică să fie al unei persoane cu drept în SPV pentru CUI-ul firmei.',
+            'invalid_request', 'invalid_client', 'unauthorized_client' => 'ANAF a respins cererea ('.$error.')'.$detail.'. Verifică ANAF_CLIENT_ID / ANAF_CLIENT_SECRET și adresele de callback din profilul OAuth.',
+            'fara_cod' => 'ANAF nu a trimis codul de autorizare. Încearcă din nou din Setări firmă.',
+            default => 'ANAF nu a autorizat conectarea ('.$error.')'.$detail.'. Încearcă din nou din Setări firmă.',
+        };
+    }
+
+    /** Ultima încercare de conectare, afișată pe cardul SPV. */
+    private function remember($tenant, string $status, string $message): void
+    {
+        $tenant?->putSetting('spv.last_attempt', ['at' => now()->toDateTimeString(), 'status' => $status, 'message' => mb_substr($message, 0, 800)]);
     }
 
     public function sync(SpvSync $sync): RedirectResponse

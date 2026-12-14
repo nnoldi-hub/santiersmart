@@ -31,6 +31,13 @@
         <x-card title="e-Factura (SPV)" description="Facturile primite de la furnizori intră singure în aplicație, din SPV, și se verifică față de comenzi și recepții." class="mt-5 max-w-3xl">
             @if (! $spv)
                 <p class="text-sm text-ink-muted">Conectarea se face o singură dată, cu certificatul digital al firmei (al administratorului sau al contabilului), de pe un calculator unde certificatul e instalat. Autorizarea ține un an; cu două săptămâni înainte să expire primești un email.</p>
+                @php $attempt = $currentTenant?->setting('spv.last_attempt'); @endphp
+                @if (is_array($attempt) && ($attempt['status'] ?? null) === 'eroare')
+                    <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                        <p class="font-medium">Ultima încercare ({{ \Illuminate\Support\Carbon::parse($attempt['at'])->format('d.m.Y H:i') }}) nu a reușit</p>
+                        <p class="mt-1">{{ $attempt['message'] }}</p>
+                    </div>
+                @endif
                 <a href="{{ route('spv.connect') }}" class="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Conectează SPV</a>
             @else
                 <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

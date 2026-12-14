@@ -142,6 +142,7 @@ class Settings extends Component
                 ->whereNotIn('ocr_driver', ['none', 'demo'])->sum('pages'),
             'ocrDocsMonth' => DeliveryDraft::query()->where('created_at', '>=', now()->startOfMonth())->count(),
             'spvConfigured' => \App\Modules\Invoices\Spv\SpvClient::configured(),
+            'currentTenant' => app(CurrentTenant::class)->get(),
             'spv' => \App\Modules\Invoices\Spv\SpvConnection::query()->first(),
             'spvImported' => \App\Modules\Invoices\Spv\SpvMessage::query()->where('status', 'importat')->count(),
             'spvProblems' => \App\Modules\Invoices\Spv\SpvMessage::query()->where('status', 'eroare')->latest('updated_at')->limit(3)->get(['anaf_id', 'note']),

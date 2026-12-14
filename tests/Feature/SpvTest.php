@@ -125,4 +125,19 @@ class SpvTest extends TestCase
         $this->assertSame(0, SpvConnection::query()->count());
         Http::assertNothingSent();
     }
+
+    public function test_refusal_from_anaf_is_explained_and_remembered(): void
+    {
+        config(['sitesupply.spv.client_id' => 'client-test', 'sitesupply.spv.client_secret' => 'secret-test']);
+        $this->actingAsTenantUser($this->createTenantUser(Role::Admin));
+        app(CurrentTenant::class)->get()->forceFill(['cui' => 'RO38486600'])->save();
+
+        $redirect = $this->get(route('spv.connect'))->headers->get('Location');
+        parse_str((string) parse_url($redirect, PHP_URL_QUERY), $q);
+        $this->get(route('spv.callback', ['error' => 'access_denied', 'state' => $q['state']]))
+            ->assertRedirect(route('company.settings'))->assertSessionHas('error', fn ($m) => str_contains($m, 'access_denied') && str_contains($m, 'certificat'));
+
+        $this->get(route('company.settings'))->assertSee('Ultima încercare')->assertSee('access_denied');
+        $this->assertSame(0, SpvConnection::query()->count());
+    }
 }
