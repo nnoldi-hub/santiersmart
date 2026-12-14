@@ -76,6 +76,7 @@ class SpvTest extends TestCase
         $this->assertSame(route('spv.callback'), $q['redirect_uri']);
         $this->assertSame('jwt', $q['token_content_type']);
         $this->assertArrayNotHasKey('state', $q);   // instrucțiunile ANAF: State necompletat
+        $this->assertStringContainsString('&redirect_uri='.route('spv.callback').'&', $redirect);   // necodificat, cum îl acceptă ANAF
 
         // o comandă Dedeman, ca factura să se lege de ea
         $site = $this->makeSite();

@@ -28,13 +28,17 @@ class SpvClient
      */
     public function authorizeUrl(?string $state = null): string
     {
-        return config('sitesupply.spv.authorize_url').'?'.http_build_query(array_filter([
-            'client_id' => config('sitesupply.spv.client_id'),
-            'response_type' => 'code',
-            'redirect_uri' => self::redirectUri(),
-            'token_content_type' => 'jwt',
-            'state' => config('sitesupply.spv.send_state') ? $state : null,
-        ]));
+        // redirect_uri se trimite necodificat (https://…/anaf/callback), cum apare în instrucțiunile ANAF:
+        // codificat (https%3A%2F%2F…) ANAF răspunde imediat cu access_denied
+        $query = 'client_id='.rawurlencode((string) config('sitesupply.spv.client_id'))
+            .'&response_type=code'
+            .'&redirect_uri='.self::redirectUri()
+            .'&token_content_type=jwt';
+        if (config('sitesupply.spv.send_state') && $state) {
+            $query .= '&state='.rawurlencode($state);
+        }
+
+        return config('sitesupply.spv.authorize_url').'?'.$query;
     }
 
     /** @return array{access_token: string, refresh_token: string, access_expires_at: Carbon, refresh_expires_at: Carbon} */
