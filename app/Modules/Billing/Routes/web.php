@@ -6,8 +6,12 @@ use Illuminate\Support\Facades\Route;
 // Pagina de prezentare și înscrierea (doar când SITESUPPLY_SIGNUP=true; altfel 404)
 Route::get('/prezentare', function () {
     abort_unless(config('sitesupply.saas.signup'), 404);
+    // cu vitrina pe domeniul principal, prezentarea are o singură adresă
+    if ($home = \App\Modules\Billing\Http\MarketingHost::url()) {
+        return new \Illuminate\Http\RedirectResponse($home.'/', 301);
+    }
 
-    return view('billing::landing', ['period' => \App\Modules\Billing\Support\Billing::periodLabel(), 'launch' => \App\Modules\Billing\Support\Billing::launch()]);
+    return view('billing::landing', \App\Modules\Billing\Support\Landing::data());
 })->name('landing');
 
 // Termeni de utilizare și Politica de confidențialitate (publice, cât timp înscrierea e pornită)

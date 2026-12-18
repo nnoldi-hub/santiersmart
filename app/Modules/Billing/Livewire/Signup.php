@@ -111,6 +111,10 @@ class Signup extends Component
         $tenant->putSetting('legal.accepted_at', now()->toDateTimeString());
         $tenant->putSetting('legal.version', \App\Modules\Billing\Support\Legal::VERSION);
         $tenant->putSetting('legal.accepted_by', $data['email']);
+        // promisiunea de preț afișată la înscriere rămâne salvată pe firmă, cu textul exact
+        if (Billing::launchOfferOpen()) {
+            $tenant->putSetting('billing.launch_offer', ['text' => Billing::launchOffer(), 'at' => now()->toDateTimeString()]);
+        }
         if ($this->starterCatalog) {
             app(\App\Shared\Tenancy\CurrentTenant::class)->runAs($tenant, fn () => \App\Modules\Catalog\Support\StarterCatalog::install());
             $tenant->putSetting('catalog.starter_at', now()->toDateTimeString());

@@ -75,4 +75,36 @@ final class Billing
             default => $days.' de zile',
         };
     }
+
+    /**
+     * Promisiunea de preț pentru firmele din programul de lansare (null = nu s-a stabilit încă).
+     * Se configurează în .env: SITESUPPLY_LAUNCH_MAX_PRICE, SITESUPPLY_LAUNCH_FIRMS, SITESUPPLY_LAUNCH_PRICE_MONTHS.
+     */
+    public static function launchOffer(): ?string
+    {
+        $max = (int) config('sitesupply.saas.launch_offer.max_price');
+        if (! self::launch() || $max <= 0) {
+            return null;
+        }
+        $firms = (int) config('sitesupply.saas.launch_offer.firms');
+        $months = max(1, (int) config('sitesupply.saas.launch_offer.months', 12));
+
+        // „2 firme”, dar „20 de firme” (de la 20 în sus, în română apare „de”)
+        $count = $firms % 100 >= 20 || ($firms >= 100 && $firms % 100 === 0) ? $firms.' de firme' : $firms.' firme';
+
+        return ($firms > 0 ? 'Primele '.$count.' înscrise păstrează' : 'Firmele înscrise în programul de lansare păstrează')
+            .' după perioada gratuită un preț de lansare de cel mult '.number_format($max, 0, ',', '.').' lei pe lună + TVA, pentru toată firma, fără limită de utilizatori, timp de cel puțin '
+            .($months === 12 ? '12 luni' : $months.' luni').'.';
+    }
+
+    /** Mai sunt locuri în oferta de lansare? (fără limită de firme = da) */
+    public static function launchOfferOpen(): bool
+    {
+        if (self::launchOffer() === null) {
+            return false;
+        }
+        $firms = (int) config('sitesupply.saas.launch_offer.firms');
+
+        return $firms <= 0 || Tenant::query()->get(['id', 'settings'])->filter(fn (Tenant $t) => filled($t->setting('billing.launch_offer')))->count() < $firms;
+    }
 }

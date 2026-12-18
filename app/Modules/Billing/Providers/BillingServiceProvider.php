@@ -29,6 +29,9 @@ class BillingServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        // vitrina pe domeniul principal: înaintea rutelor, ca să prindă și adresele vechi care nu mai există aici
+        $this->app->make(\Illuminate\Contracts\Http\Kernel::class)->prependMiddleware(\App\Modules\Billing\Http\MarketingHost::class);
+
         // după SetCurrentTenant (pus în grupul „web” de SharedServiceProvider)
         $this->app->make(Router::class)->pushMiddlewareToGroup('web', EnsureSubscriptionActive::class);
 

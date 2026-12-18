@@ -1,9 +1,21 @@
 @php
+    use App\Modules\Billing\Support\Landing;
+    use App\Shared\Support\Features;
+
     $case = config('sitesupply.saas.case', []);
     $video = trim((string) config('sitesupply.saas.video_url'));
     // YouTube → embed fără cookie-uri, încărcat doar la clic; altfel fișier video direct
     $youtube = preg_match('~(?:youtu\.be/|v=|embed/)([\w-]{11})~', $video, $m) ? $m[1] : null;
     $contact = config('sitesupply.saas.contact_email');
+    $phone = config('sitesupply.saas.contact_phone');
+    $operator = trim((string) config('sitesupply.saas.operator'));
+    $operatorDetails = trim((string) config('sitesupply.saas.operator_details'));
+    $hosting = trim((string) config('sitesupply.saas.hosting_note'));
+    $signupUrl = $app.route('signup', absolute: false);
+    $loginUrl = $app.route('login', absolute: false);
+    $demoMail = $contact ? 'mailto:'.$contact.'?subject='.rawurlencode('Demo '.config('app.name').' – 15 minute').'&body='.rawurlencode("Bună ziua,\n\nAș vrea o prezentare de 15 minute.\nFirma:\nTelefon:\nCând v-ar conveni:\n") : null;
+    $hero = Landing::shot('hero');
+    $check = '<svg class="mt-0.5 size-5 shrink-0 text-[#16a34a]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>';
 @endphp
 <!DOCTYPE html>
 <html lang="ro" class="h-full scroll-smooth">
@@ -11,7 +23,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name') }} – aprovizionarea și controlul materialelor pentru firme de construcții</title>
-    <meta name="description" content="Comenzi trimise furnizorilor, confirmări citite automat, recepții din poza avizului, facturi e-Factura verificate și scorul fiecărui șantier. Pentru firme de construcții.">
+    <meta name="description" content="Necesar, comenzi la furnizori, întârzieri și recepții din poza avizului, pe fiecare șantier. Furnizorii nu au nevoie de cont. Pentru firme de construcții din România.">
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
     @vite(['resources/css/app.css'])
     <style>
@@ -24,6 +36,9 @@
             @keyframes fill { from { transform: scaleX(0); } }
         }
         input[type=range] { accent-color: #ea580c; }
+        details > summary { list-style: none; cursor: pointer; }
+        details > summary::-webkit-details-marker { display: none; }
+        details[open] .faq-sign { transform: rotate(45deg); }
     </style>
 </head>
 <body class="min-h-full bg-white text-[#1b2530] antialiased">
@@ -31,37 +46,43 @@
         <a href="/" class="flex items-center gap-2.5"><img src="/icons/favicon.svg" alt="" class="size-9"><span class="text-lg font-semibold">{{ config('app.name') }}</span></a>
         <nav class="flex items-center gap-4 text-sm">
             <a href="#cum" class="hidden text-[#4b5866] hover:text-[#1b2530] md:inline">Cum funcționează</a>
-            <a href="#calculator" class="hidden text-[#4b5866] hover:text-[#1b2530] md:inline">Calculator</a>
-            <a href="#preturi" class="hidden text-[#4b5866] hover:text-[#1b2530] sm:inline">{{ $launch ? 'Cât costă' : 'Prețuri' }}</a>
-            <a href="{{ route('login') }}" class="font-medium hover:underline">Intră în cont</a>
-            <a href="{{ route('signup') }}" class="rounded-md bg-[#ea580c] px-4 py-2 font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Încearcă gratuit</a>
+            <a href="#module" class="hidden text-[#4b5866] hover:text-[#1b2530] lg:inline">Module</a>
+            <a href="#preturi" class="hidden text-[#4b5866] hover:text-[#1b2530] md:inline">{{ $launch ? 'Cât costă' : 'Prețuri' }}</a>
+            <a href="#intrebari" class="hidden text-[#4b5866] hover:text-[#1b2530] lg:inline">Întrebări</a>
+            <a href="{{ $loginUrl }}" class="font-medium hover:underline">Intră în cont</a>
+            <a href="{{ $signupUrl }}" class="rounded-md bg-[#ea580c] px-4 py-2 font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Începe gratuit</a>
         </nav>
     </header>
 
     <main>
-        {{-- Hero: titlul + situația materialelor unui șantier, cum o vezi în aplicație --}}
+        {{-- Hero: promisiunea concretă + o captură reală (public/marketing/hero.*) sau situația desenată a unui șantier --}}
         <section class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-20 pt-8 lg:grid-cols-[1fr_1.1fr] lg:pt-16">
             <div>
                 <h1 class="text-[2.6rem] font-bold leading-[1.05] tracking-[-0.02em] sm:text-6xl">Știi oricând ce s-a comandat, ce a venit și ce lipsește pe fiecare șantier.</h1>
-                <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#4b5866]">Fără Excel-uri, telefoane și urmărirea manuală a comenzilor. Vezi într-un singur loc ce s-a comandat, ce s-a livrat, ce întârzie și cât costă fiecare șantier.</p>
+                <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#4b5866]">Necesar, comenzi la furnizori, întârzieri și recepții din poza avizului, fără Excel-uri împrăștiate și telefoane pierdute. Furnizorii nu au nevoie de cont.</p>
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <a href="{{ route('signup') }}" class="rounded-md bg-[#ea580c] px-6 py-3.5 text-center font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Încearcă gratuit {{ $period }}</a>
+                    <a href="{{ $signupUrl }}" class="rounded-md bg-[#ea580c] px-6 py-3.5 text-center font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Începe gratuit {{ $period }}</a>
                     @if ($video)
                         <a href="#demo" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Vezi demo-ul de 2 minute</a>
+                    @elseif ($demoMail)
+                        <a href="{{ $demoMail }}" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Cere un demo de 15 minute</a>
                     @else
                         <a href="#cum" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Cum funcționează</a>
                     @endif
                 </div>
                 <ul class="mt-6 space-y-2 text-[15px]">
-                    @foreach (['Făcut pentru firmele de construcții din România', 'Merge cu orice furnizor care primește email', $launch ? 'Program de lansare: gratuit '.$period.', fără card' : 'Fără card, contul e gata într-un minut'] as $point)
-                        <li class="flex items-start gap-2.5">
-                            <svg class="mt-0.5 size-5 shrink-0 text-[#16a34a]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
-                            <span>{{ $point }}</span>
-                        </li>
+                    @foreach (['Făcut pentru firmele de construcții din România', 'Merge cu orice furnizor care primește email', $launch ? 'Gratuit '.$period.', fără card, cu ajutor la primul șantier' : 'Fără card, contul e gata într-un minut'] as $point)
+                        <li class="flex items-start gap-2.5">{!! $check !!}<span>{{ $point }}</span></li>
                     @endforeach
                 </ul>
             </div>
 
+            @if ($hero)
+                <figure class="overflow-hidden rounded-lg border border-[#cfd5d9] bg-white shadow-[0_1px_0_#cfd5d9,0_18px_40px_-24px_rgba(27,37,48,.45)]">
+                    <img src="{{ $hero }}" alt="Tabloul de bord al unei firme demonstrative: valoarea nelivrată, întârzierile și starea șantierelor" class="block w-full" loading="eager">
+                    <figcaption class="border-t border-[#cfd5d9] px-4 py-2.5 text-xs text-[#4b5866]">Captură din aplicație, pe firma demonstrativă. Datele sunt fictive.</figcaption>
+                </figure>
+            @else
             <figure class="rounded-lg border border-[#cfd5d9] bg-white shadow-[0_1px_0_#cfd5d9,0_18px_40px_-24px_rgba(27,37,48,.45)]" aria-label="Exemplu: situația materialelor pe un șantier">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#cfd5d9] px-4 py-3">
                     <div>
@@ -86,7 +107,7 @@
                     @endphp
                     <div class="ledger-row border-b border-[#eef0ed] px-4 py-3 text-sm last:border-b-0">
                         <div class="min-w-0">
-                            <p class="truncate font-medium">{{ $name }}</p>
+                            <p class="font-medium leading-snug">{{ $name }}</p>
                             <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#eef0ed]">
                                 <div class="fill h-full rounded-full" style="width: {{ max(2, round($done / $total * 100)) }}%; background: {{ $bar }}; --d: {{ 0.15 * $i }}s"></div>
                             </div>
@@ -99,59 +120,76 @@
                 @endforeach
                 <figcaption class="border-t border-[#cfd5d9] px-4 py-2.5 text-xs text-[#4b5866]">Exemplu ilustrativ. În aplicație, cifrele se actualizează singure la fiecare comandă, confirmare și recepție.</figcaption>
             </figure>
+            @endif
         </section>
 
-        {{-- Drumul unei comenzi: o secvență reală, de aceea e numerotată --}}
+        {{-- Durerea, în cuvintele lor --}}
+        <section class="mx-auto max-w-6xl px-4 pb-20">
+            <div class="grid grid-cols-1 gap-8 border-t border-[#cfd5d9] pt-14 lg:grid-cols-[1fr_2fr]">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Sună cunoscut?</h2>
+                    <p class="mt-3 text-[#4b5866]">Nimic din astea nu e o greșeală a cuiva. E ce se întâmplă când aprovizionarea stă în telefoane și fișiere separate.</p>
+                </div>
+                <ul class="grid grid-cols-1 gap-x-10 gap-y-5 text-[15px] leading-relaxed sm:grid-cols-2">
+                    @foreach ([
+                        'Cererile de materiale vin pe WhatsApp, de la trei oameni, în trei feluri.',
+                        'Comanda e într-un Excel, pe calculatorul cuiva care azi e în concediu.',
+                        'Avizul e o poză în telefonul șefului de șantier, dacă a apucat s-o facă.',
+                        'Suni furnizorul a treia oară ca să afli când vine fierul.',
+                        'Afli că lipsește un material când echipa stă și așteaptă.',
+                        'Factura vine cu alt preț decât cel negociat și nu observă nimeni.',
+                    ] as $pain)
+                        <li class="border-l-2 border-[#cfd5d9] pl-4">{{ $pain }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+
+        {{-- Drumul unei comenzi: o secvență reală, de aceea e numerotată; capturi opționale public/marketing/pas-1..4.* --}}
         <section id="cum" class="concrete border-y border-[#cfd5d9] py-20">
             <div class="mx-auto max-w-6xl px-4">
-                <h2 class="max-w-2xl text-3xl font-bold tracking-tight">Drumul unei comenzi, fără telefoane și fără Excel-uri pierdute</h2>
+                <h2 class="max-w-2xl text-3xl font-bold tracking-tight">De la necesar la recepție, în patru pași</h2>
                 <p class="mt-3 max-w-2xl text-[#4b5866]">Furnizorul nu trebuie să-și facă cont și nu schimbă nimic din felul în care lucrează. Merge la fel cu marii distribuitori, cu depozitul din cartier și cu oricine are o adresă de email.</p>
-                <ol class="mt-12 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-4">
+                <ol class="mt-12 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-4">
                     @foreach ([
-                        ['Comanda pleacă', 'Importi lista din Excel sau o scrii. Furnizorul o primește pe email, cu PDF și o fișă Excel de confirmare.'],
-                        ['Furnizorul confirmă', 'Completează fișa sau răspunde liber pe email. Aplicația pune cantitățile, prețurile și termenele pe fiecare linie.'],
-                        ['Marfa ajunge', 'Șeful de șantier fotografiază avizul. Cantitățile se trec singure pe comandă, cu lipsurile marcate.'],
-                        ['Factura se verifică', 'Factura e-Factura se potrivește cu comanda și recepția. Diferențele de preț sau cantitate ies în evidență.'],
+                        ['Importi necesarul', 'Din Excel-ul pe care îl folosești deja sau îl scrii direct, pe fiecare șantier.'],
+                        ['Trimiți comanda', 'Furnizorul o primește pe email, cu PDF și o fișă Excel de confirmare.'],
+                        ['Vezi confirmările și întârzierile', 'Cantitățile, prețurile și termenele confirmate se pun pe fiecare linie. Ce întârzie îți apare dimineața.'],
+                        ['Recepția din poza avizului', 'Șeful de șantier fotografiază avizul. Cantitățile se leagă de comandă, cu lipsurile marcate.'],
                     ] as $i => [$title, $text])
+                        @php $shot = Landing::shot('pas-'.($i + 1)); @endphp
                         <li class="relative border-t-2 {{ $i === 0 ? 'border-[#ea580c]' : 'border-[#1b2530]' }} pt-5">
                             <span class="text-sm font-semibold tabular-nums text-[#ea580c]">{{ $i + 1 }}</span>
                             <h3 class="mt-1 text-lg font-semibold">{{ $title }}</h3>
                             <p class="mt-2 text-[15px] leading-relaxed text-[#4b5866]">{{ $text }}</p>
+                            @if ($shot)
+                                <img src="{{ $shot }}" alt="{{ $title }}: captură din aplicație" class="mt-4 w-full rounded-md border border-[#cfd5d9] bg-white" loading="lazy">
+                            @endif
                         </li>
                     @endforeach
                 </ol>
             </div>
         </section>
 
-        {{-- Comparația cu felul în care se lucrează azi --}}
+        {{-- Fiecare rol vede ce are de făcut --}}
         <section class="mx-auto max-w-6xl px-4 pt-20">
-            <h2 class="max-w-2xl text-3xl font-bold tracking-tight">Ce se schimbă față de Excel și WhatsApp</h2>
-            <div class="mt-8 overflow-x-auto rounded-lg border border-[#cfd5d9]">
-                <table class="w-full min-w-[40rem] text-left text-[15px]">
-                    <thead>
-                        <tr class="border-b border-[#cfd5d9] text-sm">
-                            <th scope="col" class="w-1/4 px-4 py-3 font-semibold">Ce faci</th>
-                            <th scope="col" class="w-[37.5%] px-4 py-3 font-semibold text-[#4b5866]">Excel, email și WhatsApp</th>
-                            <th scope="col" class="w-[37.5%] bg-[#fff7ed] px-4 py-3 font-semibold">{{ config('app.name') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ([
-                            ['Necesarul de materiale', 'Liste în fișiere diferite, pe calculatoare diferite', 'Pe fiecare șantier, cu ce mai e de comandat și până când'],
-                            ['Confirmările furnizorilor', 'Telefoane și emailuri, notate de mână', 'Intră singure din fișa Excel sau din răspunsul pe email'],
-                            ['Recepțiile', 'Avize pe hârtie, poze uitate în telefon', 'Poza avizului, cantitățile se trec singure pe comandă'],
-                            ['Facturile', 'Verificate rând cu rând, când e timp', 'Comparate cu comanda și recepția, cu diferențele marcate'],
-                            ['Întârzierile', 'Afli când sună șeful de șantier', 'Atenționare în fiecare dimineață, pe email și pe telefon'],
-                        ] as [$what, $before, $after])
-                            <tr class="border-b border-[#eef0ed] last:border-b-0">
-                                <th scope="row" class="px-4 py-3.5 font-medium">{{ $what }}</th>
-                                <td class="px-4 py-3.5 text-[#4b5866]">{{ $before }}</td>
-                                <td class="bg-[#fff7ed] px-4 py-3.5">{{ $after }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <h2 class="max-w-2xl text-3xl font-bold tracking-tight">Fiecare om vede ce are de făcut</h2>
+            <p class="mt-3 max-w-2xl text-[#4b5866]">Nu toată lumea are nevoie de tot. Fiecare intră cu contul lui și vede doar partea lui.</p>
+            <dl class="mt-10 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ([
+                    ['Șeful de șantier', 'Vede doar șantierele lui. Fotografiază avizul la recepție și marchează ce lipsește, de pe telefon.'],
+                    ['Aprovizionarea', 'Trimite comenzile, primește confirmările și vede în fiecare dimineață ce întârzie și la cine.'],
+                    ['Administratorul', 'Vede toate șantierele, costurile și scorul fiecăruia. Adaugă oameni și stabilește cine ce vede.'],
+                    ['Contabilitatea', 'Primește facturile XML din e-Factura comparate cu comanda și recepția, cu diferențele marcate.'],
+                    ['Vizualizare', 'Pentru asociați sau beneficiari: rapoartele, fără să poată modifica nimic.'],
+                    ['Furnizorul', 'Nu are cont. Primește comanda pe email și confirmă din fișa Excel sau cu un răspuns obișnuit.'],
+                ] as [$role, $text])
+                    <div class="border-l-2 {{ $role === 'Furnizorul' ? 'border-[#ea580c]' : 'border-[#cfd5d9]' }} pl-4">
+                        <dt class="font-semibold">{{ $role }}</dt>
+                        <dd class="mt-1 text-[15px] leading-relaxed text-[#4b5866]">{{ $text }}</dd>
+                    </div>
+                @endforeach
+            </dl>
         </section>
 
         {{-- Ce vede managerul --}}
@@ -189,6 +227,55 @@
             </div>
         </section>
 
+        {{-- Comparația cu felul în care se lucrează azi --}}
+        <section class="mx-auto max-w-6xl px-4 pt-0">
+            <h2 class="max-w-2xl text-3xl font-bold tracking-tight">Ce se schimbă față de Excel și WhatsApp</h2>
+            <div class="mt-8 overflow-x-auto rounded-lg border border-[#cfd5d9]">
+                <table class="w-full min-w-[40rem] text-left text-[15px]">
+                    <thead>
+                        <tr class="border-b border-[#cfd5d9] text-sm">
+                            <th scope="col" class="w-1/4 px-4 py-3 font-semibold">Ce faci</th>
+                            <th scope="col" class="w-[37.5%] px-4 py-3 font-semibold text-[#4b5866]">Excel, email și WhatsApp</th>
+                            <th scope="col" class="w-[37.5%] bg-[#fff7ed] px-4 py-3 font-semibold">{{ config('app.name') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ([
+                            ['Necesarul de materiale', 'Liste în fișiere diferite, pe calculatoare diferite', 'Pe fiecare șantier, cu ce mai e de comandat și până când'],
+                            ['Confirmările furnizorilor', 'Telefoane și emailuri, notate de mână', 'Intră singure din fișa Excel sau din răspunsul pe email'],
+                            ['Recepțiile', 'Avize pe hârtie, poze uitate în telefon', 'Poza avizului, cantitățile se trec singure pe comandă'],
+                            ['Facturile', 'Verificate rând cu rând, când e timp', 'Comparate cu comanda și recepția, cu diferențele marcate'],
+                            ['Întârzierile', 'Afli când sună șeful de șantier', 'Atenționare în fiecare dimineață, pe email și pe telefon'],
+                        ] as [$what, $before, $after])
+                            <tr class="border-b border-[#eef0ed] last:border-b-0">
+                                <th scope="row" class="px-4 py-3.5 font-medium">{{ $what }}</th>
+                                <td class="px-4 py-3.5 text-[#4b5866]">{{ $before }}</td>
+                                <td class="bg-[#fff7ed] px-4 py-3.5">{{ $after }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {{-- Modulele opționale: lista vine din aplicație (Features::MODULES), deci arată doar ce există --}}
+        <section id="module" class="mx-auto max-w-6xl px-4 py-20">
+            <div class="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.4fr]">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Începi simplu, crești când ai nevoie</h2>
+                    <p class="mt-3 text-[#4b5866]">Nu înveți tot din prima zi. Pornești cu comenzi și recepții. Când datele tale arată că ți-ar folosi ceva în plus, de exemplu surplus pe un șantier și lipsă pe altul, aplicația îți propune modulul potrivit. Îl pornești cu un clic, din setări.</p>
+                </div>
+                <dl class="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
+                    @foreach (Features::MODULES as $module)
+                        <div class="rounded-lg border border-[#cfd5d9] px-5 py-4">
+                            <dt class="font-semibold">{{ $module['label'] }}</dt>
+                            <dd class="mt-1 text-sm leading-relaxed text-[#4b5866]">{{ \Illuminate\Support\Str::before($module['description'], ' Necesită') }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </div>
+        </section>
+
         @if ($video)
             <section id="demo" class="concrete border-y border-[#cfd5d9] py-20">
                 <div class="mx-auto max-w-4xl px-4">
@@ -207,35 +294,6 @@
                 </div>
             </section>
         @endif
-
-        @if (filled($case['quote'] ?? null))
-            <section class="mx-auto max-w-4xl px-4 py-20">
-                <figure>
-                    <blockquote class="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">„{{ $case['quote'] }}”</blockquote>
-                    <figcaption class="mt-6 text-[#4b5866]">
-                        <span class="font-semibold text-[#1b2530]">{{ $case['author'] ?? '' }}</span>@if (filled($case['role'] ?? null)), {{ $case['role'] }}@endif
-                        @if (filled($case['company'] ?? null))<br>{{ $case['company'] }}@endif
-                    </figcaption>
-                    @if (filled($case['result'] ?? null))
-                        <p class="mt-6 border-l-2 border-[#ea580c] pl-4 text-[15px] leading-relaxed">{{ $case['result'] }}</p>
-                    @endif
-                </figure>
-            </section>
-        @endif
-
-        <section class="mx-auto max-w-6xl px-4 pb-20">
-            <div class="grid grid-cols-1 gap-8 border-t border-[#cfd5d9] pt-14 lg:grid-cols-[1fr_2fr]">
-                <h2 class="text-3xl font-bold tracking-tight">Pentru cine e</h2>
-                <div>
-                    <ul class="grid grid-cols-1 gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2">
-                        @foreach (['Constructori generali', 'Firme de instalații electrice', 'Firme de instalații sanitare și termice', 'Dezvoltatori imobiliari', 'Firme de finisaje și amenajări', 'Echipe care comandă de la mai mulți furnizori'] as $who)
-                            <li class="flex items-center gap-2.5"><span class="size-2 shrink-0 rounded-full bg-[#ea580c]"></span>{{ $who }}</li>
-                        @endforeach
-                    </ul>
-                    <p class="mt-6 text-[#4b5866]">Merge cel mai bine pentru firmele cu 1–20 de șantiere active, unde una sau două persoane se ocupă de aprovizionare și șefii de șantier fac recepțiile de pe telefon.</p>
-                </div>
-            </div>
-        </section>
 
         {{-- Calculator: estimare cu cifrele vizitatorului, presupunerile se văd și se pot schimba --}}
         <section id="calculator" class="steel py-20 text-white">
@@ -275,14 +333,43 @@
                         <div class="flex justify-between gap-4"><dt class="text-[#c3ccd3]">Valoarea timpului recuperat</dt><dd id="r-time" class="font-semibold tabular-nums"></dd></div>
                     </dl>
                     <p class="mt-6 text-xs leading-relaxed text-[#8f9ba5]">Estimare, nu promisiune. Rezultatul real depinde de cum lucrează firma. În aplicație vezi efectiv întârzierile, lipsurile de la recepție și diferențele de pe facturi.</p>
-                    <a href="{{ route('signup') }}" class="mt-6 block rounded-md bg-[#ea580c] px-6 py-3 text-center font-semibold text-white hover:bg-[#c2410c]">Verifică pe datele tale, gratuit {{ $period }}</a>
+                    <a href="{{ $signupUrl }}" class="mt-6 block rounded-md bg-[#ea580c] px-6 py-3 text-center font-semibold text-white hover:bg-[#c2410c]">Verifică pe datele tale, gratuit {{ $period }}</a>
+                </div>
+            </div>
+        </section>
+
+        @if (filled($case['quote'] ?? null))
+            <section class="mx-auto max-w-4xl px-4 py-20">
+                <figure>
+                    <blockquote class="text-2xl font-medium leading-snug tracking-tight sm:text-3xl">„{{ $case['quote'] }}”</blockquote>
+                    <figcaption class="mt-6 text-[#4b5866]">
+                        <span class="font-semibold text-[#1b2530]">{{ $case['author'] ?? '' }}</span>@if (filled($case['role'] ?? null)), {{ $case['role'] }}@endif
+                        @if (filled($case['company'] ?? null))<br>{{ $case['company'] }}@endif
+                    </figcaption>
+                    @if (filled($case['result'] ?? null))
+                        <p class="mt-6 border-l-2 border-[#ea580c] pl-4 text-[15px] leading-relaxed">{{ $case['result'] }}</p>
+                    @endif
+                </figure>
+            </section>
+        @endif
+
+        <section class="mx-auto max-w-6xl px-4 py-20">
+            <div class="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_2fr]">
+                <h2 class="text-3xl font-bold tracking-tight">Pentru cine e</h2>
+                <div>
+                    <ul class="grid grid-cols-1 gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2">
+                        @foreach (['Constructori generali', 'Firme de instalații electrice', 'Firme de instalații sanitare și termice', 'Dezvoltatori imobiliari', 'Firme de finisaje și amenajări', 'Echipe care comandă de la mai mulți furnizori'] as $who)
+                            <li class="flex items-center gap-2.5"><span class="size-2 shrink-0 rounded-full bg-[#ea580c]"></span>{{ $who }}</li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-6 text-[#4b5866]">Merge cel mai bine pentru firmele cu 1–20 de șantiere active, unde una sau două persoane se ocupă de aprovizionare și șefii de șantier fac recepțiile de pe telefon.</p>
                 </div>
             </div>
         </section>
 
         @if ($launch)
-            <section id="preturi" class="mx-auto max-w-6xl px-4 py-20">
-                <div class="grid grid-cols-1 gap-10 lg:grid-cols-2">
+            <section id="preturi" class="concrete border-y border-[#cfd5d9] py-20">
+                <div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 lg:grid-cols-2">
                     <div>
                         <h2 class="text-3xl font-bold tracking-tight">Cât costă</h2>
                         <p class="mt-3 text-5xl font-bold tracking-tight">Gratuit {{ $period }}</p>
@@ -290,8 +377,13 @@
                     </div>
                     <ul class="space-y-4 self-center text-[15px] leading-relaxed">
                         <li class="border-l-2 border-[#ea580c] pl-4">Toate funcțiile, fără limită de utilizatori sau șantiere.</li>
+                        <li class="border-l-2 border-[#cfd5d9] pl-4">Te ajutăm să configurezi primul șantier și prima comandă.</li>
                         <li class="border-l-2 border-[#cfd5d9] pl-4">Nu cerem card, nu emitem facturi și nu se plătește nimic automat.</li>
-                        <li class="border-l-2 border-[#cfd5d9] pl-4">Înainte de final te anunțăm pe email ce urmează și decizi atunci dacă rămâi.</li>
+                        @if ($offer && $offerOpen)
+                            <li class="border-l-2 border-[#ea580c] pl-4"><strong>După {{ $period }}:</strong> {{ $offer }} Promisiunea e scrisă în Termeni și se salvează în contul firmei la înscriere.</li>
+                        @else
+                            <li class="border-l-2 border-[#cfd5d9] pl-4">Înainte de final te anunțăm pe email ce urmează și decizi atunci dacă rămâi. Contul nu devine singur abonament plătit.</li>
+                        @endif
                         <li class="border-l-2 border-[#cfd5d9] pl-4">Datele firmei rămân ale tale: le descarci oricând în Excel.</li>
                     </ul>
                 </div>
@@ -312,23 +404,87 @@
             </section>
         @endif
 
-        <section class="border-t border-[#cfd5d9]">
+        {{-- Încredere: doar lucruri care există în aplicație; găzduirea apare doar dacă e completată în .env --}}
+        <section class="mx-auto max-w-6xl px-4 py-20">
+            <div class="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.4fr]">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Cine e în spatele aplicației</h2>
+                    <p class="mt-3 text-[#4b5866]">{{ config('app.name') }} a fost construit împreună cu o firmă de construcții care urmărea aprovizionarea prin telefoane și Excel. Fiecare funcție a pornit de la o problemă reală de pe șantier.</p>
+                    @if ($operator)
+                        <p class="mt-4 text-[15px]"><span class="font-semibold">{{ $operator }}</span>@if ($operatorDetails), {{ $operatorDetails }}@endif</p>
+                    @endif
+                    @if ($contact || $phone)
+                        <p class="mt-1 text-[15px] text-[#4b5866]">
+                            @if ($contact)<a href="mailto:{{ $contact }}" class="hover:underline">{{ $contact }}</a>@endif
+                            @if ($contact && $phone) · @endif
+                            @if ($phone)<a href="tel:{{ preg_replace('~[^\d+]~', '', $phone) }}" class="hover:underline">{{ $phone }}</a>@endif
+                        </p>
+                    @endif
+                </div>
+                <ul class="grid grid-cols-1 gap-x-8 gap-y-4 text-[15px] leading-relaxed sm:grid-cols-2">
+                    @foreach (array_filter([
+                        $hosting ?: null,
+                        filled(config('sitesupply.backup.email')) ? 'Copie de siguranță în fiecare noapte, criptată și păstrată și în afara serverului.' : 'Copie de siguranță a datelor în fiecare noapte.',
+                        'Exportul tuturor datelor firmei în Excel, oricând, din setări.',
+                        'Jurnal de activitate: cine a modificat o comandă, o recepție sau o factură, și când.',
+                        'Roluri: fiecare om vede doar ce îi trebuie. Fiecare furnizor vede doar comanda trimisă lui.',
+                        'Furnizorii se verifică la ANAF: firme inactive sau radiate ies în evidență.',
+                        'Facturile XML din e-Factura se încarcă și se compară singure cu comanda și recepția.',
+                    ]) as $item)
+                        <li class="flex items-start gap-2.5">{!! $check !!}<span>{{ $item }}</span></li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+
+        {{-- Întrebări frecvente --}}
+        <section id="intrebari" class="border-t border-[#cfd5d9] py-20">
+            <div class="mx-auto max-w-3xl px-4">
+                <h2 class="text-3xl font-bold tracking-tight">Întrebări frecvente</h2>
+                <div class="mt-8 divide-y divide-[#cfd5d9] border-y border-[#cfd5d9]">
+                    @foreach (array_filter([
+                        ['Trebuie furnizorul să își facă cont?', 'Nu. Primește comanda pe email, cu PDF și o fișă Excel. Confirmă completând fișa sau răspunzând liber pe email, iar aplicația citește răspunsul.'],
+                        ['Pot importa Excel-ul meu?', 'Da. Necesarul și comenzile se importă din Excel. Dacă fișierul tău are o formă neobișnuită, ni-l trimiți și te ajutăm să-l aduci la formă.'],
+                        ['Cât durează pornirea?', 'Contul e gata într-un minut, cu 213 materiale uzuale deja în catalog. Primul șantier și prima comandă iau cam 15 minute, iar ghidul din aplicație te duce pas cu pas.'],
+                        $launch ? ['Ce se întâmplă după '.$period.'?', ($offer && $offerOpen ? $offer.' ' : '').'Înainte de final te anunțăm pe email. Contul nu devine singur abonament plătit, iar datele rămân ale tale.'] : null,
+                        ['Îmi pot exporta datele?', 'Da, oricând: din Setări firmă descarci toate datele într-un fișier Excel. Nu rămâi legat de aplicație.'],
+                        ['Cine vede prețurile și comenzile?', 'Doar oamenii din firma ta, după rolul fiecăruia. Șeful de șantier vede doar șantierele lui. Fiecare furnizor vede doar comanda sau cererea de ofertă trimisă lui.'],
+                        ['Merge pe telefon?', 'Da. Se deschide din browser și se poate pune pe ecranul telefonului ca o aplicație, cu notificări pentru întârzieri și livrări.'],
+                    ]) as [$q, $a])
+                        <details class="group py-5">
+                            <summary class="flex items-start justify-between gap-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ea580c]">
+                                <span>{{ $q }}</span>
+                                <span class="faq-sign text-xl leading-none text-[#ea580c] transition-transform" aria-hidden="true">+</span>
+                            </summary>
+                            <p class="mt-3 text-[15px] leading-relaxed text-[#4b5866]">{{ $a }}</p>
+                        </details>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <section class="steel text-white">
             <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-14 sm:flex-row sm:items-center">
                 <div>
                     <p class="text-2xl font-bold tracking-tight">Pornește cu un șantier și o comandă.</p>
-                    <p class="mt-1 text-[#4b5866]">Contul e gata într-un minut, cu 213 materiale uzuale deja în catalog.</p>
+                    <p class="mt-1 text-[#c3ccd3]">Contul e gata într-un minut, cu 213 materiale uzuale deja în catalog.</p>
                 </div>
-                <a href="{{ route('signup') }}" class="shrink-0 rounded-md bg-[#ea580c] px-6 py-3.5 font-semibold text-white hover:bg-[#c2410c]">Creează contul gratuit</a>
+                <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
+                    <a href="{{ $signupUrl }}" class="rounded-md bg-[#ea580c] px-6 py-3.5 text-center font-semibold text-white hover:bg-[#c2410c]">Începe gratuit {{ $period }}</a>
+                    @if ($demoMail)
+                        <a href="{{ $demoMail }}" class="rounded-md border border-[#3a4856] px-6 py-3.5 text-center font-semibold hover:bg-[#26323e]">Cere un demo de 15 minute</a>
+                    @endif
+                </div>
             </div>
         </section>
     </main>
 
     <footer class="border-t border-[#cfd5d9] py-8 text-center text-sm text-[#4b5866]">
-        © {{ date('Y') }} {{ config('app.name') }}
+        © {{ date('Y') }} {{ config('app.name') }}@if ($operator) · {{ $operator }}@endif
         · <a href="{{ route('legal.terms') }}" class="hover:underline">Termeni</a>
         · <a href="{{ route('legal.privacy') }}" class="hover:underline">Confidențialitate</a>
         @if ($contact) · <a href="mailto:{{ $contact }}" class="hover:underline">{{ $contact }}</a>@endif
-        @if (config('sitesupply.saas.contact_phone')) · {{ config('sitesupply.saas.contact_phone') }}@endif
+        @if ($phone) · {{ $phone }}@endif
     </footer>
 
     <script>

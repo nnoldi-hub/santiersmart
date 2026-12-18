@@ -9,7 +9,12 @@ use Illuminate\Support\Facades\Route;
 */
 
 // RedirectResponse direct: redirect() poate fi înlocuit de Livewire în aceeași cerere
-Route::get('/', fn () => new \Illuminate\Http\RedirectResponse(route(Auth::check() ? 'dashboard' : (config('sitesupply.saas.signup') ? 'landing' : 'login'))));
+// Cu vitrina pe domeniul principal (SITESUPPLY_MARKETING_HOST), aplicația deschide direct intrarea în cont.
+Route::get('/', fn () => new \Illuminate\Http\RedirectResponse(route(match (true) {
+    Auth::check() => 'dashboard',
+    config('sitesupply.saas.signup') && ! \App\Modules\Billing\Http\MarketingHost::url() => 'landing',
+    default => 'login',
+})));
 
 // Galeria design system-ului (doar administratori)
 Route::get('/ui', function () {

@@ -26,6 +26,19 @@ return [
             'company' => env('SITESUPPLY_CASE_COMPANY'),
             'result' => env('SITESUPPLY_CASE_RESULT'),
         ],
+        // Promisiunea de preț pentru programul de lansare (gol = nu apare). Ex.: 199 lei, primele 20 de firme, 12 luni.
+        // Se afișează pe pagina de prezentare și în Termeni; firmele care o primesc au billing.launch_offer salvat la înscriere.
+        'launch_offer' => [
+            'max_price' => env('SITESUPPLY_LAUNCH_MAX_PRICE'),
+            'firms' => env('SITESUPPLY_LAUNCH_FIRMS'),
+            'months' => env('SITESUPPLY_LAUNCH_PRICE_MONTHS', 12),
+        ],
+        // Domeniul vitrinei (ex. santiersmart.ro): rădăcina arată prezentarea, restul adreselor merg la legacy_url
+        // (instalarea care stătea înainte pe acest domeniu) sau, dacă e gol, la APP_URL. Doar cu înscrierea pornită.
+        'marketing_host' => env('SITESUPPLY_MARKETING_HOST'),
+        'legacy_url' => env('SITESUPPLY_LEGACY_URL'),
+        // Unde sunt găzduite datele (apare pe prezentare doar dacă e completat; scrie doar ce ai verificat)
+        'hosting_note' => env('SITESUPPLY_HOSTING_NOTE'),
         // Cine furnizează serviciul (apare în Termeni și Confidențialitate): nume persoană sau firmă + date de identificare
         'operator' => env('SITESUPPLY_OPERATOR'),
         'operator_details' => env('SITESUPPLY_OPERATOR_DETAILS'),
