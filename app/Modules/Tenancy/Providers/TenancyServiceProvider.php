@@ -16,6 +16,7 @@ class TenancyServiceProvider extends ModuleServiceProvider
         'tenancy.company.settings' => Livewire\Company\Settings::class,
         'tenancy.profile.edit' => Livewire\Profile\Edit::class,
         'tenancy.audit.index' => Livewire\Audit\Index::class,
+        'tenancy.module-suggestion' => Livewire\ModuleSuggestion::class,
     ];
 
     protected array $commands = [

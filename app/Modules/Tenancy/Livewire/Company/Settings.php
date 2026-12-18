@@ -32,6 +32,9 @@ class Settings extends Component
     /** Module opționale pornite pentru firmă. @var array<string, bool> */
     public array $modules = [];
 
+    /** Sugestii de module pe dashboard (pornite implicit; oprite = „Fără sugestii de module”). */
+    public bool $suggestions = true;
+
     public string $remindDays = '2';
 
     public string $remindMax = '2';
@@ -45,6 +48,7 @@ class Settings extends Component
         $tenant = $current->get();
         $this->modules = collect(\App\Shared\Support\Features::MODULES)
             ->mapWithKeys(fn ($m, $key) => [$key => (bool) $tenant->setting('modules.'.$key, false)])->all();
+        $this->suggestions = ! $tenant->setting('suggestions.off', false);
         $this->remindDays = (string) $tenant->setting('reminders.after_days', 2);
         $this->remindMax = (string) $tenant->setting('reminders.max', 2);
         $this->remindEmail = (bool) $tenant->setting('reminders.email_supplier', false);
@@ -84,6 +88,15 @@ class Settings extends Component
         $tenant->putSetting('reminders.max', (int) $this->remindMax);
         $tenant->putSetting('reminders.email_supplier', $this->remindEmail);
         $this->dispatch('toast', type: 'success', message: 'Reamintirile au fost salvate.');
+    }
+
+    public function updatedSuggestions(): void
+    {
+        $this->authorize('manage-company');
+        app(CurrentTenant::class)->get()->putSetting('suggestions.off', ! $this->suggestions);
+        $this->dispatch('toast', type: 'success', message: $this->suggestions
+            ? 'Sugestiile de module apar din nou pe dashboard, când e cazul.'
+            : 'Nu mai apar sugestii de module. Modulele se pornesc de aici, de mai sus.');
     }
 
     public function updatedModules(mixed $value, string $key): void
@@ -143,6 +156,11 @@ class Settings extends Component
             'ocrDocsMonth' => DeliveryDraft::query()->where('created_at', '>=', now()->startOfMonth())->count(),
             'spvConfigured' => \App\Modules\Invoices\Spv\SpvClient::configured(),
             'currentTenant' => app(CurrentTenant::class)->get(),
+            'suggestionsAvailable' => (bool) config('sitesupply.module_suggestions.enabled', true),
+            'suggestionHistory' => \App\Modules\Tenancy\Models\ModuleSuggestionEvent::query()
+                ->selectRaw('module, event, COUNT(*) as n, MAX(created_at) as last_at')
+                ->groupBy('module', 'event')->get()->groupBy('module'),
+            'suggestionUsage' => app(\App\Modules\Tenancy\Suggestions\ModuleSuggestions::class)->usage()->groupBy('module'),
             'spv' => \App\Modules\Invoices\Spv\SpvConnection::query()->first(),
             'spvImported' => \App\Modules\Invoices\Spv\SpvMessage::query()->where('status', 'importat')->count(),
             'spvProblems' => \App\Modules\Invoices\Spv\SpvMessage::query()->where('status', 'eroare')->latest('updated_at')->limit(3)->get(['anaf_id', 'note']),

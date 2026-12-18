@@ -99,6 +99,31 @@
             @endforeach
         </div>
         <p class="mt-3 text-xs text-ink-muted">Stocul apare ca tab nou „Stoc” pe fiecare șantier și în meniu („Stoc și consum”); sculele apar în meniu („Scule”). Documentele le face rolul Aprovizionare (și administratorul).</p>
+
+        @if ($suggestionsAvailable)
+            <div class="mt-4 border-t border-line pt-4">
+                <x-toggle wire:model.live="suggestions" label="Sugestii de module pe dashboard"
+                          description="Un modul apare propus pe dashboard doar când e nevoie de el: de exemplu, cererile de ofertă după ce comanzi același material de mai multe ori de la un singur furnizor. Cel mult o sugestie pe săptămână; decide administratorul." />
+
+                @if ($suggestionHistory->isNotEmpty())
+                    @php $events = ['afisata' => 'afișată', 'propus' => 'propusă de colegi', 'pornit' => 'pornit', 'mai_tarziu' => 'mai târziu', 'refuzat' => 'refuzat']; @endphp
+                    <ul class="mt-3 space-y-1 text-xs text-ink-muted">
+                        @foreach ($suggestionHistory as $module => $rows)
+                            <li><span class="font-medium text-ink">{{ \App\Shared\Support\Features::MODULES[$module]['label'] ?? $module }}</span>:
+                                {{ $rows->sortBy(fn ($r) => array_search($r->event, array_keys($events)))->map(fn ($r) => ($events[$r->event] ?? $r->event).' '.$r->n.'×')->implode(' · ') }}
+                                · ultima dată {{ \Illuminate\Support\Carbon::parse($rows->max('last_at'))->format('d.m.Y') }}
+                                @foreach ($suggestionUsage->get($module, collect()) as $u)
+                                    <br><span class="{{ $u['status'] === 'folosit' ? 'text-green-700' : ($u['status'] === 'nefolosit' ? 'text-amber-700' : '') }}">
+                                        pornit pe {{ $u['accepted_at']->format('d.m.Y') }}:
+                                        {{ match ($u['status']) { 'folosit' => 'folosit prima dată pe '.$u['used_at']->format('d.m.Y'), 'nefolosit' => 'nefolosit în primele 14 zile', default => 'încă în primele 14 zile, nefolosit deocamdată' } }}
+                                    </span>
+                                @endforeach
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @endif
     </x-card>
 
     <x-card title="Citire automată avize (OCR)" class="mt-5 max-w-3xl">

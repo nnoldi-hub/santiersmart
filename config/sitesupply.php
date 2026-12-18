@@ -136,6 +136,18 @@ return [
         'max_per_hour' => (int) env('SITESUPPLY_ERROR_ALERTS_PER_HOUR', 10),
     ],
 
+    // Sugestii de module pe dashboard, legate de momente din folosire (vezi ModuleSuggestions).
+    // false = nicio sugestie pe toată instalarea (ex. o instalare care trebuie să rămână exact cum e).
+    'module_suggestions' => [
+        'enabled' => (bool) env('SITESUPPLY_MODULE_SUGGESTIONS', true),
+        'stock_min_deliveries' => 10,     // stoc: după atâtea recepții (dacă nu s-a recepționat deja peste necesar)
+        'quotes_days' => 60,              // oferte: același material, comandat în ultimele N zile …
+        'quotes_min_orders' => 3,         // … de cel puțin atâtea ori, doar de la un furnizor …
+        'quotes_min_value' => 3000,       // … cu valoare totală de cel puțin (lei, fără TVA)
+        'transfer_min_value' => 300,      // mutări: doar dacă marfa de mutat valorează cel puțin atât (când știm prețul)
+        'max_sites' => 30,                // câte șantiere active se verifică (cele mai recent modificate)
+    ],
+
     'planning' => [
         // zile de la comandă până la livrare, dacă materialul / furnizorul nu are setat altceva
         'default_lead_time_days' => (int) env('SITESUPPLY_LEAD_TIME', 3),

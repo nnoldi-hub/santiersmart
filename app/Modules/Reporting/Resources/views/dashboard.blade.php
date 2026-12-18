@@ -57,6 +57,11 @@
         </x-card>
     @endif
 
+    {{-- Sugestia de modul legată de folosire (cel mult una; doar administrator / aprovizionare) --}}
+    @if (! $onboarding && \App\Modules\Tenancy\Suggestions\ModuleSuggestions::enabledFor($tenant) && auth()->user()->can('manage-orders'))
+        <livewire:tenancy.module-suggestion />
+    @endif
+
     @if ($isEmpty)
         {{-- firmă nouă: indicatorii apar după primul șantier --}}
     @else
