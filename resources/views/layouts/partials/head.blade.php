@@ -5,7 +5,7 @@
 <title>{{ isset($title) && $title ? $title.' · ' : '' }}{{ config('app.name', 'SiteSupply') }}</title>
 
 {{-- PWA --}}
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/aplicatie.webmanifest">
 <meta name="theme-color" content="#ea580c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

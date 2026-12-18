@@ -43,13 +43,13 @@
 </head>
 <body class="min-h-full bg-white text-[#1b2530] antialiased">
     <header class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5">
-        <a href="/" class="flex items-center gap-2.5"><img src="/icons/favicon.svg" alt="" class="size-9"><span class="text-lg font-semibold">{{ config('app.name') }}</span></a>
-        <nav class="flex items-center gap-4 text-sm">
+        <a href="/" class="flex items-center gap-2.5"><img src="/icons/favicon.svg" alt="" class="size-9"><span class="hidden text-lg font-semibold min-[400px]:inline">{{ config('app.name') }}</span></a>
+        <nav class="flex items-center gap-3 text-sm sm:gap-4">
             <a href="#cum" class="hidden text-[#4b5866] hover:text-[#1b2530] md:inline">Cum funcționează</a>
             <a href="#module" class="hidden text-[#4b5866] hover:text-[#1b2530] lg:inline">Module</a>
             <a href="#preturi" class="hidden text-[#4b5866] hover:text-[#1b2530] md:inline">{{ $launch ? 'Cât costă' : 'Prețuri' }}</a>
             <a href="#intrebari" class="hidden text-[#4b5866] hover:text-[#1b2530] lg:inline">Întrebări</a>
-            <a href="{{ $loginUrl }}" class="font-medium hover:underline">Intră în cont</a>
+            <a href="{{ $loginUrl }}" class="font-medium hover:underline"><span class="sm:hidden">Intră</span><span class="hidden sm:inline">Intră în cont</span></a>
             <a href="{{ $signupUrl }}" class="rounded-md bg-[#ea580c] px-4 py-2 font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Începe gratuit</a>
         </nav>
     </header>
@@ -71,7 +71,7 @@
                     @endif
                 </div>
                 <ul class="mt-6 space-y-2 text-[15px]">
-                    @foreach (['Făcut pentru firmele de construcții din România', 'Merge cu orice furnizor care primește email', $launch ? 'Gratuit '.$period.', fără card, cu ajutor la primul șantier' : 'Fără card, contul e gata într-un minut'] as $point)
+                    @foreach (['Pentru firme de construcții cu 1–20 de șantiere active', 'Primul șantier și prima comandă în circa 15 minute, cu 213 materiale deja în catalog', $launch ? 'Gratuit '.$period.', fără card, cu ajutor la primul șantier' : 'Fără card, contul e gata într-un minut'] as $point)
                         <li class="flex items-start gap-2.5">{!! $check !!}<span>{{ $point }}</span></li>
                     @endforeach
                 </ul>
@@ -230,7 +230,24 @@
         {{-- Comparația cu felul în care se lucrează azi --}}
         <section class="mx-auto max-w-6xl px-4 pt-0">
             <h2 class="max-w-2xl text-3xl font-bold tracking-tight">Ce se schimbă față de Excel și WhatsApp</h2>
-            <div class="mt-8 overflow-x-auto rounded-lg border border-[#cfd5d9]">
+            @php $compare = [
+                            ['Necesarul de materiale', 'Liste în fișiere diferite, pe calculatoare diferite', 'Pe fiecare șantier, cu ce mai e de comandat și până când'],
+                            ['Confirmările furnizorilor', 'Telefoane și emailuri, notate de mână', 'Intră singure din fișa Excel sau din răspunsul pe email'],
+                            ['Recepțiile', 'Avize pe hârtie, poze uitate în telefon', 'Poza avizului, cantitățile se trec singure pe comandă'],
+                            ['Facturile', 'Verificate rând cu rând, când e timp', 'Comparate cu comanda și recepția, cu diferențele marcate'],
+                            ['Întârzierile', 'Afli când sună șeful de șantier', 'Atenționare în fiecare dimineață, pe email și pe telefon'],
+                        ]; @endphp
+            {{-- pe telefon: câte un bloc pe rând, fără derulare laterală --}}
+            <div class="mt-8 space-y-3 sm:hidden">
+                @foreach ($compare as [$what, $before, $after])
+                    <div class="rounded-lg border border-[#cfd5d9]">
+                        <p class="border-b border-[#eef0ed] px-4 py-2.5 font-semibold">{{ $what }}</p>
+                        <p class="px-4 py-2.5 text-sm text-[#4b5866]"><span class="font-medium text-[#1b2530]">Azi:</span> {{ $before }}</p>
+                        <p class="rounded-b-lg bg-[#fff7ed] px-4 py-2.5 text-sm"><span class="font-medium">Cu {{ config('app.name') }}:</span> {{ $after }}</p>
+                    </div>
+                @endforeach
+            </div>
+            <div class="mt-8 hidden overflow-x-auto rounded-lg border border-[#cfd5d9] sm:block">
                 <table class="w-full min-w-[40rem] text-left text-[15px]">
                     <thead>
                         <tr class="border-b border-[#cfd5d9] text-sm">
@@ -240,13 +257,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ([
-                            ['Necesarul de materiale', 'Liste în fișiere diferite, pe calculatoare diferite', 'Pe fiecare șantier, cu ce mai e de comandat și până când'],
-                            ['Confirmările furnizorilor', 'Telefoane și emailuri, notate de mână', 'Intră singure din fișa Excel sau din răspunsul pe email'],
-                            ['Recepțiile', 'Avize pe hârtie, poze uitate în telefon', 'Poza avizului, cantitățile se trec singure pe comandă'],
-                            ['Facturile', 'Verificate rând cu rând, când e timp', 'Comparate cu comanda și recepția, cu diferențele marcate'],
-                            ['Întârzierile', 'Afli când sună șeful de șantier', 'Atenționare în fiecare dimineață, pe email și pe telefon'],
-                        ] as [$what, $before, $after])
+                        @foreach ($compare as [$what, $before, $after])
                             <tr class="border-b border-[#eef0ed] last:border-b-0">
                                 <th scope="row" class="px-4 py-3.5 font-medium">{{ $what }}</th>
                                 <td class="px-4 py-3.5 text-[#4b5866]">{{ $before }}</td>

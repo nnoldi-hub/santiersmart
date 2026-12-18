@@ -8,14 +8,14 @@
  *
  * La o schimbare de strategie, crește VERSION ca să se golească cache-ul vechi.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const STATIC_CACHE = `sitesupply-static-${VERSION}`;
 const OFFLINE_URL = '/offline';
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(STATIC_CACHE)
-            .then((cache) => cache.addAll([OFFLINE_URL, '/icons/favicon.svg', '/manifest.webmanifest']))
+            .then((cache) => cache.addAll([OFFLINE_URL, '/icons/favicon.svg', '/aplicatie.webmanifest']))
             .then(() => self.skipWaiting())
     );
 });

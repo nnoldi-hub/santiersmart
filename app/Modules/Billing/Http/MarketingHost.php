@@ -67,7 +67,11 @@ final class MarketingHost
         }
 
         $app = rtrim((string) config('app.url'), '/');
-        $target = $path === 'inregistrare' ? $app : (rtrim((string) config('sitesupply.saas.legacy_url'), '/') ?: $app);
+        $target = in_array($path, ['inregistrare', 'register', 'signup'], true) ? $app : (rtrim((string) config('sitesupply.saas.legacy_url'), '/') ?: $app);
+
+        if (in_array($path, ['register', 'signup'], true)) {
+            $uri = '/inregistrare';
+        }
 
         return new RedirectResponse($target.$uri, $status);
     }

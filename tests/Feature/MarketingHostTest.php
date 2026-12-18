@@ -89,4 +89,26 @@ class MarketingHostTest extends TestCase
         $this->actingAs($user)->get('https://app.santiersmart.ro/')
             ->assertRedirect('https://app.santiersmart.ro/'.ltrim(route('dashboard', absolute: false), '/'));
     }
+
+    public function test_english_signup_addresses_lead_to_signup(): void
+    {
+        $this->product();
+
+        $this->get('https://app.santiersmart.ro/register')->assertStatus(301)->assertRedirect('https://app.santiersmart.ro/inregistrare');
+        $this->get('https://app.santiersmart.ro/signup')->assertRedirect('https://app.santiersmart.ro/inregistrare');
+        $this->get('https://santiersmart.ro/register')->assertRedirect('https://app.santiersmart.ro/inregistrare');
+
+        config(['sitesupply.saas.signup' => false]);
+        $this->get('/register')->assertNotFound();
+    }
+
+    public function test_phone_app_manifest_uses_the_app_name(): void
+    {
+        config(['app.name' => 'Șantier Smart']);
+
+        $this->get('/aplicatie.webmanifest')->assertOk()
+            ->assertHeader('Content-Type', 'application/manifest+json')
+            ->assertJsonPath('short_name', 'Șantier Smart')
+            ->assertJsonPath('start_url', '/dashboard?source=pwa');
+    }
 }

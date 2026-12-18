@@ -23,7 +23,8 @@ class LandingTest extends TestCase
             ->assertSee('Scule și echipamente')                 // modulele vin din aplicație
             ->assertSee('Întrebări frecvente')
             ->assertSee('Ce se întâmplă după 6 luni?')
-            ->assertSee('Merge cu orice furnizor care primește email')
+            ->assertSee('Pentru firme de construcții cu 1–20 de șantiere active')
+            ->assertSee('Primul șantier și prima comandă în circa 15 minute')
             ->assertSee('De la necesar la recepție, în patru pași')
             ->assertSee('Ce se schimbă față de Excel și WhatsApp')
             ->assertSee('Pentru cine e')

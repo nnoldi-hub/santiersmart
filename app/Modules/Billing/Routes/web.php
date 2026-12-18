@@ -27,6 +27,15 @@ Route::get('/confidentialitate', function () {
     return view('billing::legal.privacy', ['legal' => \App\Modules\Billing\Support\Legal::data()]);
 })->name('legal.privacy');
 
+// adresele în engleză pe care le încearcă lumea din obișnuință
+foreach (['/register', '/signup'] as $alias) {
+    Route::get($alias, function () {
+        abort_unless(config('sitesupply.saas.signup'), 404);
+
+        return new \Illuminate\Http\RedirectResponse(route('signup'), 301);
+    });
+}
+
 Route::middleware('guest')->get('/inregistrare', Livewire\Signup::class)->name('signup');
 
 Route::middleware('auth')->get('/abonament', Livewire\Subscription::class)->name('subscription.index');

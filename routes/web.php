@@ -27,6 +27,29 @@ Route::get('/ui', function () {
 // Ajutor: ghiduri pas cu pas
 Route::view('/ajutor', 'help')->middleware('auth')->name('help');
 
+// Manifestul aplicației de pe telefon, cu numele din APP_NAME (public/manifest.webmanifest rămâne pentru instalările vechi)
+Route::get('/aplicatie.webmanifest', function () {
+    $name = (string) config('app.name', 'SiteSupply');
+
+    return response()->json([
+        'name' => $name.' – Aprovizionare șantiere',
+        'short_name' => $name,
+        'description' => 'Comenzi, livrări și facturi pentru șantierele tale, într-un singur loc.',
+        'lang' => 'ro',
+        'start_url' => '/dashboard?source=pwa',
+        'scope' => '/',
+        'display' => 'standalone',
+        'orientation' => 'portrait-primary',
+        'background_color' => '#f6f7f9',
+        'theme_color' => '#ea580c',
+        'icons' => [
+            ['src' => '/icons/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => '/icons/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => '/icons/icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        ],
+    ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+})->name('manifest');
+
 // Pagina afișată de service worker când nu există conexiune
 Route::view('/offline', 'offline')->name('offline');
 
