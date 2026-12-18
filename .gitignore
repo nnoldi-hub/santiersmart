@@ -24,3 +24,13 @@ yarn-error.log
 /.zed
 /database/*.sqlite
 /database/*.sqlite-journal
+
+# fișiere locale care nu au ce căuta pe GitHub (repo-ul e public)
+.env.*
+!.env.example
+!.env.hostico.example
+/inainte.json
+/*.json.bak
+# arhive / foldere de instalare dezarhivate din greșeală în proiect
+/sitesupply/
+/sitesupply-*/

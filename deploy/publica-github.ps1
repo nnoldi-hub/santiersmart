@@ -39,6 +39,13 @@ if (-not (git config user.email)) {
 }
 
 Step "Pregătesc fișierele"
+# scoate din Git (nu de pe disc) ce n-ar fi trebuit urcat: copii locale de .env, amprente de date, foldere de instalare
+foreach ($p in @(".env.copie", "inainte.json", "sitesupply", "sitesupply-etapa-7.1.1")) {
+    if (git ls-files -- $p) { Run git @("rm", "-r", "-q", "--cached", "--", $p) }
+}
+Get-ChildItem -Directory -Filter "sitesupply-*" -ErrorAction SilentlyContinue | ForEach-Object {
+    if (git ls-files -- $_.Name) { Run git @("rm", "-r", "-q", "--cached", "--", $_.Name) }
+}
 Run git @("add", "-A")
 
 # Siguranță: datele secrete nu au voie să ajungă pe GitHub
