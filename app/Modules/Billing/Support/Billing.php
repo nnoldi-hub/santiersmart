@@ -83,18 +83,79 @@ final class Billing
     public static function launchOffer(): ?string
     {
         $max = (int) config('sitesupply.saas.launch_offer.max_price');
-        if (! self::launch() || $max <= 0) {
+        $tiers = self::priceTiers();
+        if (! self::launch() || ($max <= 0 && ! $tiers)) {
             return null;
         }
         $firms = (int) config('sitesupply.saas.launch_offer.firms');
         $months = max(1, (int) config('sitesupply.saas.launch_offer.months', 12));
+        $who = $firms > 0 ? 'Primele '.self::firmsLabel($firms).' înscrise păstrează' : 'Firmele înscrise în programul de lansare păstrează';
+        $period = $months === 12 ? '12 luni' : $months.' luni';
 
-        // „2 firme”, dar „20 de firme” (de la 20 în sus, în română apare „de”)
-        $count = $firms % 100 >= 20 || ($firms >= 100 && $firms % 100 === 0) ? $firms.' de firme' : $firms.' firme';
+        if ($tiers) {
+            return $who.' după perioada gratuită prețul din grila de lansare (după numărul de șantiere active, fără limită de utilizatori), blocat cel puțin '.$period.'.';
+        }
 
-        return ($firms > 0 ? 'Primele '.$count.' înscrise păstrează' : 'Firmele înscrise în programul de lansare păstrează')
-            .' după perioada gratuită un preț de lansare de cel mult '.number_format($max, 0, ',', '.').' lei pe lună + TVA, pentru toată firma, fără limită de utilizatori, timp de cel puțin '
-            .($months === 12 ? '12 luni' : $months.' luni').'.';
+        return $who.' după perioada gratuită un preț de lansare de cel mult '.number_format($max, 0, ',', '.').' lei pe lună '.self::vatNote().', pentru toată firma, fără limită de utilizatori, timp de cel puțin '.$period.'.';
+    }
+
+    /** „2 firme”, dar „20 de firme” (de la 20 în sus, în română apare „de”). */
+    public static function firmsLabel(int $firms): string
+    {
+        return $firms % 100 >= 20 || ($firms >= 100 && $firms % 100 === 0) ? $firms.' de firme' : $firms.' firme';
+    }
+
+    public static function vatNote(): string
+    {
+        return trim((string) config('sitesupply.saas.launch_offer.vat_note', '+ TVA')) ?: '+ TVA';
+    }
+
+    /**
+     * Grila de prețuri după șantiere active (SITESUPPLY_PRICE_TIERS="2:149,5:299,*:499").
+     *
+     * @return list<array{sites: int|null, label: string, monthly: int, annual: int|null, from: bool}>
+     */
+    public static function priceTiers(): array
+    {
+        $raw = trim((string) config('sitesupply.saas.launch_offer.tiers'));
+        if ($raw === '') {
+            return [];
+        }
+        $annualMonths = (int) config('sitesupply.saas.launch_offer.annual_months', 10);
+        $tiers = [];
+        $previous = 0;
+        foreach (array_filter(array_map('trim', explode(',', $raw))) as $part) {
+            [$sites, $price] = array_pad(array_map('trim', explode(':', $part, 2)), 2, '');
+            $monthly = (int) preg_replace('~\D~', '', $price);
+            if ($monthly <= 0) {
+                continue;
+            }
+            if ($sites === '*' || $sites === '+') {
+                $tiers[] = ['sites' => null, 'label' => 'peste '.$previous.' șantiere active', 'monthly' => $monthly, 'annual' => null, 'from' => true];
+                break;
+            }
+            $n = (int) $sites;
+            if ($n <= $previous) {
+                continue;
+            }
+            $tiers[] = ['sites' => $n, 'label' => 'până la '.$n.($n === 1 ? ' șantier activ' : ' șantiere active'), 'monthly' => $monthly,
+                'annual' => $annualMonths > 0 ? $monthly * $annualMonths : null, 'from' => false];
+            $previous = $n;
+        }
+
+        return $tiers;
+    }
+
+    /** Treapta din grilă potrivită unui număr de șantiere active (null fără grilă). */
+    public static function tierFor(int $activeSites): ?array
+    {
+        foreach (self::priceTiers() as $tier) {
+            if ($tier['sites'] === null || $activeSites <= $tier['sites']) {
+                return $tier;
+            }
+        }
+
+        return null;
     }
 
     /** Mai sunt locuri în oferta de lansare? (fără limită de firme = da) */

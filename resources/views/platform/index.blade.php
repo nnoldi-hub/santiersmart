@@ -28,7 +28,7 @@
                             @if ($row['requested'])<x-status-badge color="brand" class="ml-1">cere abonament: {{ $row['requested'] }}</x-status-badge>@endif
                         </p>
                         <p class="text-sm text-ink-muted">
-                            {{ $row['users'] }} utilizatori · {{ $row['sites'] }} șantiere · {{ $row['orders'] }} comenzi ({{ $row['orders30'] }} în 30 de zile)
+                            {{ $row['users'] }} utilizatori · {{ $row['sites'] }} șantiere ({{ $row['active_sites'] }} active{{ $row['tier'] ? ' → '.($row['tier']['from'] ? 'de la ' : '').$row['tier']['monthly'].' lei/lună' : '' }}{{ $row['locked'] ? ', preț de lansare blocat' : '' }}) · {{ $row['orders'] }} comenzi ({{ $row['orders30'] }} în 30 de zile)
                             · ultima săptămână: {{ $row['activity'][0] }} comenzi, {{ $row['activity'][1] }} recepții
                             @if ($row['last_work']) · ultima comandă / recepție {{ \Illuminate\Support\Carbon::parse($row['last_work'])->diffForHumans() }} @endif
                             · creată {{ $t->created_at?->format('d.m.Y') }}

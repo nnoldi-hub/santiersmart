@@ -17,8 +17,13 @@
     <h2>3. Cost</h2>
     @if ($legal['launch'])
         <p>Aplicația este în <strong>programul de lansare</strong>: folosirea este <strong>gratuită {{ $legal['period'] }}</strong> de la înscriere, cu toate funcțiile. Nu se cere card, nu se emit facturi și nu se plătește nimic automat. Înainte de finalul perioadei gratuite te anunțăm pe email ce urmează. Un eventual abonament plătit începe doar dacă îl ceri tu, separat și în scris; contul nu devine singur abonament plătit.</p>
+        @if ($legal['tiers'])
+            <p><strong>Prețul după perioada gratuită.</strong> Abonamentul e pe firmă, cu utilizatori nelimitați, după numărul de șantiere active (cele suspendate sau finalizate nu se numără):
+                @foreach ($legal['tiers'] as $tier){{ $tier['label'] }} – {{ $tier['from'] ? 'de la ' : '' }}{{ number_format($tier['monthly'], 0, ',', '.') }} lei pe lună{{ $tier['annual'] ? ' sau '.number_format($tier['annual'], 0, ',', '.').' lei pe an' : '' }}{{ $loop->last ? '' : '; ' }}@endforeach
+                ({{ $legal['vat'] }}).</p>
+        @endif
         @if ($legal['offer'])
-            <p><strong>Prețul de lansare.</strong> {{ $legal['offer'] }} Promisiunea se aplică firmelor care au primit-o la înscriere (data și textul se păstrează în contul firmei). Abonamentul rămâne opțional.</p>
+            <p><strong>Prețul de lansare.</strong> {{ $legal['offer'] }} Promisiunea se aplică firmelor care au primit-o la înscriere (data, textul și grila se păstrează în contul firmei). Abonamentul rămâne opțional.</p>
         @endif
     @else
         <p>După perioada de probă gratuită, folosirea se face pe bază de abonament, plătit pe factură prin transfer bancar, la prețurile afișate pe pagina de prezentare la momentul cererii. Dacă abonamentul nu este plătit, accesul se limitează la pagina „Abonament”; datele rămân păstrate.</p>

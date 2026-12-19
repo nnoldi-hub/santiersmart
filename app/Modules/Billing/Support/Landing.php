@@ -13,6 +13,8 @@ final class Landing
             'launch' => Billing::launch(),
             'offer' => Billing::launchOffer(),
             'offerOpen' => Billing::launchOfferOpen(),
+            'tiers' => Billing::priceTiers(),
+            'vat' => Billing::vatNote(),
             // linkurile spre aplicație sunt absolute: pe vitrină, /login ar duce la instalarea veche
             'app' => rtrim((string) config('app.url'), '/'),
         ];

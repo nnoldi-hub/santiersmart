@@ -390,14 +390,40 @@
                         <li class="border-l-2 border-[#ea580c] pl-4">Toate funcțiile, fără limită de utilizatori sau șantiere.</li>
                         <li class="border-l-2 border-[#cfd5d9] pl-4">Te ajutăm să configurezi primul șantier și prima comandă.</li>
                         <li class="border-l-2 border-[#cfd5d9] pl-4">Nu cerem card, nu emitem facturi și nu se plătește nimic automat.</li>
-                        @if ($offer && $offerOpen)
+                        @if ($offer && $offerOpen && ! $tiers)
                             <li class="border-l-2 border-[#ea580c] pl-4"><strong>După {{ $period }}:</strong> {{ $offer }} Promisiunea e scrisă în Termeni și se salvează în contul firmei la înscriere.</li>
+                        @elseif ($tiers)
+                            <li class="border-l-2 border-[#cfd5d9] pl-4">Înainte de final te anunțăm pe email și decizi atunci dacă rămâi. Contul nu devine singur abonament plătit.</li>
                         @else
                             <li class="border-l-2 border-[#cfd5d9] pl-4">Înainte de final te anunțăm pe email ce urmează și decizi atunci dacă rămâi. Contul nu devine singur abonament plătit.</li>
                         @endif
                         <li class="border-l-2 border-[#cfd5d9] pl-4">Datele firmei rămân ale tale: le descarci oricând în Excel.</li>
                     </ul>
                 </div>
+                @if ($tiers)
+                    {{-- Grila de după perioada gratuită: pe firmă, după șantierele active, utilizatori nelimitați --}}
+                    <div class="mx-auto mt-14 max-w-6xl px-4">
+                        <h3 class="text-xl font-bold tracking-tight">După {{ $period }}: un preț pe firmă, după câte șantiere ai active</h3>
+                        <p class="mt-2 max-w-2xl text-[15px] text-[#4b5866]">Utilizatori nelimitați în toate variantele, ca șefii de șantier să intre fără să te gândești la licențe. Șantierele suspendate sau finalizate nu se numără.</p>
+                        <div class="mt-6 grid grid-cols-1 gap-4 {{ [1 => 'sm:grid-cols-1', 2 => 'sm:grid-cols-2', 3 => 'sm:grid-cols-3'][min(count($tiers), 3)] }}">
+                            @foreach ($tiers as $tier)
+                                <div class="rounded-lg border border-[#cfd5d9] bg-white px-5 py-5">
+                                    <p class="text-sm font-medium text-[#4b5866]">{{ \Illuminate\Support\Str::ucfirst($tier['label']) }}</p>
+                                    <p class="mt-2 text-3xl font-bold tracking-tight tabular-nums">@if ($tier['from'])<span class="text-base font-semibold text-[#4b5866]">de la </span>@endif{{ number_format($tier['monthly'], 0, ',', '.') }} lei<span class="text-base font-semibold text-[#4b5866]"> / lună</span></p>
+                                    <p class="mt-1 text-sm text-[#4b5866]">{{ $vat }}</p>
+                                    @if ($tier['annual'])
+                                        <p class="mt-3 text-sm">sau {{ number_format($tier['annual'], 0, ',', '.') }} lei pe an</p>
+                                    @elseif ($tier['from'])
+                                        <p class="mt-3 text-sm">stabilim împreună, după numărul de șantiere</p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                        @if ($offer && $offerOpen)
+                            <p class="mt-5 max-w-3xl border-l-2 border-[#ea580c] pl-4 text-[15px]"><strong>Preț blocat:</strong> {{ $offer }} Promisiunea e scrisă în Termeni și se salvează în contul firmei la înscriere.</p>
+                        @endif
+                    </div>
+                @endif
             </section>
         @else
             <section id="preturi" class="mx-auto max-w-6xl px-4 py-20">
@@ -457,7 +483,7 @@
                         ['Trebuie furnizorul să își facă cont?', 'Nu. Primește comanda pe email, cu PDF și o fișă Excel. Confirmă completând fișa sau răspunzând liber pe email, iar aplicația citește răspunsul.'],
                         ['Pot importa Excel-ul meu?', 'Da. Necesarul și comenzile se importă din Excel. Dacă fișierul tău are o formă neobișnuită, ni-l trimiți și te ajutăm să-l aduci la formă.'],
                         ['Cât durează pornirea?', 'Contul e gata într-un minut, cu 213 materiale uzuale deja în catalog. Primul șantier și prima comandă iau cam 15 minute, iar ghidul din aplicație te duce pas cu pas.'],
-                        $launch ? ['Ce se întâmplă după '.$period.'?', ($offer && $offerOpen ? $offer.' ' : '').'Înainte de final te anunțăm pe email. Contul nu devine singur abonament plătit, iar datele rămân ale tale.'] : null,
+                        $launch ? ['Ce se întâmplă după '.$period.'?', ($tiers ? 'Prețul e pe firmă, după șantierele active: '.collect($tiers)->map(fn ($t) => $t['label'].' – '.($t['from'] ? 'de la ' : '').number_format($t['monthly'], 0, ',', '.').' lei/lună')->implode('; ').' ('.$vat.'). ' : '').($offer && $offerOpen ? $offer.' ' : '').'Înainte de final te anunțăm pe email. Contul nu devine singur abonament plătit, iar datele rămân ale tale.'] : null,
                         ['Îmi pot exporta datele?', 'Da, oricând: din Setări firmă descarci toate datele într-un fișier Excel. Nu rămâi legat de aplicație.'],
                         ['Cine vede prețurile și comenzile?', 'Doar oamenii din firma ta, după rolul fiecăruia. Șeful de șantier vede doar șantierele lui. Fiecare furnizor vede doar comanda sau cererea de ofertă trimisă lui.'],
                         ['Merge pe telefon?', 'Da. Se deschide din browser și se poate pune pe ecranul telefonului ca o aplicație, cu notificări pentru întârzieri și livrări.'],

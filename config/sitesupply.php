@@ -32,6 +32,13 @@ return [
             'max_price' => env('SITESUPPLY_LAUNCH_MAX_PRICE'),
             'firms' => env('SITESUPPLY_LAUNCH_FIRMS'),
             'months' => env('SITESUPPLY_LAUNCH_PRICE_MONTHS', 12),
+            // Grila după șantiere active, ex. "2:149,5:299,*:499" (ultima treaptă „*” = „peste …, de la …”).
+            // Cu grila setată, promisiunea devine: prețul din grilă rămâne blocat pentru primele firme.
+            'tiers' => env('SITESUPPLY_PRICE_TIERS'),
+            // Câte luni se plătesc la plata anuală (10 = două luni gratuite; 0 = fără ofertă anuală)
+            'annual_months' => env('SITESUPPLY_PRICE_ANNUAL_MONTHS', 10),
+            // Ce scrie lângă preț: „+ TVA” sau, dacă nu ești plătitor, „preț final, fără TVA”
+            'vat_note' => env('SITESUPPLY_PRICE_VAT_NOTE', '+ TVA'),
         ],
         // Domeniul vitrinei (ex. santiersmart.ro): rădăcina arată prezentarea, restul adreselor merg la legacy_url
         // (instalarea care stătea înainte pe acest domeniu) sau, dacă e gol, la APP_URL. Doar cu înscrierea pornită.

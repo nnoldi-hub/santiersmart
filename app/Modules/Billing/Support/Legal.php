@@ -8,9 +8,9 @@ namespace App\Modules\Billing\Support;
  */
 final class Legal
 {
-    public const VERSION = '2026-12-18';
+    public const VERSION = '2026-12-19';
 
-    public const UPDATED = '18.12.2026';
+    public const UPDATED = '19.12.2026';
 
     /** @return array<string, mixed> */
     public static function data(): array
@@ -28,6 +28,8 @@ final class Legal
             'launch' => Billing::launch(),
             'period' => Billing::periodLabel(),
             'offer' => Billing::launchOffer(),
+            'tiers' => Billing::priceTiers(),
+            'vat' => Billing::vatNote(),
             'backup_days' => 30,
             'ai' => filled(config('sitesupply.ocr.claude.key')),
             'ai_gemini' => config('sitesupply.ocr.driver') === 'gemini' && filled(config('sitesupply.ocr.gemini.key')),

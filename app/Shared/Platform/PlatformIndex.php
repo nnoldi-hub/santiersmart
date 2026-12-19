@@ -132,6 +132,8 @@ class PlatformIndex extends Component
         $users = $count('users');
         $sites = $count('sites');
         $orders = $count('orders');
+        $activeSites = DB::table('sites')->whereNull('deleted_at')->where('status', \App\Modules\Sites\Enums\SiteStatus::Active->value)
+            ->selectRaw('tenant_id, COUNT(*) as n')->groupBy('tenant_id')->pluck('n', 'tenant_id');
         $lastLogin = DB::table('users')->selectRaw('tenant_id, MAX(last_login_at) as t')->groupBy('tenant_id')->pluck('t', 'tenant_id');
         $since = fn (string $table, int $days) => DB::table($table)->where('created_at', '>=', now()->subDays($days))
             ->selectRaw('tenant_id, COUNT(*) as n')->groupBy('tenant_id')->pluck('n', 'tenant_id');
@@ -150,6 +152,9 @@ class PlatformIndex extends Component
                 'tenant' => $t,
                 'users' => (int) ($users[$t->id] ?? 0),
                 'sites' => (int) ($sites[$t->id] ?? 0),
+                'active_sites' => (int) ($activeSites[$t->id] ?? 0),
+                'tier' => \App\Modules\Billing\Support\Billing::tierFor((int) ($activeSites[$t->id] ?? 0)),
+                'locked' => filled($t->setting('billing.launch_offer')),
                 'orders' => (int) ($orders[$t->id] ?? 0),
                 'last_login' => $lastLogin[$t->id] ?? null,
                 'billing' => \App\Modules\Billing\Support\Billing::status($t),

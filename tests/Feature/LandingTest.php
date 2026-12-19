@@ -91,4 +91,29 @@ class LandingTest extends TestCase
             }
         }
     }
+
+    public function test_price_grid_by_active_sites_appears_on_landing_and_terms(): void
+    {
+        config(['sitesupply.saas.signup' => true, 'sitesupply.saas.launch' => true, 'sitesupply.saas.trial_days' => 180,
+            'sitesupply.saas.launch_offer' => ['tiers' => '2:149,5:299,*:499', 'firms' => 20, 'months' => 12, 'annual_months' => 10, 'vat_note' => '+ TVA']]);
+
+        $this->get(route('landing'))->assertOk()
+            ->assertSee('După 6 luni: un preț pe firmă, după câte șantiere ai active')
+            ->assertSee('Până la 2 șantiere active')->assertSee('149 lei')->assertSee('sau 1.490 lei pe an')
+            ->assertSee('Peste 5 șantiere active')->assertSee('499 lei')
+            ->assertSee('Preț blocat')->assertSee('Primele 20 de firme înscrise păstrează după perioada gratuită prețul din grila de lansare')
+            ->assertSee('până la 5 șantiere active – 299 lei/lună');   // și în întrebări
+
+        $this->get(route('legal.terms'))->assertOk()
+            ->assertSee('Prețul după perioada gratuită')->assertSee('până la 2 șantiere active – 149 lei pe lună sau 1.490 lei pe an')
+            ->assertSee('peste 5 șantiere active – de la 499 lei pe lună');
+
+        $this->assertSame(149, \App\Modules\Billing\Support\Billing::tierFor(0)['monthly']);
+        $this->assertSame(299, \App\Modules\Billing\Support\Billing::tierFor(3)['monthly']);
+        $this->assertTrue(\App\Modules\Billing\Support\Billing::tierFor(12)['from']);
+
+        // fără plătitor de TVA, textul de lângă preț se schimbă
+        config(['sitesupply.saas.launch_offer.vat_note' => 'preț final, fără TVA']);
+        $this->get(route('landing'))->assertOk()->assertSee('preț final, fără TVA')->assertDontSee('+ TVA');
+    }
 }
