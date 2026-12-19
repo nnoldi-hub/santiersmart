@@ -41,6 +41,9 @@ class MarketingHostTest extends TestCase
 
         $this->get('https://santiersmart.ro/login')->assertStatus(301)->assertRedirect('https://firma.santiersmart.ro/login');
         $this->get('https://santiersmart.ro/comenzi/12?tab=linii')->assertStatus(301)->assertRedirect('https://firma.santiersmart.ro/comenzi/12?tab=linii');
+        // adresa veche a prezentării rămâne pe vitrină
+        $this->get('https://santiersmart.ro/prezentare')->assertStatus(301)->assertRedirect('https://santiersmart.ro/');
+        $this->get('https://santiersmart.ro/prezentare?utm_source=fb')->assertRedirect('https://santiersmart.ro/?utm_source=fb');
         $this->get('https://santiersmart.ro/adresa-care-nu-exista')->assertRedirect('https://firma.santiersmart.ro/adresa-care-nu-exista');
         // un formular trimis dintr-un tab vechi păstrează metoda
         $this->post('https://santiersmart.ro/livewire/update')->assertStatus(308)->assertRedirect('https://firma.santiersmart.ro/livewire/update');

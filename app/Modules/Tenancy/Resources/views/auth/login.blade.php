@@ -20,6 +20,6 @@
         </x-button>
     </form>
     @if (config('sitesupply.saas.signup'))
-        <p class="mt-6 text-center text-sm text-ink-muted">Firma ta nu are cont? <a href="{{ route('signup') }}" wire:navigate class="font-medium text-brand-700 hover:underline">Încearcă gratuit</a></p>
+        <p class="mt-6 text-center text-sm text-ink-muted">Firma ta nu are cont? <a href="{{ route('signup') }}" wire:navigate class="font-medium text-brand-700 hover:underline">Începe gratuit</a></p>
     @endif
 </div>

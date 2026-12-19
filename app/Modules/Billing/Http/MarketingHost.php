@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Vitrina pe domeniul principal (SITESUPPLY_MARKETING_HOST, ex. santiersmart.ro).
  *
- *  - „/”                         → pagina de prezentare
+ *  - „/”                         → pagina de prezentare (/prezentare → „/”)
  *  - /termeni, /confidentialitate → rămân aici
  *  - /inregistrare               → aplicația (APP_URL)
  *  - orice altă adresă           → SITESUPPLY_LEGACY_URL (instalarea mutată de pe domeniu), păstrând calea:
@@ -61,6 +61,12 @@ final class MarketingHost
         $path = trim($request->path(), '/');
         if ($path === '') {
             return response()->view('billing::landing', \App\Modules\Billing\Support\Landing::data());
+        }
+        // adresa veche a prezentării (de pe app.… sau trimisă cuiva) → rădăcina vitrinei
+        if ($path === 'prezentare') {
+            $query = $request->getQueryString();
+
+            return new RedirectResponse('https://'.$hosts[0].'/'.($query ? '?'.$query : ''), 301);
         }
         if (in_array($path, ['termeni', 'confidentialitate'], true)) {
             return $next($request);

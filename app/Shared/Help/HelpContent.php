@@ -66,7 +66,7 @@ final class HelpContent
                             'Înainte de finalul perioadei gratuite primești un email cu ce urmează; decizi atunci dacă rămâi.',
                             'Contul nu se blochează la finalul perioadei gratuite; datele rămân păstrate.',
                         ] : [
-                            'O firmă nouă se înscrie din pagina de prezentare („Încearcă gratuit”) și primește o perioadă de probă cu toate funcțiile.',
+                            'O firmă nouă se înscrie din pagina de prezentare („Începe gratuit”) și primește o perioadă de probă cu toate funcțiile.',
                             'În meniu, „Abonament” arată câte zile mai are proba; administratorul firmei cere abonamentul (plan, lunar / anual, date de facturare).',
                             'Plata se face pe factură, prin transfer bancar; după plată abonamentul se activează și nu se pierde nimic.',
                             'Dacă proba sau abonamentul expiră, se vede doar pagina „Abonament”; datele rămân păstrate.',

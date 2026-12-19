@@ -1,5 +1,5 @@
 <div>
-    <h1 class="text-xl font-semibold text-ink">Încearcă gratuit {{ $period }}</h1>
+    <h1 class="text-xl font-semibold text-ink">Începe gratuit {{ $period }}</h1>
     @if ($launch)
         <p class="mt-1 text-sm text-ink-muted">Program de lansare: toate funcțiile, fără card, fără factură, fără obligații. Datele rămân ale tale.</p>
     @else

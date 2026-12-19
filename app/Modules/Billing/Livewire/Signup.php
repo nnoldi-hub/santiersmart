@@ -18,7 +18,7 @@ use Livewire\Component;
 
 /** Înscrierea unei firme noi, cu probă gratuită (doar când SITESUPPLY_SIGNUP=true). */
 #[Layout('layouts.guest')]
-#[Title('Încearcă gratuit')]
+#[Title('Începe gratuit')]
 class Signup extends Component
 {
     public string $company = '';

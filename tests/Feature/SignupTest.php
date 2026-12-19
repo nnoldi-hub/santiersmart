@@ -129,7 +129,7 @@ class SignupTest extends TestCase
         $this->get(route('landing'))->assertOk()
             ->assertSee('Începe gratuit 6 luni')->assertSee('Gratuit 6 luni')->assertSee('nu emitem facturi')
             ->assertDontSee('Prețuri simple')->assertDontSee('/ lună');
-        $this->get(route('signup'))->assertOk()->assertSee('Încearcă gratuit 6 luni')->assertSee('Program de lansare');
+        $this->get(route('signup'))->assertOk()->assertSee('Începe gratuit 6 luni')->assertSee('Program de lansare');
 
         $user = $this->signup();
         $tenant = Tenant::query()->findOrFail($user->tenant_id);
