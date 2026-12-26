@@ -68,7 +68,7 @@ final class MarketingHost
 
             return new RedirectResponse('https://'.$hosts[0].'/'.($query ? '?'.$query : ''), 301);
         }
-        if (in_array($path, ['termeni', 'confidentialitate'], true)) {
+        if (in_array($path, ['termeni', 'confidentialitate', 'robots.txt', 'sitemap.xml'], true)) {
             return $next($request);
         }
 

@@ -114,4 +114,38 @@ class MarketingHostTest extends TestCase
             ->assertJsonPath('short_name', 'Șantier Smart')
             ->assertJsonPath('start_url', '/dashboard?source=pwa');
     }
+
+    public function test_search_engines_index_the_showcase_but_not_the_app(): void
+    {
+        $this->product();
+
+        $this->get('https://santiersmart.ro/robots.txt')->assertOk()
+            ->assertSee('Allow: /')->assertSee('Sitemap: https://santiersmart.ro/sitemap.xml');
+        $this->get('https://app.santiersmart.ro/robots.txt')->assertOk()->assertSee('Disallow: /');
+
+        $this->get('https://santiersmart.ro/sitemap.xml')->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+            ->assertSee('<loc>https://santiersmart.ro/</loc>', false)
+            ->assertSee('<loc>https://santiersmart.ro/termeni</loc>', false);
+        $this->get('https://app.santiersmart.ro/sitemap.xml')->assertNotFound();
+
+        $this->get('https://santiersmart.ro/')->assertOk()
+            ->assertSee('<link rel="canonical" href="https://santiersmart.ro/">', false)
+            ->assertSee('og:title', false)
+            ->assertSee('"@type":"SoftwareApplication"', false)
+            ->assertDontSee('noindex', false);
+        $this->get('https://santiersmart.ro/termeni')->assertOk()
+            ->assertSee('<link rel="canonical" href="https://santiersmart.ro/termeni">', false);
+
+        // login-ul și restul aplicației nu apar în căutări
+        $this->get('https://app.santiersmart.ro/login')->assertOk()->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
+
+    public function test_install_without_showcase_blocks_search_engines(): void
+    {
+        config(['sitesupply.saas.signup' => false]);
+
+        $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /');
+        $this->get('/sitemap.xml')->assertNotFound();
+    }
 }

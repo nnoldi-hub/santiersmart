@@ -46,6 +46,8 @@ return [
         'legacy_url' => env('SITESUPPLY_LEGACY_URL'),
         // Unde sunt găzduite datele (apare pe prezentare doar dacă e completat; scrie doar ce ai verificat)
         'hosting_note' => env('SITESUPPLY_HOSTING_NOTE'),
+        // Google Search Console, metoda „etichetă HTML” (codul din content="…"); cu verificarea prin DNS nu e nevoie
+        'google_verification' => env('SITESUPPLY_GOOGLE_VERIFICATION'),
         // Cine furnizează serviciul (apare în Termeni și Confidențialitate): nume persoană sau firmă + date de identificare
         'operator' => env('SITESUPPLY_OPERATOR'),
         'operator_details' => env('SITESUPPLY_OPERATOR_DETAILS'),

@@ -15,6 +15,8 @@
     $loginUrl = $app.route('login', absolute: false);
     $demoMail = $contact ? 'mailto:'.$contact.'?subject='.rawurlencode('Demo '.config('app.name').' – 15 minute').'&body='.rawurlencode("Bună ziua,\n\nAș vrea o prezentare de 15 minute.\nFirma:\nTelefon:\nCând v-ar conveni:\n") : null;
     $hero = Landing::shot('hero');
+    $canonical = (\App\Modules\Billing\Http\MarketingHost::url() ?? rtrim((string) config('app.url'), '/').route('landing', absolute: false)).(\App\Modules\Billing\Http\MarketingHost::url() ? '/' : '');
+    $metaDescription = 'Necesar, comenzi la furnizori, întârzieri și recepții din poza avizului, pe fiecare șantier. Furnizorii nu au nevoie de cont. Pentru firme de construcții din România.';
     $check = '<svg class="mt-0.5 size-5 shrink-0 text-[#16a34a]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>';
 @endphp
 <!DOCTYPE html>
@@ -23,7 +25,30 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name') }} – aprovizionarea și controlul materialelor pentru firme de construcții</title>
-    <meta name="description" content="Necesar, comenzi la furnizori, întârzieri și recepții din poza avizului, pe fiecare șantier. Furnizorii nu au nevoie de cont. Pentru firme de construcții din România.">
+    <meta name="description" content="{{ $metaDescription }}">
+    <link rel="canonical" href="{{ $canonical }}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ro_RO">
+    <meta property="og:site_name" content="{{ config('app.name') }}">
+    <meta property="og:title" content="{{ config('app.name') }} – știi oricând ce s-a comandat, ce a venit și ce lipsește pe fiecare șantier">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:url" content="{{ $canonical }}">
+    <meta property="og:image" content="{{ $app }}/icons/icon-512.png">
+    <meta name="twitter:card" content="summary">
+    @if ($gsc = trim((string) config('sitesupply.saas.google_verification')))
+        <meta name="google-site-verification" content="{{ $gsc }}">
+    @endif
+    <script type="application/ld+json">{!! json_encode(array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'SoftwareApplication',
+        'name' => config('app.name'),
+        'applicationCategory' => 'BusinessApplication',
+        'operatingSystem' => 'Web, Android, iOS',
+        'inLanguage' => 'ro',
+        'url' => $canonical,
+        'description' => $metaDescription,
+        'offers' => $launch ? ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'RON', 'description' => 'Gratuit '.$period.', fără card'] : null,
+    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
     @vite(['resources/css/app.css'])
     <style>

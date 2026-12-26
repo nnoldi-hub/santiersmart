@@ -27,6 +27,29 @@ Route::get('/ui', function () {
 // Ajutor: ghiduri pas cu pas
 Route::view('/ajutor', 'help')->middleware('auth')->name('help');
 
+// robots.txt: vitrina se indexează (cu harta site-ului), aplicația și instalările firmelor nu
+Route::get('/robots.txt', function (\Illuminate\Http\Request $request) {
+    $body = \App\Modules\Billing\Http\MarketingHost::isMarketing($request)
+        ? "User-agent: *\nAllow: /\n\nSitemap: ".\App\Modules\Billing\Http\MarketingHost::url()."/sitemap.xml\n"
+        : "User-agent: *\nDisallow: /\n";
+
+    return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('robots');
+
+// Harta site-ului pentru Google: doar pe vitrină
+Route::get('/sitemap.xml', function (\Illuminate\Http\Request $request) {
+    abort_unless(\App\Modules\Billing\Http\MarketingHost::isMarketing($request), 404);
+    $home = \App\Modules\Billing\Http\MarketingHost::url();
+    $legal = \Illuminate\Support\Carbon::createFromFormat('d.m.Y', \App\Modules\Billing\Support\Legal::UPDATED)->toDateString();
+    $pages = [[$home.'/', now()->toDateString(), 'weekly', '1.0'], [$home.'/termeni', $legal, 'yearly', '0.3'], [$home.'/confidentialitate', $legal, 'yearly', '0.3']];
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+    foreach ($pages as [$loc, $mod, $freq, $prio]) {
+        $xml .= "  <url><loc>{$loc}</loc><lastmod>{$mod}</lastmod><changefreq>{$freq}</changefreq><priority>{$prio}</priority></url>\n";
+    }
+
+    return response($xml.'</urlset>'."\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('sitemap');
+
 // Manifestul aplicației de pe telefon, cu numele din APP_NAME (public/manifest.webmanifest rămâne pentru instalările vechi)
 Route::get('/aplicatie.webmanifest', function () {
     $name = (string) config('app.name', 'SiteSupply');

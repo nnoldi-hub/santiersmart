@@ -1,6 +1,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+{{-- aplicația nu apare în căutări; doar vitrina (prezentarea și paginile legale) se indexează --}}
+<meta name="robots" content="noindex, nofollow">
 
 <title>{{ isset($title) && $title ? $title.' · ' : '' }}{{ config('app.name', 'SiteSupply') }}</title>
 
