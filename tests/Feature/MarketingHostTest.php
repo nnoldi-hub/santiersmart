@@ -133,6 +133,7 @@ class MarketingHostTest extends TestCase
             ->assertSee('<link rel="canonical" href="https://santiersmart.ro/">', false)
             ->assertSee('og:title', false)
             ->assertSee('"@type":"SoftwareApplication"', false)
+            ->assertSee('"@type":"WebSite"', false)
             ->assertDontSee('noindex', false);
         $this->get('https://santiersmart.ro/termeni')->assertOk()
             ->assertSee('<link rel="canonical" href="https://santiersmart.ro/termeni">', false);
@@ -147,5 +148,17 @@ class MarketingHostTest extends TestCase
 
         $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /');
         $this->get('/sitemap.xml')->assertNotFound();
+    }
+
+    public function test_brand_name_and_aliases_reach_title_description_and_structured_data(): void
+    {
+        $this->product();
+        config(['app.name' => 'SantierSmart', 'sitesupply.saas.brand_aliases' => 'Șantier Smart, Santier Smart', 'sitesupply.saas.trial_days' => 180]);
+
+        $this->get('https://santiersmart.ro/')->assertOk()
+            ->assertSee('<title>SantierSmart – aprovizionare și materiale pentru șantiere</title>', false)
+            ->assertSee('SantierSmart: program de aprovizionare pentru firme de construcții')
+            ->assertSee('"alternateName":["Șantier Smart","Santier Smart"]', false)
+            ->assertSee('"name":"SantierSmart"', false);
     }
 }

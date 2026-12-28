@@ -48,6 +48,8 @@ return [
         'hosting_note' => env('SITESUPPLY_HOSTING_NOTE'),
         // Google Search Console, metoda „etichetă HTML” (codul din content="…"); cu verificarea prin DNS nu e nevoie
         'google_verification' => env('SITESUPPLY_GOOGLE_VERIFICATION'),
+        // Alte forme ale numelui, pentru Google (date structurate), ex. "Șantier Smart, Santier Smart"
+        'brand_aliases' => env('SITESUPPLY_BRAND_ALIASES'),
         // Cine furnizează serviciul (apare în Termeni și Confidențialitate): nume persoană sau firmă + date de identificare
         'operator' => env('SITESUPPLY_OPERATOR'),
         'operator_details' => env('SITESUPPLY_OPERATOR_DETAILS'),
