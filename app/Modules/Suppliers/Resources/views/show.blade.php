@@ -5,7 +5,16 @@
         <div class="mt-1 flex flex-wrap items-center gap-2">
             <h1 class="text-xl font-semibold tracking-tight sm:text-2xl">{{ $supplier->name }}</h1>
             @unless ($supplier->is_active)<x-status-badge color="gray">Inactiv</x-status-badge>@endunless
+            @if ($supplier->setting('test'))<x-status-badge color="brand">TEST</x-status-badge>@endif
         </div>
+        @if ($supplier->setting('test'))
+            <div class="mt-3 flex flex-col gap-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-ink">Furnizor creat la pornire, cu emailul tău, ca să vezi ce primește un furnizor. Comenzile lui nu au prețuri, deci nu intră în costuri, dar apar în scorul șantierului până le ștergi.</p>
+                @can('manage-suppliers')
+                    <x-button variant="secondary" wire:click="deleteTestData" wire:confirm="Ștergi furnizorul de test și comenzile lui de test? Comenzile cu recepții sau facturi rămân." class="shrink-0">Șterge datele de test</x-button>
+                @endcan
+            </div>
+        @endif
         @if ($anafWarning = \App\Shared\Anaf\SupplierStatus::warning($supplier))
             <p @class(['mt-2 rounded-lg border px-3 py-2 text-sm', 'border-red-200 bg-red-50 text-red-800' => $anafWarning['level'] === 'red', 'border-amber-200 bg-amber-50 text-amber-900' => $anafWarning['level'] !== 'red'])>⚠ {{ $anafWarning['text'] }}</p>
         @endif

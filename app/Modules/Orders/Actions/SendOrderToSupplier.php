@@ -25,7 +25,11 @@ class SendOrderToSupplier
         $tenant = Tenant::find($order->tenant_id);
         $needed = $order->lines->pluck('needed_by')->filter()->min();
 
-        return "Bună ziua,\n\n"
+        $test = $order->supplier?->setting('test')
+            ? "Aceasta este o comandă de test.\nRăspunde la acest email (de exemplu: „Confirmăm livrarea joi la ora 10”) sau completează fișa Excel atașată și trimite-o înapoi, ca să vezi cum se actualizează singură comanda în ".config('app.name').".\n\n"
+            : '';
+
+        return $test."Bună ziua,\n\n"
             ."Vă transmitem atașat comanda {$order->number} pentru șantierul {$order->site?->name}"
             .($order->site?->address ? " ({$order->site->address})" : '').".\n"
             .($needed ? 'Materialele sunt necesare până la '.$needed->format('d.m.Y').".\n" : '')

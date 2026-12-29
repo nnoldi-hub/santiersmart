@@ -9,7 +9,7 @@
                 <x-status-badge :color="$order->status->color()" dot>{{ $order->status->label() }}</x-status-badge>
             </div>
             <p class="mt-1 text-sm text-ink-muted">
-                {{ $order->supplier?->name }} · {{ Format::date($order->order_date) }}
+                {{ $order->supplier?->name }}@if ($order->supplier?->setting('test')) <x-status-badge color="brand">TEST</x-status-badge>@endif · {{ Format::date($order->order_date) }}
                 @if ($order->supplier_reference) · Ref. {{ $order->supplier_reference }} @endif
                 @if ($order->creator) · creată de {{ $order->creator->name }} @endif
             </p>

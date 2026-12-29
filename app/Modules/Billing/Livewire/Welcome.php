@@ -2,6 +2,7 @@
 
 namespace App\Modules\Billing\Livewire;
 
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Sites\Enums\SiteStatus;
 use App\Modules\Sites\Models\Site;
 use App\Modules\Suppliers\Models\Supplier;
@@ -65,10 +66,28 @@ class Welcome extends Component
             ?? Supplier::create([
                 'name' => 'Furnizor de test (tu)',
                 'email' => $email,
-                'notes' => 'Creat la pornire: comenzile trimise aici ajung la tine, ca să vezi ce primește un furnizor. Îl poți șterge oricând.',
+                'notes' => 'Creat la pornire: comenzile trimise aici ajung la tine, ca să vezi ce primește un furnizor. Îl poți șterge oricând, cu tot cu comenzile de test.',
+                'settings' => ['test' => true],
             ]);
 
-        $this->redirect(route('orders.create', ['site' => $this->siteId, 'supplier' => $supplier->id]));
+        // 2 materiale uzuale deja puse în comandă (fără preț: nu intră în costuri); din catalogul de bază, dacă există
+        $products = collect([
+            Product::query()->where('name', 'like', 'Ciment%')->orderBy('id')->first(),
+            Product::query()->where('name', 'like', 'Oțel%12%')->orderBy('id')->first() ?? Product::query()->where('name', 'like', 'Oțel%')->orderBy('id')->first(),
+        ])->filter();
+        if ($products->count() < 2) {
+            $products = $products->merge(Product::query()->whereNotIn('id', $products->pluck('id'))->orderBy('id')->limit(2 - $products->count())->get());
+        }
+        session()->put('order_test_prefill', [
+            'site_id' => $this->siteId,
+            'lines' => $products->map(fn (Product $p) => [
+                'product_id' => $p->id,
+                'unit' => $p->unit->value,
+                'quantity' => match ($p->unit->value) { 'kg' => 1000, 'sac' => 50, default => 10 },
+            ])->values()->all(),
+        ]);
+
+        $this->redirect(route('orders.create', ['site' => $this->siteId, 'supplier' => $supplier->id, 'test' => 1]));
     }
 
     public function skip(): void

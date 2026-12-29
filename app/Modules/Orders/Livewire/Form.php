@@ -113,6 +113,19 @@ class Form extends Component
                     ];
                 }
                 $this->fromRequirements = true;
+            } elseif (request()->boolean('test') && ($test = session()->pull('order_test_prefill')) && ! empty($test['lines'])) {
+                // comanda de test de la „Bun venit”: 2 materiale uzuale, gata de trimis
+                foreach ($test['lines'] as $line) {
+                    $this->lines[] = [
+                        'id' => null,
+                        'product_id' => (string) $line['product_id'],
+                        'quantity' => (string) $line['quantity'],
+                        'unit' => $line['unit'],
+                        'unit_price' => '',
+                        'needed_by' => '',
+                        'notes' => '',
+                    ];
+                }
             } else {
                 $this->addLine();
             }

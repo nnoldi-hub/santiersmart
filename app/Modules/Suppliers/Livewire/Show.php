@@ -118,6 +118,36 @@ class Show extends Component
         $this->form = ['product_id' => '', 'supplier_code' => '', 'ean' => '', 'supplier_name' => '', 'supplier_unit' => '', 'conversion_factor' => '1', 'last_price' => ''];
     }
 
+    /** Șterge furnizorul de test (de la „Bun venit”) și comenzile lui fără recepții sau facturi. */
+    public function deleteTestData(): void
+    {
+        $this->authorize('manage-suppliers');
+        $supplier = Supplier::findOrFail($this->supplierId);
+        abort_unless($supplier->setting('test'), 403);
+
+        $kept = 0;
+        foreach (\App\Modules\Orders\Models\Order::query()->where('supplier_id', $supplier->id)->with('lines')->get() as $order) {
+            $used = $order->lines->contains(fn ($line) => $line->deliveryLines()->exists())
+                || \Illuminate\Support\Facades\DB::table('invoices')->where('order_id', $order->id)->exists();
+            if ($used) {
+                $kept++;
+
+                continue;
+            }
+            $order->lines()->delete();
+            $order->delete();
+        }
+
+        if ($kept === 0) {
+            $supplier->delete();
+            session()->flash('success', 'Datele de test au fost șterse.');
+            $this->redirect(route('suppliers.index'), navigate: true);
+
+            return;
+        }
+        session()->flash('success', 'Comenzile de test fără recepții au fost șterse. '.$kept.' cu recepții sau facturi au rămas.');
+    }
+
     public function render()
     {
         $supplier = Supplier::findOrFail($this->supplierId);

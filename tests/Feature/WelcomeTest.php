@@ -8,12 +8,14 @@ use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Tenancy\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Tests\Concerns\CreatesSupplyData;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\TestCase;
 
 /** v1.20: primul ecran după înscriere – șantierul și o comandă de test, nu un panou gol. */
 class WelcomeTest extends TestCase
 {
+    use CreatesSupplyData;
     use InteractsWithTenants;
     use RefreshDatabase;
 
@@ -38,7 +40,8 @@ class WelcomeTest extends TestCase
         $component->call('testOrder');
         $supplier = Supplier::query()->sole();
         $this->assertSame('patron@firma.test', $supplier->email);
-        $component->assertRedirect(route('orders.create', ['site' => $site->id, 'supplier' => $supplier->id]));
+        $this->assertTrue((bool) $supplier->setting('test'));
+        $component->assertRedirect(route('orders.create', ['site' => $site->id, 'supplier' => $supplier->id, 'test' => 1]));
 
         // a doua oară nu se dublează furnizorul de test
         Livewire::test(Welcome::class)->assertSet('step', 2)->call('testOrder');
@@ -67,5 +70,37 @@ class WelcomeTest extends TestCase
             ->assertSee('x-bind:type="show ? \'text\' : \'password\'"', false)
             ->assertSee('Program de lansare (primele 20 de firme): 6 luni gratuit, preț blocat 12 luni după')
             ->assertSee('Mai sunt 20 de locuri');
+    }
+
+    public function test_test_order_comes_prefilled_explains_the_reply_and_can_be_deleted(): void
+    {
+        $admin = $this->createTenantUser(Role::Admin);
+        $this->actingAsTenantUser($admin);
+        \App\Modules\Catalog\Support\StarterCatalog::install();
+
+        Livewire::test(Welcome::class)->set('siteName', 'Casă Corbeanca')->call('createSite')->call('testOrder');
+        $site = Site::query()->sole();
+        $supplier = Supplier::query()->sole();
+
+        // comanda se deschide cu ciment și oțel, fără prețuri
+        $form = Livewire::withQueryParams(['site' => $site->id, 'supplier' => $supplier->id, 'test' => 1])
+            ->test(\App\Modules\Orders\Livewire\Form::class);
+        $lines = $form->get('lines');
+        $this->assertCount(2, $lines);
+        $names = \App\Modules\Catalog\Models\Product::query()->whereIn('id', array_column($lines, 'product_id'))->pluck('name')->implode(' | ');
+        $this->assertStringContainsString('Ciment', $names);
+        $this->assertStringContainsString('Oțel', $names);
+        $this->assertSame('', $lines[0]['unit_price']);
+
+        // emailul explică cum se testează răspunsul
+        $order = $this->makeOrder($site, $supplier, [[$this->makeProduct('T1', 'Ciment test', 'sac'), 50, null]], $admin, send: false);
+        $message = app(\App\Modules\Orders\Actions\SendOrderToSupplier::class)->defaultMessage($order, $admin);
+        $this->assertStringStartsWith('Aceasta este o comandă de test.', $message);
+
+        // pagina furnizorului: eticheta TEST și ștergerea datelor de test
+        $this->get(route('suppliers.show', $supplier->id))->assertOk()->assertSee('TEST')->assertSee('Șterge datele de test');
+        Livewire::test(\App\Modules\Suppliers\Livewire\Show::class, ['supplier' => $supplier->id])->call('deleteTestData');
+        $this->assertSame(0, \App\Modules\Orders\Models\Order::query()->count());
+        $this->assertSame(0, Supplier::query()->count());
     }
 }
