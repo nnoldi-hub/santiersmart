@@ -39,3 +39,5 @@ foreach (['/register', '/signup'] as $alias) {
 Route::middleware('guest')->get('/inregistrare', Livewire\Signup::class)->name('signup');
 
 Route::middleware('auth')->get('/abonament', Livewire\Subscription::class)->name('subscription.index');
+// primul ecran după înscriere: șantierul și prima comandă (de test)
+Route::middleware(['auth', 'can:manage-sites'])->get('/bun-venit', Livewire\Welcome::class)->name('welcome');

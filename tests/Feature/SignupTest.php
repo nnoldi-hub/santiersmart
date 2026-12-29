@@ -33,7 +33,7 @@ class SignupTest extends TestCase
             ->set('password', 'parola1234')->set('terms', true)
             ->call('register')
             ->assertHasNoErrors()
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('welcome'));
 
         return User::query()->withoutGlobalScopes()->where('email', 'ana@constructii.test')->sole();
     }

@@ -10,6 +10,7 @@ class BillingServiceProvider extends ModuleServiceProvider
 {
     protected array $livewire = [
         'billing.signup' => \App\Modules\Billing\Livewire\Signup::class,
+        'billing.welcome' => \App\Modules\Billing\Livewire\Welcome::class,
         'billing.subscription' => \App\Modules\Billing\Livewire\Subscription::class,
     ];
 

@@ -28,9 +28,9 @@ final class AnafLookup
         RateLimiter::hit($key, 3600);
 
         try {
-            $company = app(AnafClient::class)->lookup((string) $cui);
+            $company = app(AnafClient::class)->lookup((string) $cui, (int) config('sitesupply.anaf.interactive_timeout', 4));
         } catch (AnafUnavailable) {
-            $component->addError($field, 'ANAF nu răspunde acum. Completează datele manual sau încearcă peste câteva minute.');
+            $component->addError($field, 'ANAF răspunde greu acum. Scrie direct datele în câmpurile de mai jos.');
 
             return null;
         }

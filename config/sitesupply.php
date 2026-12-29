@@ -95,6 +95,8 @@ return [
         'enabled' => (bool) env('SITESUPPLY_ANAF', true),
         'url' => env('SITESUPPLY_ANAF_URL', 'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva'),
         'timeout' => (int) env('SITESUPPLY_ANAF_TIMEOUT', 12),
+        // în formulare (înscriere, setări, furnizor) omul așteaptă pe ecran: renunțăm repede și îl lăsăm să scrie singur
+        'interactive_timeout' => (int) env('SITESUPPLY_ANAF_INTERACTIVE_TIMEOUT', 4),
     ],
 
     'ocr' => [

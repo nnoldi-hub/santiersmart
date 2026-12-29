@@ -138,11 +138,14 @@ class Signup extends Component
         session()->flash('success', Billing::launch()
             ? 'Bine ai venit! Folosești gratuit toate funcțiile până pe '.$tenant->trial_ends_at->format('d.m.Y').'. Începe cu un șantier și furnizorii tăi.'
             : 'Bine ai venit! Ai '.Billing::periodLabel($days).' de probă gratuită. Începe cu un șantier și furnizorii tăi.');
-        $this->redirect(route('dashboard'));
+        // primul ecran: un șantier și o comandă de test, nu un panou gol
+        $this->redirect(route('welcome'));
     }
 
     public function render()
     {
-        return view('billing::signup', ['period' => Billing::periodLabel(), 'launch' => Billing::launch(), 'starterCount' => \App\Modules\Catalog\Support\StarterCatalog::count()]);
+        return view('billing::signup', ['period' => Billing::periodLabel(), 'launch' => Billing::launch(), 'starterCount' => \App\Modules\Catalog\Support\StarterCatalog::count(),
+            'offer' => Billing::launchOffer(), 'remaining' => Billing::launchOfferRemaining(),
+            'firms' => (int) config('sitesupply.saas.launch_offer.firms'), 'lockMonths' => max(1, (int) config('sitesupply.saas.launch_offer.months', 12))]);
     }
 }

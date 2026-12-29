@@ -33,14 +33,14 @@ class AnafClient
      *
      * @throws AnafUnavailable când serviciul nu răspunde
      */
-    public function lookup(string $cui): ?array
+    public function lookup(string $cui, ?int $timeout = null): ?array
     {
         $cui = self::normalizeCui($cui);
         if ($cui === null) {
             return null;
         }
 
-        return Cache::remember('anaf:'.$cui.':'.today()->toDateString(), 86400, fn () => $this->lookupMany([$cui])[$cui] ?? null)
+        return Cache::remember('anaf:'.$cui.':'.today()->toDateString(), 86400, fn () => $this->lookupMany([$cui], $timeout)[$cui] ?? null)
             ?: null;
     }
 
@@ -50,7 +50,7 @@ class AnafClient
      *
      * @throws AnafUnavailable
      */
-    public function lookupMany(array $cuis): array
+    public function lookupMany(array $cuis, ?int $timeout = null): array
     {
         $cuis = array_values(array_unique(array_filter(array_map(self::normalizeCui(...), $cuis))));
         $result = [];
@@ -58,7 +58,7 @@ class AnafClient
         foreach (array_chunk($cuis, 100) as $chunk) {
             $this->throttle();
             try {
-                $response = Http::timeout((int) config('sitesupply.anaf.timeout', 12))->acceptJson()->asJson()
+                $response = Http::timeout($timeout ?? (int) config('sitesupply.anaf.timeout', 12))->acceptJson()->asJson()
                     ->post(config('sitesupply.anaf.url'), array_map(fn ($c) => ['cui' => (int) $c, 'data' => today()->toDateString()], $chunk));
             } catch (\Throwable $e) {
                 throw new AnafUnavailable('ANAF nu răspunde acum: '.$e->getMessage(), 0, $e);
