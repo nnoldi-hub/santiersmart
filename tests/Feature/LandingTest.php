@@ -137,6 +137,8 @@ class LandingTest extends TestCase
             ->assertSee('Poza rămâne în telefon și pleacă singură când revine rețeaua')
             ->assertSee('Șeful meu de șantier nu se descurcă cu aplicațiile')
             ->assertSee('149–299 lei pe lună pentru toată firma')
+            ->assertSee('începe de la 149 lei pe lună (până la 2 șantiere active)')   // varianta pentru sume mici
+            ->assertSee('Primele 6 luni sunt gratuite')
             ->assertDontSee('completat de mână');            // fără AI, nu promitem citirea scrisului de mână
 
         config(['sitesupply.ocr' => ['driver' => 'claude', 'claude' => ['key' => 'cheie-test']]]);

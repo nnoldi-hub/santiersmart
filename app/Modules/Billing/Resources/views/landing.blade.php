@@ -398,7 +398,10 @@
                     </dl>
                     <p class="mt-6 text-xs leading-relaxed text-[#8f9ba5]">Estimare, nu promisiune. Rezultatul real depinde de cum lucrează firma. În aplicație vezi efectiv întârzierile, lipsurile de la recepție și diferențele de pe facturi.</p>
                     @if ($priceRange->isNotEmpty())
-                        <p class="mt-4 text-sm text-[#c3ccd3]">Abonamentul după perioada gratuită: {{ $priceRange->count() > 1 ? number_format($priceRange->min(), 0, ',', '.').'–'.number_format($priceRange->max(), 0, ',', '.') : number_format($priceRange->first(), 0, ',', '.') }} lei pe lună pentru toată firma, adică <span id="r-share" class="font-semibold text-white"></span> din ce poți recupera.</p>
+                        @php $firstTier = collect($tiers)->first(); @endphp
+                        {{-- abonamentul se compară cu suma recuperată doar când o acoperă ușor (sub jumătate); altfel vorbim despre perioada gratuită --}}
+                        <p id="r-anchor-ok" class="mt-4 text-sm text-[#c3ccd3]">Abonamentul după perioada gratuită: {{ $priceRange->count() > 1 ? number_format($priceRange->min(), 0, ',', '.').'–'.number_format($priceRange->max(), 0, ',', '.') : number_format($priceRange->first(), 0, ',', '.') }} lei pe lună pentru toată firma. Prima treaptă înseamnă <span id="r-share" class="font-semibold text-white"></span> din ce poți recupera.</p>
+                        <p id="r-anchor-low" class="mt-4 hidden text-sm text-[#c3ccd3]">Abonamentul după perioada gratuită începe de la {{ number_format($priceRange->min(), 0, ',', '.') }} lei pe lună ({{ $firstTier['label'] }}).@if ($launch) Primele {{ $period }} sunt gratuite, suficient ca să vezi cât recuperezi pe datele tale reale înainte să plătești ceva.@endif</p>
                     @endif
                     <a href="{{ $signupUrl }}" class="mt-6 block rounded-md bg-[#ea580c] px-6 py-3 text-center font-semibold text-white hover:bg-[#c2410c]"><span id="r-cta">Verifică pe datele tale</span>, gratuit {{ $period }}</a>
                 </div>
@@ -601,11 +604,16 @@
             const total = timeValue + lossValue;
             document.getElementById('r-total').textContent = lei(total);
             // butonul arată suma calculată; procentul compară abonamentul (cea mai mare treaptă fixă) cu ce se recuperează
-            document.getElementById('r-cta').textContent = total >= 1000 ? 'Oprește pierderile de ' + lei(total) + ' pe an' : 'Verifică pe datele tale';
+            // sub 2.500 lei/an nu „oprim pierderi”: invităm la test pe un șantier real
+            document.getElementById('r-cta').textContent = total >= 2500 ? 'Oprește pierderile de ' + lei(total) + ' pe an' : @json($launch ? 'Testează pe un șantier real' : 'Verifică pe datele tale');
             const share = document.getElementById('r-share');
             if (share) {
-                const yearly = {{ (int) ($priceRange->max() ?? 0) }} * 12;
-                share.textContent = total > 0 ? (yearly / total * 100 < 1 ? 'sub 1%' : new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 }).format(yearly / total * 100) + '%') : '–';
+                // prima treaptă din grilă (firma mică), pe an
+                const yearly = {{ (int) ($priceRange->min() ?? 0) }} * 12;
+                const pct = total > 0 ? yearly / total * 100 : Infinity;
+                document.getElementById('r-anchor-ok').classList.toggle('hidden', pct > 50);
+                document.getElementById('r-anchor-low').classList.toggle('hidden', pct <= 50);
+                share.textContent = pct < 1 ? 'sub 1%' : new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 }).format(pct) + '%';
             }
         }
         calc();
