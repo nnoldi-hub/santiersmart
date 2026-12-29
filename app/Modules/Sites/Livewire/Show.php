@@ -264,6 +264,18 @@ class Show extends Component
         $this->redirect(route('orders.create', ['site' => $site->id, 'din_necesar' => 1]), navigate: true);
     }
 
+    /** „Ai date de test pe acest șantier · Șterge-le” (comanda de test de la „Bun venit”). */
+    public function deleteTestData(\App\Modules\Suppliers\Actions\DeleteTestData $action): void
+    {
+        $this->authorize('manage-suppliers');
+        $messages = [];
+        foreach (\App\Modules\Suppliers\Actions\DeleteTestData::suppliersFor($this->siteId) as $supplier) {
+            $messages[] = \App\Modules\Suppliers\Actions\DeleteTestData::message($action->handle($supplier));
+        }
+        session()->flash('success', $messages ? implode(' ', array_unique($messages)) : 'Nu mai sunt date de test.');
+        $this->redirect(route('sites.show', $this->siteId), navigate: true);
+    }
+
     public function render()
     {
         $summary = app(SiteMaterialSummary::class);
@@ -296,6 +308,7 @@ class Show extends Component
             'deliveries' => $deliveries,
             'totals' => $totals,
             'health' => \App\Modules\Sites\Support\SiteHealth::for($site),
+            'hasTestData' => \App\Modules\Suppliers\Actions\DeleteTestData::suppliersFor($site->id)->isNotEmpty(),
             'stats' => [
                 'open_orders' => Order::query()->where('site_id', $site->id)->whereIn('status', OrderStatus::open())->count(),
             ],

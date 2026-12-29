@@ -26,6 +26,13 @@
                         </div>
                     </span>
                 @endif
+                @if ($hasTestData)
+                    @can('manage-suppliers')
+                        <span class="text-sm text-ink-muted">Ai date de test pe acest șantier ·
+                            <button type="button" wire:click="deleteTestData" wire:confirm="Ștergi comenzile de test și furnizorul de test? Comenzile cu recepții sau facturi rămân." class="font-medium text-brand-700 hover:underline">Șterge-le</button>
+                        </span>
+                    @endcan
+                @endif
             </div>
             <p class="mt-1 text-sm text-ink-muted">
                 {{ collect([$site->client, collect([$site->address, $site->city])->filter()->implode(', '), $site->manager ? 'Responsabil: '.$site->manager->name : null, $site->procurers->isNotEmpty() ? 'Aprovizionare: '.$site->procurers->pluck('name')->implode(', ') : null])->filter()->implode(' · ') }}

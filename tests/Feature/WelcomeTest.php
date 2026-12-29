@@ -103,4 +103,29 @@ class WelcomeTest extends TestCase
         $this->assertSame(0, \App\Modules\Orders\Models\Order::query()->count());
         $this->assertSame(0, Supplier::query()->count());
     }
+
+    public function test_site_page_offers_cleanup_and_orders_with_receptions_keep_their_supplier(): void
+    {
+        $admin = $this->createTenantUser(Role::Admin);
+        $this->actingAsTenantUser($admin);
+
+        Livewire::test(Welcome::class)->set('siteName', 'Bloc Test')->call('createSite')->call('testOrder');
+        $site = Site::query()->sole();
+        $supplier = Supplier::query()->sole();
+        $product = $this->makeProduct('T1', 'Ciment test', 'sac');
+        $plain = $this->makeOrder($site, $supplier, [[$product, 50]], $admin, send: false);
+        $received = $this->makeOrder($site, $supplier, [[$product, 10]], $admin);
+        app(\App\Modules\Deliveries\Actions\RecordDelivery::class)->handle(
+            ['site_id' => $site->id, 'supplier_id' => $supplier->id, 'number' => 'AV-T', 'delivery_date' => today()->toDateString()],
+            [$received->lines[0]->id => 10], $admin);
+
+        $this->get(route('sites.show', $site->id))->assertOk()->assertSee('Ai date de test pe acest șantier')->assertSee('Șterge-le');
+
+        Livewire::test(\App\Modules\Sites\Livewire\Show::class, ['site' => $site->id])->call('deleteTestData');
+
+        // comanda fără recepție a dispărut; cea cu recepție rămâne, cu furnizorul ei (deci nu e „orfană”)
+        $this->assertNull(\App\Modules\Orders\Models\Order::query()->find($plain->id));
+        $this->assertNotNull(\App\Modules\Orders\Models\Order::query()->find($received->id)?->supplier);
+        $this->assertTrue((bool) Supplier::query()->sole()->setting('test'));
+    }
 }
