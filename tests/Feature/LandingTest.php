@@ -131,7 +131,7 @@ class LandingTest extends TestCase
             ->assertSee('preț blocat 12 luni pentru primele 20 de firme')
             ->assertSee('Mai sunt 18 locuri')
             ->assertSee('Îți configurăm noi primul șantier')
-            ->assertSee('Configurare primul șantier', false)
+            ->assertSee('subject='.rawurlencode('Configurare primul șantier'), false)   // în link, subiectul e codat
             ->assertSee('comenzi dublate sau diferențe pe factură')
             ->assertSee('vezi doar unde arde')
             ->assertSee('Poza rămâne în telefon și pleacă singură când revine rețeaua')
