@@ -158,6 +158,18 @@ final class Billing
         return null;
     }
 
+    /** Câte locuri mai sunt în oferta de lansare (null = fără limită de firme sau fără ofertă). */
+    public static function launchOfferRemaining(): ?int
+    {
+        $firms = (int) config('sitesupply.saas.launch_offer.firms');
+        if ($firms <= 0 || self::launchOffer() === null) {
+            return null;
+        }
+        $taken = Tenant::query()->get(['id', 'settings'])->filter(fn (Tenant $t) => filled($t->setting('billing.launch_offer')))->count();
+
+        return max(0, $firms - $taken);
+    }
+
     /** Mai sunt locuri în oferta de lansare? (fără limită de firme = da) */
     public static function launchOfferOpen(): bool
     {

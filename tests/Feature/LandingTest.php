@@ -116,4 +116,36 @@ class LandingTest extends TestCase
         config(['sitesupply.saas.launch_offer.vat_note' => 'preț final, fără TVA']);
         $this->get(route('landing'))->assertOk()->assertSee('preț final, fără TVA')->assertDontSee('+ TVA');
     }
+
+    public function test_launch_places_setup_help_and_honest_reception_texts(): void
+    {
+        config(['sitesupply.saas.signup' => true, 'sitesupply.saas.launch' => true, 'sitesupply.saas.trial_days' => 180,
+            'sitesupply.saas.contact_email' => 'contact@exemplu.ro',
+            'sitesupply.saas.launch_offer' => ['tiers' => '2:149,5:299,*:499', 'firms' => 20, 'months' => 12, 'annual_months' => 10, 'vat_note' => '+ TVA'],
+            'sitesupply.ocr' => ['driver' => 'demo']]);
+
+        \App\Modules\Tenancy\Models\Tenant::factory()->create()->putSetting('billing.launch_offer', ['text' => 'x']);
+        \App\Modules\Tenancy\Models\Tenant::factory()->create()->putSetting('billing.launch_offer', ['text' => 'x']);
+
+        $this->get(route('landing'))->assertOk()
+            ->assertSee('preț blocat 12 luni pentru primele 20 de firme')
+            ->assertSee('Mai sunt 18 locuri')
+            ->assertSee('Îți configurăm noi primul șantier')
+            ->assertSee('Configurare primul șantier', false)
+            ->assertSee('comenzi dublate sau diferențe pe factură')
+            ->assertSee('vezi doar unde arde')
+            ->assertSee('Poza rămâne în telefon și pleacă singură când revine rețeaua')
+            ->assertSee('Șeful meu de șantier nu se descurcă cu aplicațiile')
+            ->assertSee('149–299 lei pe lună pentru toată firma')
+            ->assertDontSee('completat de mână');            // fără AI, nu promitem citirea scrisului de mână
+
+        config(['sitesupply.ocr' => ['driver' => 'claude', 'claude' => ['key' => 'cheie-test']]]);
+        $this->get(route('landing'))->assertOk()->assertSee('tipărit sau completat de mână');
+
+        // ultimul loc și locuri ocupate
+        config(['sitesupply.saas.launch_offer.firms' => 3]);
+        $this->get(route('landing'))->assertOk()->assertSee('Mai este un loc');
+        config(['sitesupply.saas.launch_offer.firms' => 2]);
+        $this->get(route('landing'))->assertOk()->assertSee('Locurile cu preț blocat s-au ocupat');
+    }
 }

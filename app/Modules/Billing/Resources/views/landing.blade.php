@@ -13,7 +13,8 @@
     $hosting = trim((string) config('sitesupply.saas.hosting_note'));
     $signupUrl = $app.route('signup', absolute: false);
     $loginUrl = $app.route('login', absolute: false);
-    $demoMail = $contact ? 'mailto:'.$contact.'?subject='.rawurlencode('Demo '.config('app.name').' – 15 minute').'&body='.rawurlencode("Bună ziua,\n\nAș vrea o prezentare de 15 minute.\nFirma:\nTelefon:\nCând v-ar conveni:\n") : null;
+    $setupMail = $contact ? 'mailto:'.$contact.'?subject='.rawurlencode('Configurare primul șantier – '.config('app.name')).'&body='.rawurlencode("Bună ziua,\n\nAș vrea să mă ajutați să configurez primul șantier (15 minute).\nFirma:\nTelefon:\nCâte șantiere active avem:\nCând v-ar conveni:\n") : null;
+    $priceRange = collect($tiers ?? [])->reject(fn ($t) => $t['from'])->pluck('monthly');
     $hero = Landing::shot('hero');
     $canonical = (\App\Modules\Billing\Http\MarketingHost::url() ?? rtrim((string) config('app.url'), '/').route('landing', absolute: false)).(\App\Modules\Billing\Http\MarketingHost::url() ? '/' : '');
     // ~155 de caractere: numele, ce face, pentru cine, oferta (Google taie de obicei după ~160)
@@ -103,12 +104,21 @@
                     <a href="{{ $signupUrl }}" class="rounded-md bg-[#ea580c] px-6 py-3.5 text-center font-semibold text-white hover:bg-[#c2410c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ea580c]">Începe gratuit {{ $period }}</a>
                     @if ($video)
                         <a href="#demo" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Vezi demo-ul de 2 minute</a>
-                    @elseif ($demoMail)
-                        <a href="{{ $demoMail }}" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Cere un demo de 15 minute</a>
+                    @elseif ($setupMail)
+                        <a href="{{ $setupMail }}" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Îți configurăm noi primul șantier</a>
                     @else
                         <a href="#cum" class="rounded-md border border-[#cfd5d9] px-6 py-3.5 text-center font-semibold hover:bg-[#eef0ed]">Cum funcționează</a>
                     @endif
                 </div>
+                @if ($launch && $offer && $remaining !== null)
+                    <p class="mt-4 max-w-xl text-sm text-[#4b5866]">
+                        @if ($remaining > 0)
+                            <span class="font-semibold text-[#1b2530]">Program de lansare:</span> {{ $period }} gratuit și preț blocat {{ $lockMonths }} luni pentru primele {{ \App\Modules\Billing\Support\Billing::firmsLabel($firms) }}. Mai {{ $remaining === 1 ? 'este un loc' : 'sunt '.$remaining.(($remaining % 100 >= 20 || ($remaining >= 100 && $remaining % 100 === 0)) ? ' de' : '').' locuri' }}.
+                        @else
+                            <span class="font-semibold text-[#1b2530]">Program de lansare:</span> {{ $period }} gratuit. Locurile cu preț blocat s-au ocupat.
+                        @endif
+                    </p>
+                @endif
                 <ul class="mt-6 space-y-2 text-[15px]">
                     @foreach (['Pentru firme de construcții cu 1–20 de șantiere active', 'Primul șantier și prima comandă în circa 15 minute, cu 213 materiale deja în catalog', $launch ? 'Gratuit '.$period.', fără card, cu ajutor la primul șantier' : 'Fără card, contul e gata într-un minut'] as $point)
                         <li class="flex items-start gap-2.5">{!! $check !!}<span>{{ $point }}</span></li>
@@ -180,6 +190,7 @@
                     ] as $pain)
                         <li class="border-l-2 border-[#cfd5d9] pl-4">{{ $pain }}</li>
                     @endforeach
+                    <li class="font-semibold sm:col-span-2">Fiecare dintre astea înseamnă ore plătite degeaba pe șantier, comenzi dublate sau diferențe pe factură pe care nu le mai recuperezi.</li>
                 </ul>
             </div>
         </section>
@@ -194,7 +205,9 @@
                         ['Importi necesarul', 'Din Excel-ul pe care îl folosești deja sau îl scrii direct, pe fiecare șantier.'],
                         ['Trimiți comanda', 'Furnizorul o primește pe email, cu PDF și o fișă Excel de confirmare.'],
                         ['Vezi confirmările și întârzierile', 'Cantitățile, prețurile și termenele confirmate se pun pe fiecare linie. Ce întârzie îți apare dimineața.'],
-                        ['Recepția din poza avizului', 'Șeful de șantier fotografiază avizul. Cantitățile se leagă de comandă, cu lipsurile marcate.'],
+                        ['Recepția din poza avizului', $ocrReal
+                            ? 'Șeful de șantier fotografiază avizul, tipărit sau completat de mână. Verifică cantitățile citite și apasă Confirmă; lipsurile se marchează singure.'
+                            : 'Șeful de șantier fotografiază avizul și trece cantitățile primite. Se leagă de comandă, cu lipsurile marcate.'],
                     ] as $i => [$title, $text])
                         @php $shot = Landing::shot('pas-'.($i + 1)); @endphp
                         <li class="relative border-t-2 {{ $i === 0 ? 'border-[#ea580c]' : 'border-[#1b2530]' }} pt-5">
@@ -207,6 +220,7 @@
                         </li>
                     @endforeach
                 </ol>
+                <p class="mt-8 text-[15px] text-[#4b5866]">Fără semnal în subsol sau pe câmp? Poza rămâne în telefon și pleacă singură când revine rețeaua.</p>
             </div>
         </section>
 
@@ -216,7 +230,7 @@
             <p class="mt-3 max-w-2xl text-[#4b5866]">Nu toată lumea are nevoie de tot. Fiecare intră cu contul lui și vede doar partea lui.</p>
             <dl class="mt-10 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ([
-                    ['Șeful de șantier', 'Vede doar șantierele lui. Fotografiază avizul la recepție și marchează ce lipsește, de pe telefon.'],
+                    ['Șeful de șantier', 'Vede doar șantierele lui. Face recepțiile de pe telefon, din poza avizului, chiar și fără semnal. Nu are acces la facturi sau rapoarte.'],
                     ['Aprovizionarea', 'Trimite comenzile, primește confirmările și vede în fiecare dimineață ce întârzie și la cine.'],
                     ['Administratorul', 'Vede toate șantierele, costurile și scorul fiecăruia. Adaugă oameni și stabilește cine ce vede.'],
                     ['Contabilitatea', 'Primește facturile XML din e-Factura comparate cu comanda și recepția, cu diferențele marcate.'],
@@ -236,7 +250,7 @@
             <div class="grid grid-cols-1 gap-12 lg:grid-cols-2">
                 <div>
                     <h2 class="text-3xl font-bold tracking-tight">Dimineața, dintr-o privire</h2>
-                    <p class="mt-3 max-w-xl text-[#4b5866]">Managerul nu citește liste. Vede ce șantier are probleme, de la ce furnizor și cât costă.</p>
+                    <p class="mt-3 max-w-xl text-[#4b5866]">Managerul nu citește liste. Vede ce șantier are probleme, de la ce furnizor și cât costă. În loc să suni patru șefi de șantier la 8 dimineața, deschizi aplicația o jumătate de minut și vezi doar unde arde.</p>
                     <dl class="mt-8 space-y-6">
                         @foreach ([
                             ['Scorul fiecărui șantier', 'Verde, galben sau roșu, calculat din întârzieri, materiale necomandate la timp, confirmări lipsă și recepții fără factură. La un clic vezi de ce.'],
@@ -383,7 +397,10 @@
                         <div class="flex justify-between gap-4"><dt class="text-[#c3ccd3]">Valoarea timpului recuperat</dt><dd id="r-time" class="font-semibold tabular-nums"></dd></div>
                     </dl>
                     <p class="mt-6 text-xs leading-relaxed text-[#8f9ba5]">Estimare, nu promisiune. Rezultatul real depinde de cum lucrează firma. În aplicație vezi efectiv întârzierile, lipsurile de la recepție și diferențele de pe facturi.</p>
-                    <a href="{{ $signupUrl }}" class="mt-6 block rounded-md bg-[#ea580c] px-6 py-3 text-center font-semibold text-white hover:bg-[#c2410c]">Verifică pe datele tale, gratuit {{ $period }}</a>
+                    @if ($priceRange->isNotEmpty())
+                        <p class="mt-4 text-sm text-[#c3ccd3]">Abonamentul după perioada gratuită: {{ $priceRange->count() > 1 ? number_format($priceRange->min(), 0, ',', '.').'–'.number_format($priceRange->max(), 0, ',', '.') : number_format($priceRange->first(), 0, ',', '.') }} lei pe lună pentru toată firma, adică <span id="r-share" class="font-semibold text-white"></span> din ce poți recupera.</p>
+                    @endif
+                    <a href="{{ $signupUrl }}" class="mt-6 block rounded-md bg-[#ea580c] px-6 py-3 text-center font-semibold text-white hover:bg-[#c2410c]"><span id="r-cta">Verifică pe datele tale</span>, gratuit {{ $period }}</a>
                 </div>
             </div>
         </section>
@@ -525,6 +542,8 @@
                         $launch ? ['Ce se întâmplă după '.$period.'?', ($tiers ? 'Prețul e pe firmă, după șantierele active: '.collect($tiers)->map(fn ($t) => $t['label'].' – '.($t['from'] ? 'de la ' : '').number_format($t['monthly'], 0, ',', '.').' lei/lună')->implode('; ').' ('.$vat.'). ' : '').($offer && $offerOpen ? $offer.' ' : '').'Înainte de final te anunțăm pe email. Contul nu devine singur abonament plătit, iar datele rămân ale tale.'] : null,
                         ['Îmi pot exporta datele?', 'Da, oricând: din Setări firmă descarci toate datele într-un fișier Excel. Nu rămâi legat de aplicație.'],
                         ['Cine vede prețurile și comenzile?', 'Doar oamenii din firma ta, după rolul fiecăruia. Șeful de șantier vede doar șantierele lui. Fiecare furnizor vede doar comanda sau cererea de ofertă trimisă lui.'],
+                        ['Șeful meu de șantier nu se descurcă cu aplicațiile. Tot merge?', 'Da. Pe telefon îi trebuie un singur ecran: alege comanda, fotografiază avizul, verifică și confirmă. Vede doar șantierele lui și nu are acces la facturi sau rapoarte. Primul șantier îl configurăm împreună.'],
+                        ['Ce fac dacă nu am semnal pe șantier?', 'Faci poza oricum. Rămâne în telefon și se trimite singură când revine rețeaua.'],
                         ['Merge pe telefon?', 'Da. Se deschide din browser și se poate pune pe ecranul telefonului ca o aplicație, cu notificări pentru întârzieri și livrări.'],
                     ]) as [$q, $a])
                         <details class="group py-5">
@@ -547,8 +566,8 @@
                 </div>
                 <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
                     <a href="{{ $signupUrl }}" class="rounded-md bg-[#ea580c] px-6 py-3.5 text-center font-semibold text-white hover:bg-[#c2410c]">Începe gratuit {{ $period }}</a>
-                    @if ($demoMail)
-                        <a href="{{ $demoMail }}" class="rounded-md border border-[#3a4856] px-6 py-3.5 text-center font-semibold hover:bg-[#26323e]">Cere un demo de 15 minute</a>
+                    @if ($setupMail)
+                        <a href="{{ $setupMail }}" class="rounded-md border border-[#3a4856] px-6 py-3.5 text-center font-semibold hover:bg-[#26323e]">Îți configurăm noi primul șantier</a>
                     @endif
                 </div>
             </div>
@@ -579,7 +598,15 @@
             document.getElementById('r-hours').textContent = new Intl.NumberFormat('ro-RO').format(Math.round(savedHours)) + ' ore';
             document.getElementById('r-time').textContent = lei(timeValue);
             document.getElementById('r-loss').textContent = lei(lossValue);
-            document.getElementById('r-total').textContent = lei(timeValue + lossValue);
+            const total = timeValue + lossValue;
+            document.getElementById('r-total').textContent = lei(total);
+            // butonul arată suma calculată; procentul compară abonamentul (cea mai mare treaptă fixă) cu ce se recuperează
+            document.getElementById('r-cta').textContent = total >= 1000 ? 'Oprește pierderile de ' + lei(total) + ' pe an' : 'Verifică pe datele tale';
+            const share = document.getElementById('r-share');
+            if (share) {
+                const yearly = {{ (int) ($priceRange->max() ?? 0) }} * 12;
+                share.textContent = total > 0 ? (yearly / total * 100 < 1 ? 'sub 1%' : new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 }).format(yearly / total * 100) + '%') : '–';
+            }
         }
         calc();
     </script>
